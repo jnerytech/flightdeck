@@ -95,7 +95,8 @@ export function Team(
       className={rowClass}
     >
       <div className="flex flex-wrap items-center gap-2">
-        <strong>{team.name}</strong>
+        {/* A name with no spaces (a URL, a path) breaks inside the card (#4608). */}
+        <strong className="min-w-0 wrap-anywhere">{team.name}</strong>
         <Badge variant="outline">{t(`teamsUi.states.${team.state}`)}</Badge>
         {team.pausedBy === "quota" && (
           <span className="text-status-needs-you text-xs">{t("teamsUi.pausedByQuota")}</span>
