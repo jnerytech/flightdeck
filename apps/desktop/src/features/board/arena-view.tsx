@@ -85,10 +85,12 @@ function VariantColumn(
   return (
     <section
       aria-label={t("arenaUi.variantName", { name: variant.label })}
-      className="flex flex-col gap-2 rounded-lg border p-3 text-sm"
+      className="flex min-w-0 flex-col gap-2 rounded-lg border p-3 text-sm"
     >
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="font-semibold">{t("arenaUi.variantName", { name: variant.label })}</h3>
+        <h3 className="wrap-anywhere font-semibold">
+          {t("arenaUi.variantName", { name: variant.label })}
+        </h3>
         {variant.queued && <Badge variant="outline">{t("arenaUi.queued")}</Badge>}
         {variant.sessionStatus && <StatusBadge status={variant.sessionStatus} />}
       </div>
@@ -125,7 +127,7 @@ function VariantColumn(
           ) : (
             <ul>
               {variant.checks.map((check) => (
-                <li key={check.stepId}>
+                <li key={check.stepId} className="wrap-anywhere">
                   {check.stepId}: {check.status}
                 </li>
               ))}
@@ -133,7 +135,9 @@ function VariantColumn(
           )}
         </dd>
       </dl>
-      {variant.notice && <p className="text-status-needs-you text-xs">{variant.notice}</p>}
+      {variant.notice && (
+        <p className="wrap-anywhere text-status-needs-you text-xs">{variant.notice}</p>
+      )}
       <div className="flex gap-2">
         <Button variant="outline" size="sm" disabled={!ready} onClick={toggleDiff}>
           {t(shown ? "arenaUi.hideDiff" : "arenaUi.showDiff")}
@@ -161,7 +165,7 @@ function VariantColumn(
           <ul aria-label={t("diff.changedFiles")} className="flex flex-col gap-1 text-sm">
             {diff.files.map((file) => (
               <li key={`${file.path}:${file.uncommitted}`} className="flex items-center gap-2">
-                <span className="font-mono text-xs">{file.path}</span>
+                <span className="wrap-anywhere min-w-0 font-mono text-xs">{file.path}</span>
                 <span className="text-muted-foreground text-xs tabular-nums">{`+${file.additions} −${file.deletions}`}</span>
                 {file.uncommitted && (
                   <Badge variant="outline" className="text-status-needs-you">
