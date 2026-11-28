@@ -528,8 +528,6 @@ export const board = {
     waitingQuota: "aguardando cota até {time}",
     steps: "Etapas",
     attempt: "tentativa {n}",
-    attemptNote: " (tentativa {n})",
-    openStep: "Abrir etapa {step}{attempt}: {status}",
     status: {
       queued: "na fila",
       running: "em andamento",
@@ -544,8 +542,8 @@ export const board = {
       waiting: "esperando você",
       completed: "concluída",
       failed: "falhou",
-      approved: "aprovado",
-      rejected: "recusado",
+      approved: "aprovada",
+      rejected: "recusada",
     },
     turns: {
       one: "{n} turno",
