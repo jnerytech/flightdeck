@@ -190,9 +190,10 @@ describe.each(["en", "pt-BR"] as const)("the notification center, names and time
     await waitFor(() => expect(screen.queryByRole("checkbox", { name: w.master })).not.toBeNull());
   });
 
-  test("a panel with rows shows no settings button (#4033)", async () => {
+  // #4033 kept it off a panel with rows; a person who sees events they do not want needs it there (#4595).
+  test("a panel with rows shows the settings button too (#4595)", async () => {
     const panel = await openPanel(lang, [ENTRY("A", today(30))]);
-    expect(within(panel).queryByRole("button", { name: w.settings })).toBeNull();
+    expect(within(panel).queryByRole("button", { name: w.settings }) === null).toBe(false);
   });
 
   test("a repeated row names what repeated (#4034)", async () => {
