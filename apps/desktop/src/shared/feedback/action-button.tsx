@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n/context";
 import { useInFlight } from "@/shared/hooks/index.ts";
 import { useFieldRow } from "@/shared/layout/field-row-context.ts";
-import { Spinner } from "./busy.tsx";
+import { Spinner, WaitAnnouncement } from "./busy.tsx";
 
 /**
  * A button that answers a click: busy at once while the work its handler started goes on (the
@@ -57,22 +57,25 @@ export function ActionButton(
     (result as PromiseLike<unknown>).then(done, done);
   };
   const button = (
-    <Button
-      {...rest}
-      disabled={disabled || busy}
-      aria-busy={busy || undefined}
-      data-feedback={busy ? stage : undefined}
-      aria-describedby={showReason ? reasonId : rest["aria-describedby"]}
-      onClick={handle}
-    >
-      {(stage === "spinner" || stage === "slow") && <Spinner />}
-      {children}
-      {stage === "slow" && (
-        <span data-stage className="font-normal text-xs opacity-80">
-          {stageLabel ?? t("inFlight.stillWorking")}
-        </span>
-      )}
-    </Button>
+    <>
+      <Button
+        {...rest}
+        disabled={disabled || busy}
+        aria-busy={busy || undefined}
+        data-feedback={busy ? stage : undefined}
+        aria-describedby={showReason ? reasonId : rest["aria-describedby"]}
+        onClick={handle}
+      >
+        {(stage === "spinner" || stage === "slow") && <Spinner />}
+        {children}
+        {stage === "slow" && (
+          <span data-stage className="font-normal text-xs opacity-80">
+            {stageLabel ?? t("inFlight.stillWorking")}
+          </span>
+        )}
+      </Button>
+      <WaitAnnouncement stage={stage} slowLabel={stageLabel} />
+    </>
   );
   if (!showReason || inRow) return button;
   // The reason hangs under the button and takes no height, so a row of an input and this button

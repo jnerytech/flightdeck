@@ -93,6 +93,7 @@ export function SessionHeader(
             </PopoverTrigger>
             <PopoverContent
               align="end"
+              aria-label={t("session.moreActions")}
               className="flex w-auto max-w-[calc(100vw-2rem)] flex-col gap-2"
             >
               {props.actions}

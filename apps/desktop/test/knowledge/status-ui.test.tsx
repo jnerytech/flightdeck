@@ -389,7 +389,10 @@ describe("knowledge-status-ui: the status shows once (#1105)", () => {
     const pending = badges("Use the outbox");
     // After the select and Change, so the select does not move under the pointer; it says it is
     // the file's status, not a second choice.
-    const afterChange = apply("Use the outbox")?.nextElementSibling?.textContent;
+    // The button's own wait announcement (an empty live region) sits between it and the badge.
+    let next = apply("Use the outbox")?.nextElementSibling ?? null;
+    while (next?.getAttribute("data-slot") === "wait-announcement") next = next.nextElementSibling;
+    const afterChange = next?.textContent;
     fireEvent.change(picker("Use the outbox"), { target: { value: "valid" } });
     expect([atRest, pending, afterChange, badges("Use the outbox")]).toEqual([
       [],

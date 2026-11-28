@@ -34,7 +34,7 @@ import { watch } from "./pt-BR/watch.ts";
  * Terms follow docs/GLOSSARY.md.
  */
 export const ptBR = {
-  inFlight: { stillWorking: "Ainda trabalhando…" },
+  inFlight: { working: "Trabalhando…", stillWorking: "Ainda trabalhando…" },
   nav: { back: "Voltar", forward: "Avançar", overview: "Início" },
   ...chrome,
   scope: {

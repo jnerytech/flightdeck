@@ -85,7 +85,8 @@ describe("in-flight feedback by duration (issue #240)", () => {
     render(inApp(clk, <ActionButton pending>Save</ActionButton>));
     await clk.advance(3000);
     expect(button(/Save/).getAttribute("data-feedback")).toBe("slow");
-    expect(screen.queryByText("Still working…")).not.toBeNull();
+    // The live region says it too (#4556): the text on the button is the one looked for here.
+    expect(within(button(/Save/)).queryByText("Still working…")).not.toBeNull();
     cleanup();
     const other = clock();
     render(
@@ -97,7 +98,7 @@ describe("in-flight feedback by duration (issue #240)", () => {
       ),
     );
     await other.advance(3000);
-    expect(screen.queryByText("Uploading 2 of 5…")).not.toBeNull();
+    expect(within(button(/Send/)).queryByText("Uploading 2 of 5…")).not.toBeNull();
     expect(screen.queryByText("Still working…")).toBeNull();
   });
 
@@ -122,7 +123,7 @@ describe("in-flight feedback by duration (issue #240)", () => {
     await clk.advance(1000);
     expect(create.querySelector("svg.animate-spin")).not.toBeNull();
     await clk.advance(2000);
-    expect(screen.queryByText("Still working…")).not.toBeNull();
+    expect(within(create).queryByText("Still working…")).not.toBeNull();
   });
 
   test("a loading panel announces itself at once but draws its placeholders only after 200 ms", async () => {
