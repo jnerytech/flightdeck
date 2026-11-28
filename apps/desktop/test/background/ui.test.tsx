@@ -4,7 +4,7 @@ import { liveScreen, registerDom } from "../dom.ts";
 import { memoryPlatform, TOKEN } from "../fixtures.ts";
 import { legacyDaemon } from "../legacy-daemon.ts";
 import { sidebarNav } from "../sidebar/helpers.ts";
-import { settle } from "../wait.ts";
+import { settle, settleMaybe } from "../wait.ts";
 
 registerDom();
 const { act, cleanup, fireEvent, render, within } = await import("@testing-library/react");
@@ -547,8 +547,9 @@ describe("bg-ui: Iniciar em segundo plano", () => {
     daemon.bg.refused.set("bg.start", { reason: "bg_cli_failed", params: { message: "boom" } });
     await tickAndFill();
     await click("Criar sessão");
-    await settle(() => screen.queryByText("Não foi possível iniciar em segundo plano.") !== null);
-    expect(screen.queryByText("Não foi possível iniciar em segundo plano.")).not.toBeNull();
+    // The line carries the host's reason, so it still says what to fix once the toast is gone (#4582).
+    const line = "Não foi possível iniciar em segundo plano. O Claude Code recusou: boom";
+    expect(await settleMaybe(() => screen.queryByText(line) !== null, 1500)).toBe(true);
     expect(store.router.current.name).toBe("new-session");
     expect((screen.queryByLabelText("Primeiro prompt") as HTMLTextAreaElement).value).toBe(
       "limpe os logs",
