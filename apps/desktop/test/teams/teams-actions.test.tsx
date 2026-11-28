@@ -23,6 +23,8 @@ const WORDS = {
     closeConfirm: "Close",
     addWorker: "Add worker to login",
     addTo: "Add to login",
+    newPersona: "Persona of the new worker of login (optional)",
+    added: "Worker added to login",
     menu: "Actions for login",
     delete: "Delete team",
     newTeam: "New team",
@@ -47,6 +49,8 @@ const WORDS = {
     closeConfirm: "Encerrar",
     addWorker: "Adicionar executora a login",
     addTo: "Adicionar a login",
+    newPersona: "Persona da nova executora de login (opcional)",
+    added: "Executora adicionada a login",
     menu: "Ações de login",
     delete: "Excluir time",
     newTeam: "Novo time",
@@ -87,6 +91,8 @@ async function openTeam(
   refuse: string | null = null,
   /** `teams.update` answers only once this settles, so a test can look at the screen meanwhile. */
   held: Promise<void> = Promise.resolve(),
+  /** An Add worker with this persona answers a refusal; any other is accepted (#4617). */
+  refusePersona: string | null = null,
 ) {
   let teams: TeamInfo[] = [
     {
@@ -132,8 +138,12 @@ async function openTeam(
       "teams.update": async (payload: {
         removeMember?: string;
         persona?: { member: string; persona: string | null };
+        addMember?: { persona: string | null };
       }) => {
         await held;
+        if (refusePersona && payload.addMember?.persona === refusePersona) {
+          throw new RequestError("invalid", "the team has a worker at work");
+        }
         return change("teams.update", (t) => {
           if (payload.removeMember) {
             t.members = t.members.filter((m) => m.name !== payload.removeMember);
@@ -406,6 +416,71 @@ describe.each(["en", "pt-BR"] as const)("teams-actions (%s)", (language) => {
       focused(),
       "the form closed on the press and the refusal left the focus on the page",
     ).toBe(words.addWorker);
+  });
+
+  describe("the Add worker form after the host answers (#4617)", () => {
+    const pickNewPersona = async (label: string, value = "qa") => {
+      await settleMaybe(
+        () => (screen.queryByLabelText(label)?.querySelectorAll("option").length ?? 0) > 2,
+        3000,
+      );
+      await act(async () => {
+        fireEvent.change(screen.getByLabelText(label), { target: { value } });
+      });
+    };
+    const personaValue = (label: string) =>
+      (screen.getByLabelText(label) as HTMLSelectElement).value;
+
+    test("a refused Add worker keeps the persona chosen when the form opens again", async () => {
+      const { words } = await openTeam(language, "teams.update");
+      await click(words.addWorker);
+      await pickNewPersona(words.newPersona);
+      await click(words.addTo);
+      await settleMaybe(() => said(words.notDone), 3000);
+      await settleMaybe(() => focused() === words.addWorker, 3000);
+      await click(words.addWorker);
+      expect(
+        personaValue(words.newPersona),
+        "the refusal threw away the persona the person had chosen",
+      ).toBe("qa");
+    });
+
+    test("an earlier Add worker the host accepts does not clear what a later, refused one held", async () => {
+      let release = () => {};
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const { words } = await openTeam(language, null, held, "dev");
+      await click(words.addWorker);
+      await pickNewPersona(words.newPersona, "qa");
+      await click(words.addTo); // accepted once `held` settles
+      await click(words.addWorker);
+      await pickNewPersona(words.newPersona, "dev");
+      await click(words.addTo); // refused once `held` settles
+      await act(async () => {
+        release();
+      });
+      await settleMaybe(() => said(words.notDone), 3000);
+      await settleMaybe(() => focused() === words.addWorker, 3000);
+      await click(words.addWorker);
+      expect(
+        personaValue(words.newPersona),
+        "the earlier worker's answer cleared the choices of the one the host refused",
+      ).toBe("dev");
+    });
+
+    test("an Add worker the host accepts opens the form empty the next time", async () => {
+      const { words } = await openTeam(language);
+      await click(words.addWorker);
+      await pickNewPersona(words.newPersona);
+      await click(words.addTo);
+      await settleMaybe(() => said(words.added), 3000);
+      await click(words.addWorker);
+      expect(
+        personaValue(words.newPersona),
+        "an accepted worker left its persona in the next form",
+      ).toBe("");
+    });
   });
 
   test("a refused command says it was refused with the host's reason, and the team is unchanged", async () => {

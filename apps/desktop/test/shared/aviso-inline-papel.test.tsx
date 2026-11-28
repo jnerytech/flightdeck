@@ -29,4 +29,13 @@ describe("aviso-inline: the notice is announced by its tone", () => {
     );
     expect(view.getByRole("alert").id).toBe("n1");
   });
+
+  // happy-dom has no layout: the rule is read from the classes, as the other wrap tests do (#4548).
+  test("a word longer than the line wraps inside the notice (#4618)", () => {
+    const view = render(<InlineNotice>Worker added to {"x".repeat(200)}</InlineNotice>);
+    expect(
+      view.getByRole("status").className.split(/\s+/).includes("wrap-anywhere"),
+      "the notice has no rule to break a long word, so it runs past its box",
+    ).toBe(true);
+  });
 });
