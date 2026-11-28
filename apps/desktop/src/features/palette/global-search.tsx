@@ -85,7 +85,8 @@ function walkOf(
  * What a screen reader hears as the list changes, and what a sighted person reads when it holds
  * nothing: how many rows and history hits match (the rows behind a "more" button count); that the
  * text matches nothing and Enter searches the history; that the history search for this very text
- * found nothing; or that no host answered it. A search
+ * found nothing; that the hosts that answered found nothing while others stayed silent; or that no
+ * host answered it. A search
  * for other text is not this text's answer, so it only adds its hits to the count.
  */
 function statusOf(
@@ -115,12 +116,21 @@ function statusOf(
     o.answering === 0;
   const historyNone =
     typed && current && !searching && hitCount === 0 && search.silent.length === 0;
+  // Some hosts answered with nothing and others stayed silent, and no row matches either (#4591).
+  const historyPartial =
+    typed &&
+    current &&
+    !searching &&
+    o.count + hitCount === 0 &&
+    search.silent.length > 0 &&
+    o.answering > 0;
   let status = "";
   if (historyNone) status = t("searchUi.historyNone", { query: query.trim() });
   else if (noAnswer) status = t("searchUi.noAnswer", { query: query.trim() });
+  else if (historyPartial) status = t("searchUi.historyPartial", { query: query.trim() });
   else if (noMatch) status = t("searchUi.noMatch", { query: query.trim() });
   else if (typed && !searching) status = t("searchUi.found", { n: o.count + hitCount });
-  return { status, shown: noMatch || historyNone || noAnswer };
+  return { status, shown: noMatch || historyNone || noAnswer || historyPartial };
 }
 
 /** The chips of the scope the list is narrowed to: the host, and its project. */
@@ -240,41 +250,43 @@ function HistoryHits(
           <span key={id}>{t("searchUi.silent", { host: props.name(id) })}</span>
         ))}
       </output>
-      <div
-        id={`${uid}-hits`}
-        role="listbox"
-        aria-label={t("searchUi.results")}
-        className="flex flex-col"
-      >
-        {search.hits.map((hit) => {
-          const when = props.formatDateTime(hit.ts ?? "");
-          const where = `${hit.hostName} · ${basename(hit.cwd)} · ${when}`;
-          const stopId = hitStopId(hit);
-          return (
-            <button
-              type="button"
-              key={stopId}
-              id={props.domId(stopId)}
-              role="option"
-              tabIndex={-1}
-              aria-selected={props.selectedId === stopId}
-              className="palette-row flex w-full min-w-0 flex-col gap-0.5 rounded-md px-2 py-1.5 text-left"
-              onClick={() => props.onOpenHit(hit)}
-            >
-              {/* A long title or path ends in an ellipsis; the whole text is in the tooltip. */}
-              <span
-                title={`${hit.hostName} · ${hit.cwd} · ${when}`}
-                className="truncate text-muted-foreground text-xs tabular-nums"
+      {search.hits.length > 0 && (
+        <div
+          id={`${uid}-hits`}
+          role="listbox"
+          aria-label={t("searchUi.results")}
+          className="flex flex-col"
+        >
+          {search.hits.map((hit) => {
+            const when = props.formatDateTime(hit.ts ?? "");
+            const where = `${hit.hostName} · ${basename(hit.cwd)} · ${when}`;
+            const stopId = hitStopId(hit);
+            return (
+              <button
+                type="button"
+                key={stopId}
+                id={props.domId(stopId)}
+                role="option"
+                tabIndex={-1}
+                aria-selected={props.selectedId === stopId}
+                className="palette-row flex w-full min-w-0 flex-col gap-0.5 rounded-md px-2 py-1.5 text-left"
+                onClick={() => props.onOpenHit(hit)}
               >
-                {where}
-              </span>
-              <span title={hit.snippet.replaceAll(/[«»]/g, "")} className="truncate">
-                <Snippet text={hit.snippet} />
-              </span>
-            </button>
-          );
-        })}
-      </div>
+                {/* A long title or path ends in an ellipsis; the whole text is in the tooltip. */}
+                <span
+                  title={`${hit.hostName} · ${hit.cwd} · ${when}`}
+                  className="truncate text-muted-foreground text-xs tabular-nums"
+                >
+                  {where}
+                </span>
+                <span title={hit.snippet.replaceAll(/[«»]/g, "")} className="truncate">
+                  <Snippet text={hit.snippet} />
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
     </section>
   );
 }
@@ -380,7 +392,7 @@ export function GlobalSearch(
   const activeDomId = cursor >= 0 ? domId(stops[cursor]?.id ?? "") : undefined;
   const listIds = [
     ...sections.map((_, i) => `${uid}-list-${i}`),
-    ...(search && !actionsOf ? [`${uid}-hits`] : []),
+    ...(search && search.hits.length > 0 && !actionsOf ? [`${uid}-hits`] : []),
   ];
   useEffect(() => {
     // The window scrolls: a chosen entry further down comes into view.
