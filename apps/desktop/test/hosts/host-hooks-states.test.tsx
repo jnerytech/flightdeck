@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { liveScreen, registerDom } from "../dom.ts";
 import { memoryPlatform } from "../fixtures.ts";
-import { settleMaybe } from "../wait.ts";
+import { settleMaybe, uiIdle } from "../wait.ts";
 
 registerDom();
 const { act, cleanup, fireEvent, render, within } = await import("@testing-library/react");
@@ -55,6 +55,10 @@ function Harness(props: Readonly<{ store: Store; host: object }>) {
     <>
       {hooks.section}
       {hooks.dialog}
+      {/* The way the Health section asks for a new read. */}
+      <button type="button" onClick={hooks.refresh}>
+        read again
+      </button>
     </>
   );
 }
@@ -169,5 +173,59 @@ describe.each(["en", "pt-BR"] as const)("the hooks panel of a host (%s)", (lang)
       stillAbsent: inPanel(lang, WORDS[lang].absent),
       again: button(lang, WORDS[lang].install)?.hasAttribute("disabled") === false,
     }).toEqual({ said: true, stillAbsent: true, again: true });
+  });
+
+  /** A status read that waits until the test answers it; the next ones answer at once with `later`. */
+  function slowFirst(later: unknown) {
+    let reads = 0;
+    let late: (value: unknown) => void = () => {};
+    const status = () =>
+      ++reads === 1 ? new Promise((resolve) => (late = resolve)) : Promise.resolve(later);
+    return { status, answerFirst: (value: unknown) => late(value) };
+  }
+  const readAgain = async () => {
+    await act(async () => {
+      fireEvent.click(screen.queryByRole("button", { name: "read again" }) as HTMLElement);
+    });
+  };
+
+  test("an older read that answers after a newer one does not overwrite what the newer one showed", async () => {
+    const reads = slowFirst(ABSENT);
+    mount(lang, { "hooks.status": reads.status });
+    await readAgain();
+    await settleMaybe(() => inPanel(lang, WORDS[lang].absent));
+    await act(async () => reads.answerFirst(INSTALLED));
+    await uiIdle();
+    expect({
+      absent: inPanel(lang, WORDS[lang].absent),
+      installed: inPanel(lang, WORDS[lang].installed),
+    }).toEqual({ absent: true, installed: false });
+  });
+
+  test("an older read that is refused after a newer one answered does not raise the alert", async () => {
+    const reads = slowFirst(INSTALLED);
+    mount(lang, { "hooks.status": reads.status });
+    await readAgain();
+    await settleMaybe(() => inPanel(lang, WORDS[lang].installed));
+    await act(async () => reads.answerFirst(null));
+    await uiIdle();
+    expect({
+      installed: inPanel(lang, WORDS[lang].installed),
+      unread: inPanel(lang, WORDS[lang].unread),
+    }).toEqual({ installed: true, unread: false });
+  });
+
+  test("a read that answers clears the note of a refused change", async () => {
+    mount(lang, { "hooks.status": async () => ABSENT, "hooks.install": async () => null });
+    await settleMaybe(() => inPanel(lang, WORDS[lang].absent));
+    await confirm(lang, WORDS[lang].install);
+    await settleMaybe(() => inPanel(lang, WORDS[lang].notChanged));
+    const noted = inPanel(lang, WORDS[lang].notChanged);
+    await readAgain();
+    await settleMaybe(() => !inPanel(lang, WORDS[lang].notChanged));
+    expect({ noted, cleared: !inPanel(lang, WORDS[lang].notChanged) }).toEqual({
+      noted: true,
+      cleared: true,
+    });
   });
 });

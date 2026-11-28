@@ -19,6 +19,7 @@ import { Markdown } from "@/shared/markdown/index.ts";
 import type { AppStore } from "../../lib/app-store.ts";
 import { inReadingOrder, shownPath, titleOf } from "./domain/file-list.ts";
 import { getField, parseDocument, serialize, setField } from "./domain/frontmatter.ts";
+import { useRetryFocus } from "./use-retry-focus.ts";
 
 type Kind = AgentCfgItem["kind"];
 type Origin = AgentCfgItem["origin"];
@@ -408,10 +409,13 @@ export function AgentFiles(
   useEffect(() => {
     if (shown > 0) firstField.current?.focus();
   }, [shown]);
+  /** Counts the saves that went through: the Save button goes off after one, so the focus returns to the first field (#4566). */
+  const [saves, setSaves] = useState(0);
   const newButton = useRef<HTMLButtonElement>(null);
   /** What waits for the person to say the edits of the open file may go (#4078). */
   const [discarding, setDiscarding] = useState<(() => void) | null>(null);
 
+  const retryFocus = useRetryFocus();
   const load = useCallback(async () => {
     setFailed(false);
     const result = await store.hostCommand(hostId, "agentcfg.list", { projectId, kind });
@@ -424,6 +428,17 @@ export function AgentFiles(
   }, [load]);
 
   const dirty = opened ? opened.hash === null || text !== opened.saved : false;
+
+  useEffect(() => {
+    if (saves === 0) return;
+    const active = document.activeElement;
+    // Only when the focus fell to the page or sits on the Save button that went off: a person who moved on keeps where they went.
+    const fell =
+      active === null ||
+      active === document.body ||
+      (active instanceof HTMLButtonElement && active.disabled);
+    if (fell) firstField.current?.focus();
+  }, [saves]);
 
   /** Something that replaces the open file asks first when it holds edits that were not saved. */
   const replacing = (action: () => void) => {
@@ -494,6 +509,7 @@ export function AgentFiles(
     if (result) {
       setOpened({ ...opened, hash: result.hash, saved: text });
       setJustSaved(true);
+      setSaves((n) => n + 1);
       await load();
       return;
     }
@@ -512,15 +528,27 @@ export function AgentFiles(
 
   if (failed) {
     return (
-      <ErrorState message={t("agent.loadFailed")} retryLabel={t("agent.retry")} onRetry={load} />
+      <div ref={retryFocus.holder}>
+        <ErrorState
+          message={t("agent.loadFailed")}
+          retryLabel={t("agent.retry")}
+          onRetry={() => void retryFocus.retry(load)}
+        />
+      </div>
     );
   }
-  if (items === null) return <LoadingState label={t("agent.loading")} />;
+  if (items === null) {
+    return (
+      <div ref={retryFocus.holder}>
+        <LoadingState label={t("agent.loading")} />
+      </div>
+    );
+  }
 
   const labels = kindLabels(kind, t);
 
   return (
-    <div className="grid gap-4 @3xl:grid-cols-[18rem_minmax(0,1fr)]">
+    <div ref={retryFocus.holder} className="grid gap-4 @3xl:grid-cols-[18rem_minmax(0,1fr)]">
       <div className="flex flex-col gap-3">
         <div>
           <Button ref={newButton} variant="outline" size="sm" onClick={() => setCreating(true)}>
