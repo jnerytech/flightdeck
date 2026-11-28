@@ -22,6 +22,8 @@ const SAYS = {
     port: "The port must be a number from 1 to 65535.",
     nameTaken: "Another host, My PC, already has this name.",
     addressTaken: "My PC already uses this address and port.",
+    badAddress:
+      "Enter the address alone, such as 100.64.0.1 or my-host.local: the port goes in its own field.",
   },
   "pt-BR": {
     name: "Preencha o nome.",
@@ -30,6 +32,8 @@ const SAYS = {
     port: "A porta deve ser um número de 1 a 65535.",
     nameTaken: "Outro host, My PC, já tem esse nome.",
     addressTaken: "My PC já usa esse endereço e porta.",
+    badAddress:
+      "Informe só o endereço, como 100.64.0.1 ou meu-host.local: a porta tem o próprio campo.",
   },
 } as const;
 
@@ -183,6 +187,47 @@ for (const [lang, t] of [
     });
   });
 
+  describe(`host-form-errors (${lang}): an address that is not an address alone (#4546)`, () => {
+    const withAddress = async (address: string) => {
+      const page = form(lang, null, []);
+      await fill(t.hostForm.name, "pc");
+      await fill(t.hostForm.address, address);
+      await fill(t.hostForm.token, "abc");
+      await submit(t.hostForm.submit);
+      return page;
+    };
+
+    for (const bad of ["100.64.0.1:7420", "my host", "ws://100.64.0.1", "100.64.0.1/x"]) {
+      test(`"${bad}" is said on the address field, takes the focus and sends nothing`, async () => {
+        const page = await withAddress(bad);
+        expect([invalid(t.hostForm.address), described(field(t.hostForm.address))]).toEqual([
+          true,
+          says.badAddress,
+        ]);
+        expect(document.activeElement === field(t.hostForm.address)).toBe(true); // NOSONAR: the boolean keeps a DOM node out of the failure diff
+        expect(page.submitted).toEqual([]);
+      });
+    }
+
+    test("an IPv6 address typed in brackets is sent without them", async () => {
+      const page = await withAddress(" [fd7a:115c:a1e0::1] ");
+      expect(page.submitted).toMatchObject([{ address: "fd7a:115c:a1e0::1" }]);
+    });
+
+    for (const good of [
+      "100.64.0.9",
+      "fd7a:115c:a1e0::1",
+      "fd00:0:0::5",
+      "my-host.tailnet.ts.net",
+    ]) {
+      test(`"${good}" is sent to the connection test`, async () => {
+        const page = await withAddress(good);
+        expect(page.submitted).toHaveLength(1);
+        expect(invalid(t.hostForm.address)).toBe(false);
+      });
+    }
+  });
+
   describe(`host-form-errors (${lang}): the result of the connection test`, () => {
     test("each message of the test is a sentence: a capital letter and a full stop (#3885)", () => {
       const sentences = [
@@ -248,6 +293,50 @@ for (const [lang, t] of [
         invalid(t.hostForm.address),
         invalid(t.hostForm.token),
       ]).toEqual([false, false, false]);
+    });
+
+    describe("the focus once the test has answered (#4547)", () => {
+      /** A complete form is sent, and the test then answers with `error`, as the Add host page does. */
+      const answered = async (error: string) => {
+        const page = form(lang);
+        await fill(t.hostForm.name, "pc");
+        await fill(t.hostForm.address, "100.64.0.9");
+        await fill(t.hostForm.token, "abc");
+        await submit(t.hostForm.submit);
+        (document.activeElement as HTMLElement | null)?.blur();
+        await act(async () => page.again(error));
+      };
+
+      test("a refused token puts the focus on the token field", async () => {
+        await answered(t.hostForm.probeRefused);
+        expect(document.activeElement === field(t.hostForm.token)).toBe(true); // NOSONAR: the boolean keeps a DOM node out of the failure diff
+      });
+
+      for (const [name, error] of [
+        ["a host that cannot be reached", t.hostForm.probeUnreachable],
+        ["a host that does not answer in time", t.hostForm.probeTimeout],
+      ] as const) {
+        test(`${name} puts the focus on the address field`, async () => {
+          await answered(error);
+          expect(document.activeElement === field(t.hostForm.address)).toBe(true); // NOSONAR: the boolean keeps a DOM node out of the failure diff
+        });
+      }
+
+      test("a field the person moved to while the test ran keeps the focus", async () => {
+        const page = form(lang);
+        await fill(t.hostForm.name, "pc");
+        await fill(t.hostForm.address, "100.64.0.9");
+        await fill(t.hostForm.token, "abc");
+        await submit(t.hostForm.submit);
+        act(() => field(t.hostForm.name)?.focus());
+        await act(async () => page.again(t.hostForm.probeUnreachable));
+        expect(document.activeElement === field(t.hostForm.name)).toBe(true); // NOSONAR: the boolean keeps a DOM node out of the failure diff
+      });
+
+      test("an error that was there before any submit does not take the focus", async () => {
+        form(lang, t.hostForm.probeUnreachable);
+        expect(document.activeElement === field(t.hostForm.address)).toBe(false); // NOSONAR: the boolean keeps a DOM node out of the failure diff
+      });
     });
 
     test("editing the refused token clears that mark", async () => {

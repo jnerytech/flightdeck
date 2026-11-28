@@ -295,6 +295,8 @@ export const hosts = {
     submit: "Testar e adicionar",
     missingName: "Preencha o nome.",
     missingAddress: "Preencha o endereço.",
+    badAddress:
+      "Informe só o endereço, como 100.64.0.1 ou meu-host.local: a porta tem o próprio campo.",
     missingToken: "Preencha o token.",
     badPort: "A porta deve ser um número de 1 a 65535.",
     duplicateName: "Outro host, {host}, já tem esse nome.",
