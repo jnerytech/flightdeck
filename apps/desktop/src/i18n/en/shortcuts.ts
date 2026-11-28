@@ -100,6 +100,7 @@ export const shortcuts = {
     results: "Search results",
     noMatch: "Nothing matches “{query}”. Press Enter to search the history.",
     noAnswer: "No host answered the history search for “{query}”.",
+    historyPartial: "Nothing in the history of the hosts that answered matches “{query}”.",
     found: "Results: {n}",
   },
   folderPicker: {
