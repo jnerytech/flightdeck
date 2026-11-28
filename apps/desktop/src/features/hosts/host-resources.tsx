@@ -150,15 +150,19 @@ export function HostResources(
     const timer = setInterval(() => void read(), props.everyMs ?? RESOURCES_EVERY_MS);
     return () => clearInterval(timer);
   }, [reading, read, props.everyMs]);
+  const down = host.status !== "online";
+  // A confirmation for a host that stopped answering is dropped, not kept for when it is back.
+  useEffect(() => {
+    if (down) setEnding(null);
+  }, [down]);
   if (!offered) return null;
   const rows = [...(snap?.rows ?? [])].sort((a, b) => b.rssBytes - a.rssBytes);
   const note = snap ? emptyNote(snap.measured, rows.length) : null;
   // The numbers on screen are the last ones read: the host does not answer now, so ending a process cannot work.
-  const stale = host.status !== "online";
   return (
     <Panel title={t("resources.title")} label={t("resources.title")} slot="host-resources">
       {!snap && reading && !refused && <LoadingState label={t("resources.loading")} />}
-      {!snap && refused && (
+      {!snap && refused && !down && (
         <ErrorState
           message={t("resources.unreadable")}
           retryLabel={t("resources.retry")}
@@ -168,12 +172,10 @@ export function HostResources(
           }}
         />
       )}
-      {!snap && host.status === "offline" && (
-        <p className="text-muted-foreground text-sm">{t("resources.offline")}</p>
-      )}
+      {!snap && down && <p className="text-muted-foreground text-sm">{t("resources.offline")}</p>}
       {snap && (
         <>
-          {stale && <p className="text-muted-foreground text-sm">{t("resources.stale")}</p>}
+          {down && <p className="text-muted-foreground text-sm">{t("resources.stale")}</p>}
           <Meter
             slot="resources-memory"
             label={t("resources.memory")}
@@ -258,8 +260,8 @@ export function HostResources(
                     <ActionButton
                       size="sm"
                       variant="outline"
-                      disabled={stale}
-                      disabledReason={stale ? hostDownReason(host.status, host.name, t) : undefined}
+                      disabled={down}
+                      disabledReason={down ? hostDownReason(host.status, host.name, t) : undefined}
                       onClick={() => setEnding(orphan)}
                     >
                       {t("resources.end")}
