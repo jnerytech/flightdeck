@@ -16,9 +16,21 @@ import {
 } from "./domain/palette.ts";
 import { PaletteScopeChips, PaletteSectionView } from "./palette-section.tsx";
 
+/** Characters of context kept before the first match: the line is one row, and a narrow window shows about 40. */
+const LEAD_KEPT = 24;
+
+/** The snippet from a little before its first match, so the match is never behind the line's end. */
+function fromMatch(text: string): string {
+  const first = text.indexOf("«");
+  if (first <= LEAD_KEPT) return text;
+  const cut = first - LEAD_KEPT;
+  const space = text.indexOf(" ", cut);
+  return `…${text.slice(space >= 0 && space < first ? space + 1 : cut)}`;
+}
+
 /** Renders a daemon snippet, where every match comes wrapped in `«` and `»`. */
 function Snippet({ text }: Readonly<{ text: string }>) {
-  const parts = text.split(/[«»]/);
+  const parts = fromMatch(text).split(/[«»]/);
   // A part's position in the text is its key (parts are immutable and ordered).
   let at = 0;
   return (
@@ -258,8 +270,10 @@ function HistoryHits(
           className="flex flex-col"
         >
           {search.hits.map((hit) => {
+            // A hit with no readable date has no last part, so the line ends at the folder.
             const when = props.formatDateTime(hit.ts ?? "");
-            const where = `${hit.hostName} · ${basename(hit.cwd)} · ${when}`;
+            const where = [hit.hostName, basename(hit.cwd), when].filter(Boolean).join(" · ");
+            const whereFull = [hit.hostName, hit.cwd, when].filter(Boolean).join(" · ");
             const stopId = hitStopId(hit);
             return (
               <button
@@ -274,7 +288,7 @@ function HistoryHits(
               >
                 {/* A long title or path ends in an ellipsis; the whole text is in the tooltip. */}
                 <span
-                  title={`${hit.hostName} · ${hit.cwd} · ${when}`}
+                  title={whereFull}
                   className="truncate text-muted-foreground text-xs tabular-nums"
                 >
                   {where}
