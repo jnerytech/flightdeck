@@ -209,6 +209,11 @@ for (const [lang, t] of [
       });
     }
 
+    test("an IPv6 address typed in brackets is sent without them", async () => {
+      const page = await withAddress(" [fd7a:115c:a1e0::1] ");
+      expect(page.submitted).toMatchObject([{ address: "fd7a:115c:a1e0::1" }]);
+    });
+
     for (const good of [
       "100.64.0.9",
       "fd7a:115c:a1e0::1",
@@ -316,6 +321,17 @@ for (const [lang, t] of [
           expect(document.activeElement === field(t.hostForm.address)).toBe(true); // NOSONAR: the boolean keeps a DOM node out of the failure diff
         });
       }
+
+      test("a field the person moved to while the test ran keeps the focus", async () => {
+        const page = form(lang);
+        await fill(t.hostForm.name, "pc");
+        await fill(t.hostForm.address, "100.64.0.9");
+        await fill(t.hostForm.token, "abc");
+        await submit(t.hostForm.submit);
+        act(() => field(t.hostForm.name)?.focus());
+        await act(async () => page.again(t.hostForm.probeUnreachable));
+        expect(document.activeElement === field(t.hostForm.name)).toBe(true); // NOSONAR: the boolean keeps a DOM node out of the failure diff
+      });
 
       test("an error that was there before any submit does not take the focus", async () => {
         form(lang, t.hostForm.probeUnreachable);
