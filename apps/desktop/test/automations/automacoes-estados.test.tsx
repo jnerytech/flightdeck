@@ -24,6 +24,7 @@ const WORDS = {
     confirmRemove: "Delete",
     runs: (n: string) => `Firings of ${n}`,
     row: (n: string) => `Automation ${n}`,
+    newOne: "New automation",
   },
   "pt-BR": {
     listFailed: "Não deu para ler as automações. Veja se o host está conectado.",
@@ -34,6 +35,7 @@ const WORDS = {
     confirmRemove: "Excluir",
     runs: (n: string) => `Disparos de ${n}`,
     row: (n: string) => `Automação ${n}`,
+    newOne: "Nova automação",
   },
 } as const;
 
@@ -196,5 +198,95 @@ describe.each(["en", "pt-BR"] as const)("the Automations page, its states (%s)",
       capped: [...(list?.classList ?? [])].some((c) => c.startsWith("max-h-")),
       focusable: list?.getAttribute("tabindex"),
     }).toEqual({ scrolls: true, capped: true, focusable: "0" });
+  });
+
+  test("a long name, trigger or workflow breaks at the edge instead of running under the switch (#4543)", async () => {
+    const long = "ci-failure-".repeat(12);
+    await page(lang, (type) =>
+      type === "automation.list" ? { automations: [{ ...AUTOMATION, name: long }] } : lists(type),
+    );
+    await settle(() => screen.queryByText(long) !== null);
+    const classes = [...(screen.queryByText(long)?.parentElement?.classList ?? [])];
+    expect(classes.includes("wrap-anywhere")).toBe(true);
+  });
+
+  /** Two rows, `nightly` and `weekly`; a removal answers `after` (a refusal when it is `null`). */
+  const removalPage = async (after: unknown, hold?: Promise<unknown>) => {
+    await page(lang, async (type) => {
+      if (type !== "automation.remove") return lists(type);
+      await hold;
+      return after;
+    });
+    await settle(() => screen.queryByRole("button", { name: w.remove("nightly") }) !== null);
+  };
+  const focusedOn = (name: string) =>
+    document.activeElement === screen.queryByRole("button", { name });
+  const startRemoval = async (name: string) => {
+    (screen.queryByRole("button", { name: w.remove(name) }) as HTMLElement).focus();
+    await press(w.remove(name));
+    await press(w.confirmRemove);
+  };
+
+  test("removing a row hands the focus to the next row's Delete (#4544)", async () => {
+    await removalPage({ automations: [SECOND] });
+    await startRemoval("nightly");
+    await settle(() => screen.queryByRole("button", { name: w.remove("nightly") }) === null);
+    expect(focusedOn(w.remove("weekly"))).toBe(true);
+  });
+
+  test("removing the last row hands the focus to the one before it (#4544)", async () => {
+    await removalPage({ automations: [AUTOMATION] });
+    await startRemoval("weekly");
+    await settle(() => screen.queryByRole("button", { name: w.remove("weekly") }) === null);
+    expect(focusedOn(w.remove("nightly"))).toBe(true);
+  });
+
+  test("removing the only row hands the focus to the New button (#4544)", async () => {
+    await page(lang, (type) =>
+      type === "automation.list"
+        ? { automations: [AUTOMATION] }
+        : type === "automation.remove"
+          ? { automations: [] }
+          : { workflows: [] },
+    );
+    await settle(() => screen.queryByRole("button", { name: w.remove("nightly") }) !== null);
+    await startRemoval("nightly");
+    await settle(() => screen.queryByRole("button", { name: w.remove("nightly") }) === null);
+    expect(focusedOn(w.newOne)).toBe(true);
+  });
+
+  test("a refused removal gives the focus back to the row's own Delete (#4544)", async () => {
+    await removalPage(null);
+    await startRemoval("nightly");
+    await settle(() => {
+      const button = screen.queryByRole("button", { name: w.remove("nightly") });
+      return button !== null && !(button as HTMLButtonElement).disabled;
+    });
+    expect(focusedOn(w.remove("nightly"))).toBe(true);
+  });
+
+  test("a cancelled removal gives the focus back to the row's own Delete (#4544)", async () => {
+    await removalPage({ automations: [SECOND] });
+    (screen.queryByRole("button", { name: w.remove("nightly") }) as HTMLElement).focus();
+    await press(w.remove("nightly"));
+    // The dialog's Cancel reads the default dictionary, whatever language the page has.
+    await act(async () => {
+      fireEvent.click(screen.queryByRole("button", { name: /^cancel/i }) as HTMLElement);
+    });
+    await settle(() => focusedOn(w.remove("nightly")));
+    expect(focusedOn(w.remove("nightly"))).toBe(true);
+  });
+
+  test("a person who moved on while the removal was in flight keeps the focus they chose (#4544)", async () => {
+    const gate = pending<void>();
+    await removalPage({ automations: [SECOND] }, gate.answer);
+    await startRemoval("nightly");
+    const elsewhere = screen.queryByRole("button", { name: w.history("weekly") }) as HTMLElement;
+    elsewhere.focus();
+    await act(async () => {
+      gate.release();
+    });
+    await settle(() => screen.queryByRole("button", { name: w.remove("nightly") }) === null);
+    expect(document.activeElement === elsewhere).toBe(true);
   });
 });

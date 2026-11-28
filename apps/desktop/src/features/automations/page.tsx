@@ -86,6 +86,15 @@ export function AutomationsPage(
   /** The requests in flight, as `<kind>:<id>`: a control waits for its answer before it sends again. */
   const inFlight = useRef(new Set<string>());
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set());
+  const removeButtons = useRef(new Map<string, HTMLButtonElement | null>());
+  const newButton = useRef<HTMLButtonElement>(null);
+  /**
+   * Where the focus goes once a removal is answered (#4544): the row that took the pressed one's
+   * place, or the pressed one again when the host refused (`gone` is empty then).
+   */
+  const focusAfter = useRef<{ gone: string; next: string | null } | null>(null);
+  /** The removal was confirmed: the answer, not the closing dialog, decides where the focus goes. */
+  const removalConfirmed = useRef(false);
   const guarded = async (key: string, work: () => Promise<void>) => {
     if (inFlight.current.has(key)) return;
     inFlight.current.add(key);
@@ -113,6 +122,19 @@ export function AutomationsPage(
   useEffect(() => {
     void load();
   }, [load]);
+  // The pressed Delete went away or was off while its request ran, and took the focus with it: the
+  // focus goes to the next Delete, else the New button. A person who moved on keeps their focus.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `busy` is the signal that a button is back on.
+  useEffect(() => {
+    const after = focusAfter.current;
+    if (!after || automations?.some((a) => a.id === after.gone)) return;
+    const el = removeButtons.current.get(after.next ?? "");
+    if (el?.disabled) return;
+    focusAfter.current = null;
+    const at = document.activeElement;
+    const lost = !at || at === document.body || (at instanceof HTMLButtonElement && at.disabled);
+    if (lost) (el ?? newButton.current)?.focus();
+  }, [automations, busy]);
 
   const replace = (automation: Automation) =>
     setAutomations((list) =>
@@ -140,12 +162,20 @@ export function AutomationsPage(
     });
   };
   const remove = (automation: Automation) => {
+    removalConfirmed.current = true;
     setRemoving(null);
+    const rows = automations ?? [];
+    const at = rows.findIndex((a) => a.id === automation.id);
+    const neighbour = rows[at + 1] ?? rows[at - 1] ?? null;
     return guarded(`remove:${automation.id}`, async () => {
       const result = await store.hostCommand(hostId, "automation.remove", {
         id: automation.id,
         confirm: true,
       });
+      // A refusal leaves the row, so its own Delete gets the focus back once it is on again.
+      focusAfter.current = result
+        ? { gone: automation.id, next: neighbour?.id ?? null }
+        : { gone: "", next: automation.id };
       if (result) setAutomations(result.automations);
     });
   };
@@ -165,7 +195,7 @@ export function AutomationsPage(
     <Page
       title={t("automationsUi.title", { project: props.projectName })}
       actions={
-        <Button size="sm" onClick={() => setEditing("new")}>
+        <Button ref={newButton} size="sm" onClick={() => setEditing("new")}>
           <Plus aria-hidden="true" />
           {t("automationsUi.new")}
         </Button>
@@ -199,7 +229,8 @@ export function AutomationsPage(
               className="flex flex-col gap-2 rounded-lg border bg-card p-3 text-sm"
             >
               <div className="flex items-start justify-between gap-3">
-                <span className="flex min-w-0 flex-col">
+                {/* `wrap-anywhere`, not `break-words`: a long word would keep its whole width as the minimum (#4543). */}
+                <span className="flex min-w-0 flex-col wrap-anywhere">
                   <strong className="font-medium">{automation.name}</strong>
                   <span className="text-muted-foreground text-xs">
                     {triggerText(t, automation.trigger)}
@@ -265,6 +296,10 @@ export function AutomationsPage(
                     variant="ghost"
                     size="sm"
                     aria-label={t("automationsUi.removeOf", { name: automation.name })}
+                    ref={(el) => {
+                      if (el) removeButtons.current.set(automation.id, el);
+                      else removeButtons.current.delete(automation.id);
+                    }}
                     disabled={busy.has(`remove:${automation.id}`)}
                     onClick={() => setRemoving(automation)}
                   >
@@ -307,6 +342,12 @@ export function AutomationsPage(
           message={t("automationsUi.removeMessage", { name: removing.name })}
           confirmLabel={t("automationsUi.remove")}
           destructive
+          // Radix would return the focus to the pressed Delete, which is off while the request runs and
+          // gone once it succeeds: a confirmation leaves it to the answer, a cancel gives it back.
+          onRestoreFocus={() => {
+            if (!removalConfirmed.current) removeButtons.current.get(removing.id)?.focus();
+            removalConfirmed.current = false;
+          }}
           onConfirm={() => void remove(removing)}
           onCancel={() => setRemoving(null)}
         />

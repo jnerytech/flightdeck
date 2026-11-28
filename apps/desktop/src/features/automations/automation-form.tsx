@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { useBusy } from "@/shared/hooks/index.ts";
 import { Field, Form, FormActions, NativeSelect } from "@/shared/layout/index.ts";
 import { refusalText } from "../../i18n/errors.ts";
 import type { Key } from "../../i18n/index.ts";
@@ -51,6 +52,8 @@ export function AutomationForm(
   // What the daemon refused: a message on the cron or time zone field (the step goes back to it), or one for the dialog.
   const [fieldError, setFieldError] = useState<{ field: "expr" | "tz"; text: string } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // Save waits for its answer: a second press would send a second request and save twice (#4542).
+  const saving = useBusy();
   const [focusField, setFocusField] = useState<"expr" | "tz" | null>(null);
   const exprRef = useRef<HTMLInputElement>(null);
   const tzRef = useRef<HTMLInputElement>(null);
@@ -128,7 +131,7 @@ export function AutomationForm(
             if (step < 2) {
               setNotice(null);
               setStep(step + 1);
-            } else void save();
+            } else saving.run(save);
           }}
         >
           <p className="text-muted-foreground text-sm">
@@ -302,6 +305,7 @@ export function AutomationForm(
           <FormActions
             submit={t(step < 2 ? "automationsUi.form.next" : "automationsUi.form.save")}
             disabled={blocked}
+            busy={saving.busy}
             disabledReason={blockedReason}
             cancel={t("common.cancel")}
             onCancel={props.onClose}
