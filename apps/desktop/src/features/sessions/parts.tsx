@@ -1,5 +1,5 @@
 import { MoreHorizontal } from "lucide-react";
-import { createContext, forwardRef, type ReactNode, useContext, useRef } from "react";
+import { createContext, forwardRef, type ReactNode, type Ref, useContext, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useT } from "@/i18n/context";
@@ -62,6 +62,8 @@ export function SessionHeader(
     dialogs?: ReactNode;
     /** The path and cost as one line of text: the tooltip of the title when the header is narrow. */
     hint?: string;
+    /** The More actions button of the folded header: where the focus goes back to when a dialog of an action closes. */
+    moreRef?: Ref<HTMLButtonElement>;
   }>,
 ) {
   const t = useT();
@@ -83,6 +85,7 @@ export function SessionHeader(
           <Popover>
             <PopoverTrigger asChild>
               <Button
+                ref={props.moreRef}
                 type="button"
                 variant="outline"
                 size="icon"

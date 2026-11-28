@@ -1,5 +1,5 @@
 import { ArrowDown } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import type { WandBinding } from "@/features/assistant/index.ts";
 import type { PromptSnippets } from "@/features/snippets/index.ts";
@@ -93,8 +93,10 @@ export function SessionView(props: Readonly<SessionViewProps>) {
   });
   const jumpKey = missed === 1 ? "session.jumpLatestOne" : "session.jumpLatestMany";
   const { session, actions } = props;
+  const moreActions = useRef<HTMLButtonElement>(null);
   const endSession = useEndSession({
     actions,
+    restoreFocusTo: moreActions,
     t,
     uncommitted: props.uncommitted,
     onCommitFirst: props.onCommitFirst,
@@ -109,6 +111,7 @@ export function SessionView(props: Readonly<SessionViewProps>) {
   return (
     <SessionPane waiting={session.pending.length > 0}>
       <SessionHeader
+        moreRef={moreActions}
         title={props.title}
         subtitle={
           <>
