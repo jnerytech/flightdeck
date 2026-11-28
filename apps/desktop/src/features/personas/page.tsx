@@ -39,9 +39,14 @@ export const PersonasPage = memo(function PersonasPage(props: {
   const { store } = props;
   const openSettings = () => props.go({ name: "settings", section: "assistant" });
   const state = useStoreSlice(store, PERSONASPAGE_KEYS);
-  const host = state.hosts.find(
-    (h) => h.status === "online" && hasFeature(h.hostInfo?.features, "personas", false),
-  );
+  /** The host an open editor started on: it stays the page's host while the editor is open, online or not (#4614). */
+  const editHostId = useRef<string | null>(null);
+  const [editing, setEditing] = useState<AppPersona | "new" | null>(null);
+  const host =
+    (editing === null ? undefined : state.hosts.find((h) => h.id === editHostId.current)) ??
+    state.hosts.find(
+      (h) => h.status === "online" && hasFeature(h.hostInfo?.features, "personas", false),
+    );
   const hostId = host?.id;
   const language = store.i18n.lang;
   const [project, setProject] = useState("");
@@ -62,7 +67,6 @@ export const PersonasPage = memo(function PersonasPage(props: {
   const [notice, setNotice] = useState<{ tone: "info" | "error"; text: string } | null>(null);
   /** Counts the project or host changes, so an answer that arrives after one says nothing. */
   const view = useRef(0);
-  const [editing, setEditing] = useState<AppPersona | "new" | null>(null);
   const list = useRef<HTMLUListElement>(null);
   /** Where the person was when the editor opened: the scroll, and whose Edit button to come back to. */
   const opener = useRef<{ id: string; top: number } | null>(null);
@@ -73,6 +77,7 @@ export const PersonasPage = memo(function PersonasPage(props: {
     list.current?.closest<HTMLElement>("[data-slot='scroll-area-viewport']") ?? null;
   const openEditor = (p: AppPersona | "new") => {
     opener.current = { id: p === "new" ? "new" : p.id, top: scroller()?.scrollTop ?? 0 };
+    editHostId.current = hostId ?? null;
     setEditing(p);
   };
   // Closing the editor (Cancel or Save) puts the scroll back and the focus on the Edit button. A
@@ -255,6 +260,9 @@ export const PersonasPage = memo(function PersonasPage(props: {
         )
       }
     >
+      {editing !== null && host && host.status !== "online" && (
+        <InlineNotice>{t("personas.hostLost", { host: host.name })}</InlineNotice>
+      )}
       {editing === "new" && (
         <PersonaEditor
           key="new"
