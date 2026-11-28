@@ -167,26 +167,27 @@ describe("approval-focus-ui: a refused answer gives the focus back to the reques
           request={request("r1", "Bash")}
           t={t}
           nowMs={0}
-          onRespond={() =>
-            new Promise((resolve, reject) => {
+          onRespond={() => {
+            // Chromium drops the focus of a button that turns disabled; happy-dom keeps it, and cannot blur a disabled button.
+            (document.activeElement as HTMLElement | null)?.blur();
+            return new Promise((resolve, reject) => {
               finish = resolve;
               fail = reject;
-            })
-          }
+            });
+          }}
         />
       </TContext.Provider>,
     );
     return { finish: (v: unknown) => finish(v), fail: (e: Error) => fail(e) };
   }
 
-  /** Presses Approve; Chromium drops the focus of a button that turns disabled, happy-dom does not. */
+  /** Presses Approve with the keyboard focus on it. */
   async function pressApprove() {
     const approve = approveIn("r1") as HTMLButtonElement;
     approve.focus();
     await act(async () => {
       fireEvent.click(approve);
     });
-    approve.blur();
   }
 
   test("a refusal that comes back as a result", async () => {
