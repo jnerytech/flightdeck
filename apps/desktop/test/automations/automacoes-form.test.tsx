@@ -70,7 +70,13 @@ type Refusal = {
 };
 
 /** The form on a store whose `automation.save` is recorded and answers with the saved automation. */
-async function form(lang: Lang, workflows = [WORKFLOW], refuse?: Refusal) {
+async function form(
+  lang: Lang,
+  workflows = [WORKFLOW],
+  refuse?: Refusal,
+  /** An answer that waits for this promise: the request stays in flight until it resolves. */
+  hold?: Promise<unknown>,
+) {
   const store = new AppStore(memoryPlatform(false, lang).platform, { baseDelayMs: 600_000 });
   await store.i18n.setLang(lang);
   seedHosts(store, [{ id: "h1", name: "pc", online: true, features: ["automations"] }]);
@@ -84,6 +90,7 @@ async function form(lang: Lang, workflows = [WORKFLOW], refuse?: Refusal) {
   }) as never;
   store.hostRequest = (async (_host: string, type: string, payload: Record<string, unknown>) => {
     asked.push({ type, payload });
+    await hold;
     return refuse
       ? { ok: false, ...refuse }
       : { ok: true, data: { id: "a1", name: payload.name, enabled: false } };
@@ -309,5 +316,23 @@ describe.each(["en", "pt-BR"] as const)("the automation form, its fields (%s)", 
     await press(w.save);
     const saves = asked.filter((a) => a.type === "automation.save");
     expect(saves.map((s) => [s.payload.name, s.payload.maxRunsPerDay])).toEqual([["nightly", 5]]);
+  });
+
+  test("a second press on Save before the answer sends no second request (#4542)", async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const { asked } = await form(lang, [WORKFLOW], undefined, gate);
+    await lastStep();
+    await type(w.name, "nightly");
+    await press(w.save);
+    await press(w.save);
+    const save = screen.queryByRole("button", { name: w.save }) as HTMLButtonElement | null;
+    expect({
+      sent: asked.filter((a) => a.type === "automation.save").length,
+      disabled: save?.disabled,
+    }).toEqual({ sent: 1, disabled: true });
+    await act(async () => release());
   });
 });
