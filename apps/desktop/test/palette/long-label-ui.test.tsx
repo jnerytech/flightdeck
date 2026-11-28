@@ -19,6 +19,7 @@ function open() {
   const store = new AppStore(memoryPlatform(false, "en").platform, { baseDelayMs: 600_000 });
   store.i18n.start();
   store.palette.load = (async () => {}) as never;
+  store.palette.loadAndReport = (async () => ({ unread: [] })) as never;
   store.palette.recents = () => ["session:h1/a"];
   const state = {
     ...store.getState(),

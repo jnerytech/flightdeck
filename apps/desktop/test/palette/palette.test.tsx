@@ -425,6 +425,7 @@ describe("paleta: criar card a partir do texto (issue #147)", () => {
     });
     // The palette reloads the projects when it opens: keep the ones that have Issues connected.
     store.palette.load = (async () => {}) as never;
+    store.palette.loadAndReport = (async () => ({ unread: [] })) as never;
     await create("#7");
     await settle(() => calls.length === 2);
     expect(calls.map(([type]) => type)).toEqual(["issues.get", "issues.createCard"]);

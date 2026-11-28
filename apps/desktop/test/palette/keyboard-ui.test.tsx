@@ -45,6 +45,7 @@ function open(over: Record<string, unknown> = {}, route?: object, recents: strin
   const store = new AppStore(memoryPlatform(false, "en").platform, { baseDelayMs: 600_000 });
   store.i18n.start();
   store.palette.load = (async () => {}) as never;
+  store.palette.loadAndReport = (async () => ({ unread: [] })) as never;
   store.palette.recents = () => recents;
   if (route) store.router.push(route as never);
   const state = {
