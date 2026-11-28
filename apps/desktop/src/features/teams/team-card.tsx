@@ -68,7 +68,8 @@ export function Team(
         retry: "add",
       },
     ).then((done) => {
-      if (done) setDraft(null);
+      // Only the draft this try set: a later try's choices stay while its own answer is awaited.
+      if (done) setDraft((now) => (now === member ? null : now));
     });
   };
   const copy = confirm ? confirmCopy(confirm, team.name, t) : null;
