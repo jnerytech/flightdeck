@@ -33,6 +33,9 @@ const STEPS = [
 export function useInFlight(active: boolean): InFlightStage {
   const timers = useContext(InFlightTimers);
   const [stage, setStage] = useState<Exclude<InFlightStage, "idle">>("quiet");
+  // The stage goes back to "quiet" as soon as the work ends, so the next wait never renders the
+  // one the last wait ended on (a live region would say "still working" at the click).
+  if (!active && stage !== "quiet") setStage("quiet");
   useEffect(() => {
     if (!active) return;
     setStage("quiet");

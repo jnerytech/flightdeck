@@ -1,7 +1,7 @@
 import { Loader2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { useT } from "@/i18n/context";
-import type { InFlightStage } from "@/shared/hooks/use-in-flight.ts";
+import type { InFlightStage } from "@/shared/hooks/index.ts";
 
 /** The spinner of a button at work. */
 export function Spinner() {
