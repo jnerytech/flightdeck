@@ -1,5 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { isPlaywrightTimeout, type RetryDeps, retryTimedOut } from "../../lib/shots/retry.ts";
+import {
+  checkpointOf,
+  isPlaywrightTimeout,
+  MAX_RETRIED_PRINTS,
+  type RetryDeps,
+  retryTimedOut,
+  tooManyRetried,
+} from "../../lib/shots/retry.ts";
 
 /** What Playwright throws when a wait runs out: its `name` is `TimeoutError`. */
 function timeout(message = "click: Timeout 30000ms exceeded."): Error {
@@ -7,12 +14,14 @@ function timeout(message = "click: Timeout 30000ms exceeded."): Error {
 }
 
 /** The lists a print writes to, and the deps that checkpoint them like `takeShots` does. */
-function lists(log: (line: string) => void = () => {}) {
+function lists(log: (line: string) => void = () => {}, retried: string[] = []) {
   const problems: string[] = [];
   const gone: string[] = [];
-  const deps = (name: string): RetryDeps => ({
+  const deps = (name: string, retryPassed: () => void = () => {}): RetryDeps => ({
     name,
     log,
+    retried,
+    retryPassed,
     checkpoint() {
       const kept = [problems.length, gone.length] as const;
       return () => {
@@ -99,6 +108,108 @@ describe("a print that timed out runs once more on a fresh page (#4607)", () => 
       result: "passed",
       problems: ["an earlier print: a finding", "attempt 2: a finding"],
       gone: ["an earlier print: a baseline entry to lower", "attempt 2: a baseline entry to lower"],
+    });
+  });
+});
+
+describe("a retry leaves nothing of the failed attempt behind (#4619)", () => {
+  /** A ratchet's notes, as `ratchet()` in demo-shots builds them. */
+  const notes = () => ({
+    seen: {} as Record<string, unknown>,
+    occurrences: {} as Record<string, string>,
+    gone: [] as string[],
+  });
+
+  test("the ratchets' seen and occurrences go back to what they were, key by key", async () => {
+    const problems: string[] = [];
+    const spacing = notes();
+    spacing.seen["earlier screen"] = { count: 1 };
+    spacing.occurrences["earlier screen > a"] = "an earlier finding";
+    const deps = lists().deps("card");
+    let calls = 0;
+    const run = retryTimedOut(
+      async () => {
+        calls += 1;
+        // The failed attempt saw a finding the second one does not; both rewrite the earlier key.
+        spacing.seen[calls === 1 ? "card only on the first try" : "card"] = { count: calls };
+        spacing.occurrences[`card > try ${calls}`] = `finding ${calls}`;
+        spacing.seen["earlier screen"] = { count: 10 + calls };
+        if (calls === 1) throw timeout();
+      },
+      { ...deps, checkpoint: () => checkpointOf(problems, [spacing]) },
+    );
+    await run;
+    expect({ seen: spacing.seen, occurrences: spacing.occurrences }).toEqual({
+      seen: { "earlier screen": { count: 12 }, card: { count: 2 } },
+      occurrences: { "earlier screen > a": "an earlier finding", "card > try 2": "finding 2" },
+    });
+  });
+
+  test("the problems and the baseline entries to lower go back too", async () => {
+    const problems = ["an earlier print: a finding"];
+    const narrow = notes();
+    narrow.gone.push("an earlier key");
+    let calls = 0;
+    const deps = { ...lists().deps("card"), checkpoint: () => checkpointOf(problems, [narrow]) };
+    await retryTimedOut(async () => {
+      calls += 1;
+      problems.push(`try ${calls}`);
+      narrow.gone.push(`gone ${calls}`);
+      if (calls === 1) throw timeout();
+    }, deps);
+    expect({ problems, gone: narrow.gone }).toEqual({
+      problems: ["an earlier print: a finding", "try 2"],
+      gone: ["an earlier key", "gone 2"],
+    });
+  });
+
+  test("retryPassed runs only when the retry passes: not on a first pass, not after a second timeout", async () => {
+    const passed: string[] = [];
+    const run = async (name: string, outcomes: Array<"pass" | "timeout" | "error">) => {
+      let calls = 0;
+      await retryTimedOut(
+        async () => {
+          const outcome = outcomes[calls++];
+          if (outcome === "timeout") throw timeout();
+          if (outcome === "error") throw new Error("the page threw");
+        },
+        lists().deps(name, () => passed.push(name)),
+      ).catch(() => undefined);
+    };
+    await run("first pass", ["pass"]);
+    await run("retry passes", ["timeout", "pass"]);
+    await run("retry times out", ["timeout", "timeout"]);
+    await run("not a timeout", ["error"]);
+    expect(passed).toEqual(["retry passes"]);
+  });
+
+  test("each retried print is named in the run's list, once", async () => {
+    const retried: string[] = [];
+    const deps = lists(() => {}, retried);
+    let calls = 0;
+    await retryTimedOut(async () => {
+      if (calls++ === 0) throw timeout();
+    }, deps.deps("dark en card"));
+    await retryTimedOut(async () => {}, deps.deps("dark en board"));
+    expect(retried).toEqual(["dark en card"]);
+  });
+});
+
+describe("a run that retries more than a few prints fails (#4619)", () => {
+  const names = (count: number) => Array.from({ length: count }, (_, i) => `print ${i + 1}`);
+
+  test("the limit is 3: three retried prints pass, a fourth fails the run", () => {
+    expect({
+      limit: MAX_RETRIED_PRINTS,
+      none: tooManyRetried([]),
+      atLimit: tooManyRetried(names(3)),
+      overLimit: tooManyRetried(names(4)),
+    }).toEqual({
+      limit: 3,
+      none: null,
+      atLimit: null,
+      overLimit:
+        "prints: 4 prints timed out and ran again, more than 3: a slow runner, not a flake (print 1, print 2, print 3, print 4)",
     });
   });
 });

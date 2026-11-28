@@ -12,6 +12,30 @@ export interface RetryDeps {
   name: string;
   log(msg: string): void;
   checkpoint(): () => void;
+  /** The prints of this run that timed out and ran again, in order; `retryTimedOut` adds its own. */
+  retried: string[];
+  /** Called once a retry has passed: the failed attempt's leftovers (its failure picture) go. */
+  retryPassed(): void;
+}
+
+/** How many prints one run may retry before it is a slow CI, not a flake (#4619). */
+export const MAX_RETRIED_PRINTS = 0;
+
+/** The lists a print writes to, and what puts them back as they were. */
+export interface RatchetNotes {
+  seen: Record<string, unknown>;
+  occurrences: Record<string, string>;
+  gone: string[];
+}
+
+/** A checkpoint of the problems and of each ratchet's notes; calling what it returns puts them back. */
+export function checkpointOf(problems: string[], ratchets: RatchetNotes[]): () => void {
+  return () => {};
+}
+
+/** The problem to fail the run with when more prints retried than the limit allows, or null. */
+export function tooManyRetried(retried: readonly string[]): string | null {
+  return null;
 }
 
 /**
