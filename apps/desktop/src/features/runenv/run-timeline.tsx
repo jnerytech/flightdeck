@@ -130,25 +130,23 @@ export function RunTimeline(
       <BudgetMeter run={run} />
       <ol aria-label={t("runUi.steps")} className="flex flex-col gap-1 text-sm">
         {run.steps.map((step) => {
-          const status = stepStatusLabel(step.status, t);
           const line = [
             step.stepId,
             t("runUi.attempt", { n: step.attempt }),
-            status,
+            stepStatusLabel(step.status, t),
             stepDuration(step, Date.now(), t),
             ...(step.usage ? [stepUsage(step.usage, t)] : []),
           ].join(" · ");
           const opens = step.type === "check" || (step.type === "agent" && step.sessionId);
-          const attempt = step.attempt > 1 ? t("runUi.attemptNote", { n: step.attempt }) : "";
           return (
             <li key={stepKey(step)}>
               {opens ? (
                 <Button
                   variant="ghost"
                   size="sm"
-                  // The shared button does not wrap: a long step id would push the page sideways.
+                  // The shared button does not wrap: a long step id would push the page sideways. Its name is
+                  // its visible line, so voice control and screen readers agree with the screen (#4557).
                   className="h-auto whitespace-normal text-left"
-                  aria-label={t("runUi.openStep", { step: step.stepId, attempt, status })}
                   onClick={() => props.onOpenStep(step)}
                 >
                   {line}

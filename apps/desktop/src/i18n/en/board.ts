@@ -530,8 +530,6 @@ export const board = {
     waitingQuota: "waiting for the quota until {time}",
     steps: "Steps",
     attempt: "attempt {n}",
-    attemptNote: " (attempt {n})",
-    openStep: "Open step {step}{attempt}: {status}",
     status: {
       queued: "queued",
       running: "running",
