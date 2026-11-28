@@ -32,6 +32,7 @@ import { pendingSelectorFor } from "./lib/shots/loaded.ts";
 import { maintenanceScript } from "./lib/shots/maintenance.ts";
 import { narrowSizes, unknownNarrowShots } from "./lib/shots/narrow.ts";
 import { releasesScript } from "./lib/shots/releases.ts";
+import { retryTimedOut } from "./lib/shots/retry.ts";
 import { ALFA, DEMO_CLIENTS, DEMO_ROI, parkPointer, type Shot } from "./lib/shots/shot.ts";
 import { sshScript } from "./lib/shots/ssh-frames.ts";
 import { accountShots } from "./lib/shots/table-account.ts";
@@ -529,21 +530,37 @@ export async function takeShots(
       await inSequence(
         shots(ids).filter((s) => s.name.includes(process.env.DEMO_SHOTS ?? "")),
         (shot) =>
-          printShot(
-            context,
-            shot,
+          retryTimedOut(
+            () =>
+              printShot(
+                context,
+                shot,
+                {
+                  url,
+                  theme,
+                  lang,
+                  dir,
+                  visual,
+                  log,
+                  spacing,
+                  narrow,
+                  ids,
+                },
+                problems,
+              ),
             {
-              url,
-              theme,
-              lang,
-              dir,
-              visual,
+              name: `${theme} ${lang} ${shot.name}`,
               log,
-              spacing,
-              narrow,
-              ids,
+              // What a failed attempt added is put back, so the retry does not count it twice.
+              checkpoint() {
+                const kept = [problems.length, spacing.gone.length, narrow.gone.length] as const;
+                return () => {
+                  problems.length = kept[0];
+                  spacing.gone.length = kept[1];
+                  narrow.gone.length = kept[2];
+                };
+              },
             },
-            problems,
           ),
       );
       await context.close();
