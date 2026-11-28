@@ -357,6 +357,10 @@ export function NotificationCenter(
           >
             {t("inbox.clear")}
           </Button>
+          {/* With rows too: a person who sees events they do not want chooses them here (#4595). */}
+          <Button variant="ghost" size="sm" onClick={props.onOpenSettings}>
+            {t("inbox.settings")}
+          </Button>
         </div>
       </div>
       {cleared && (
@@ -386,9 +390,6 @@ export function NotificationCenter(
               events: SWITCHABLE.map((event) => t(`notifyPrefs.event.${event}` as Key)).join(", "),
             })}
           </p>
-          <Button variant="outline" size="sm" onClick={props.onOpenSettings}>
-            {t("inbox.settings")}
-          </Button>
         </Stack>
       ) : (
         <div ref={list} className="inbox-groups">

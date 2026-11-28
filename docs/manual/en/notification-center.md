@@ -33,8 +33,10 @@ unblocked. A badge on the bell counts the unread ones.
   focus to the panel's title. After **Clear** an **Undo** line puts the entries back, read or unread
   as they were, for as long as the panel stays open. The list is kept on this computer (the newest
   500) and survives a restart. Esc closes the panel.
-- An empty panel says "No notifications.", lists what lands here (the events Settings, Notifications
-  offers) and has **Notification settings**, which closes the panel and opens that section. A row's time
+- **Notification settings**, beside those two buttons, closes the panel and opens Settings, Notifications,
+  where you choose what lands here. It is there with or without rows.
+- An empty panel says "No notifications." and lists what lands here (the events Settings, Notifications
+  offers). A row's time
   carries its exact date and time (as a tooltip, and for a screen reader).
 - A read row has **Mark as unread** (named for its row; hover or focus it) to come back to it later.
 - The OS notifications are sent as before unless you tune them (below). The center only keeps a
