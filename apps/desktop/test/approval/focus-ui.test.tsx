@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { useState } from "react";
 import { liveScreen, registerDom } from "../dom.ts";
-import { settle } from "../wait.ts";
+import { settle, settleMaybe } from "../wait.ts";
 
 registerDom();
 const { act, cleanup, fireEvent, render, within } = await import("@testing-library/react");
@@ -149,5 +149,71 @@ describe("approval-focus-ui: after Approve the focus goes to what comes next (#1
       "focus on the answered question",
     );
     expect(document.activeElement?.textContent?.includes("Database")).toBe(true);
+  });
+});
+
+/**
+ * #4583: a refused answer leaves the card waiting with its buttons enabled again, but the browser had
+ * dropped the focus of the button that went disabled. The card takes it back, unless the person moved it.
+ */
+describe("approval-focus-ui: a refused answer gives the focus back to the request that still waits (#4583)", () => {
+  /** One card whose answer stays pending until `finish` settles it, as a slow host does. */
+  function slowCard() {
+    let finish: (value: unknown) => void = () => {};
+    let fail: (error: Error) => void = () => {};
+    render(
+      <TContext.Provider value={t}>
+        <ApprovalCard
+          request={request("r1", "Bash")}
+          t={t}
+          nowMs={0}
+          onRespond={() =>
+            new Promise((resolve, reject) => {
+              finish = resolve;
+              fail = reject;
+            })
+          }
+        />
+      </TContext.Provider>,
+    );
+    return { finish: (v: unknown) => finish(v), fail: (e: Error) => fail(e) };
+  }
+
+  /** Presses Approve; Chromium drops the focus of a button that turns disabled, happy-dom does not. */
+  async function pressApprove() {
+    const approve = approveIn("r1") as HTMLButtonElement;
+    approve.focus();
+    await act(async () => {
+      fireEvent.click(approve);
+    });
+    approve.blur();
+  }
+
+  test("a refusal that comes back as a result", async () => {
+    const answer = slowCard();
+    await pressApprove();
+    await act(async () => answer.finish({ ok: false, reason: "no such request" }));
+    const back = await settleMaybe(() => document.activeElement === card("r1"), 1000);
+    expect(back).toBe(true);
+  });
+
+  test("a refusal that is thrown", async () => {
+    const answer = slowCard();
+    await pressApprove();
+    await act(async () => answer.fail(new Error("host gone")));
+    const back = await settleMaybe(() => document.activeElement === card("r1"), 1000);
+    expect(back).toBe(true);
+  });
+
+  test("a focus the person moved meanwhile stays where it is", async () => {
+    const answer = slowCard();
+    await pressApprove();
+    const elsewhere = document.createElement("button");
+    document.body.append(elsewhere);
+    elsewhere.focus();
+    await act(async () => answer.finish({ ok: false, reason: "no such request" }));
+    const kept = document.activeElement === elsewhere;
+    elsewhere.remove();
+    expect(kept).toBe(true);
   });
 });
