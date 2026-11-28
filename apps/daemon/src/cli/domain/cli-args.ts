@@ -3,6 +3,7 @@ import type {
   AgentCfgItem,
   BoardColumn,
   MessageStatus,
+  VaultOutcome,
   VaultRequester,
 } from "@flightdeck/protocol";
 import type { RuntimeKind } from "../../config.ts";
@@ -636,6 +637,8 @@ export interface CliArgs {
   useAction?: string;
   tags?: string[];
   risk?: "low" | "medium" | "high";
+  /** `vault decisions --outcome`: how the use ended (#3497). */
+  outcome?: VaultOutcome;
   approval?: "always" | "never" | "first-per-session";
   at?: number;
   /** `plugins detail|preview|preview-update <plugin>`, `plugins preview --dir <folder>` (#3516). */
