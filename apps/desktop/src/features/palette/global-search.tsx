@@ -258,8 +258,10 @@ function HistoryHits(
           className="flex flex-col"
         >
           {search.hits.map((hit) => {
+            // A hit with no readable date has no last part, so the line ends at the folder.
             const when = props.formatDateTime(hit.ts ?? "");
-            const where = `${hit.hostName} · ${basename(hit.cwd)} · ${when}`;
+            const where = [hit.hostName, basename(hit.cwd), when].filter(Boolean).join(" · ");
+            const whereFull = [hit.hostName, hit.cwd, when].filter(Boolean).join(" · ");
             const stopId = hitStopId(hit);
             return (
               <button
@@ -274,7 +276,7 @@ function HistoryHits(
               >
                 {/* A long title or path ends in an ellipsis; the whole text is in the tooltip. */}
                 <span
-                  title={`${hit.hostName} · ${hit.cwd} · ${when}`}
+                  title={whereFull}
                   className="truncate text-muted-foreground text-xs tabular-nums"
                 >
                   {where}
