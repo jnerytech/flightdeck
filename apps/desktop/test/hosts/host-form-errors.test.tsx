@@ -22,6 +22,8 @@ const SAYS = {
     port: "The port must be a number from 1 to 65535.",
     nameTaken: "Another host, My PC, already has this name.",
     addressTaken: "My PC already uses this address and port.",
+    badAddress:
+      "Enter the address alone, such as 100.64.0.1 or my-host.local: the port goes in its own field.",
   },
   "pt-BR": {
     name: "Preencha o nome.",
@@ -30,6 +32,8 @@ const SAYS = {
     port: "A porta deve ser um número de 1 a 65535.",
     nameTaken: "Outro host, My PC, já tem esse nome.",
     addressTaken: "My PC já usa esse endereço e porta.",
+    badAddress:
+      "Informe só o endereço, como 100.64.0.1 ou meu-host.local: a porta tem o próprio campo.",
   },
 } as const;
 
@@ -181,6 +185,42 @@ for (const [lang, t] of [
       expect(page.submitted).toHaveLength(1);
       expect(invalid(t.hostForm.name) || invalid(t.hostForm.address)).toBe(false);
     });
+  });
+
+  describe(`host-form-errors (${lang}): an address that is not an address alone (#4546)`, () => {
+    const withAddress = async (address: string) => {
+      const page = form(lang, null, []);
+      await fill(t.hostForm.name, "pc");
+      await fill(t.hostForm.address, address);
+      await fill(t.hostForm.token, "abc");
+      await submit(t.hostForm.submit);
+      return page;
+    };
+
+    for (const bad of ["100.64.0.1:7420", "my host", "ws://100.64.0.1", "100.64.0.1/x"]) {
+      test(`"${bad}" is said on the address field, takes the focus and sends nothing`, async () => {
+        const page = await withAddress(bad);
+        expect([invalid(t.hostForm.address), described(field(t.hostForm.address))]).toEqual([
+          true,
+          says.badAddress,
+        ]);
+        expect(document.activeElement === field(t.hostForm.address)).toBe(true); // NOSONAR: the boolean keeps a DOM node out of the failure diff
+        expect(page.submitted).toEqual([]);
+      });
+    }
+
+    for (const good of [
+      "100.64.0.9",
+      "fd7a:115c:a1e0::1",
+      "fd00:0:0::5",
+      "my-host.tailnet.ts.net",
+    ]) {
+      test(`"${good}" is sent to the connection test`, async () => {
+        const page = await withAddress(good);
+        expect(page.submitted).toHaveLength(1);
+        expect(invalid(t.hostForm.address)).toBe(false);
+      });
+    }
   });
 
   describe(`host-form-errors (${lang}): the result of the connection test`, () => {
