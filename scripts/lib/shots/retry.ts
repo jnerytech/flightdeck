@@ -3,11 +3,14 @@ export function isPlaywrightTimeout(error: unknown): boolean {
   return error instanceof Error && error.name === "TimeoutError";
 }
 
-/** What a print needs to run again: its name, the problems list it writes to, and the log. */
+/**
+ * What a print needs to run again: its name, the log, and a checkpoint of everything a print
+ * writes to; calling what it returns puts all of it back as it was.
+ */
 export interface RetryDeps {
   name: string;
-  problems: string[];
   log(msg: string): void;
+  checkpoint(): () => void;
 }
 
 /**
@@ -17,14 +20,13 @@ export interface RetryDeps {
  * attempt added to `problems` is dropped, so the second one does not count a finding twice.
  */
 export async function retryTimedOut(attempt: () => Promise<void>, deps: RetryDeps): Promise<void> {
-  const kept = deps.problems.length;
+  deps.checkpoint();
   try {
     await attempt();
   } catch (error) {
     if (!isPlaywrightTimeout(error)) throw error;
     const cause = (error as Error).message.split("\n")[0];
     deps.log(`${deps.name} timed out, run again: ${cause}`);
-    deps.problems.length = kept;
     await attempt();
   }
 }

@@ -548,7 +548,19 @@ export async function takeShots(
                 },
                 problems,
               ),
-            { name: `${theme} ${lang} ${shot.name}`, problems, log },
+            {
+              name: `${theme} ${lang} ${shot.name}`,
+              log,
+              // What a failed attempt added is put back, so the retry does not count it twice.
+              checkpoint() {
+                const kept = [problems.length, spacing.gone.length, narrow.gone.length] as const;
+                return () => {
+                  problems.length = kept[0];
+                  spacing.gone.length = kept[1];
+                  narrow.gone.length = kept[2];
+                };
+              },
+            },
           ),
       );
       await context.close();
