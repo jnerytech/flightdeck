@@ -87,7 +87,7 @@ Google Drive** lista os backups de lá, do mais novo ao mais antigo. Escolha um,
 ## fd vault
 
 ```sh
-fd vault decisions [<segredo>] [--days <1-365>] [--limit <1-1000>] [--json]
+fd vault decisions [<segredo>] [--days <1-365>] [--limit <1-1000>] [--outcome <pending|allowed|approved|denied|expired|refused|failed>] [--risk <low|medium|high>] [--json]
 fd vault report [--days <1-365>] [--csv] [--json]
 fd vault rules <segredo> [--json]
 fd vault rules preview <segredo> --requester <you|claude|automation|workflow> --purpose <ssh|action|run_with_secret> [--action <nome>] [--host <h>] [--project <p>] [--session <s>] [--tag <t>]... [--risk <low|medium|high>] [--approval <always|never|first-per-session>] [--at <hora>] [--json]
@@ -99,9 +99,10 @@ O cofre, como a tela de Segredos mostra. Nenhum imprime o valor de um segredo. S
 recusa: entregar um segredo e usá-lo continuam no app.
 
 - **`decisions [<segredo>]`:** uma linha por decisão, na ordem do daemon: hora, segredo, quem pediu,
-  finalidade (e a ação) em um host, `decisão/resultado` com quem aprovou, e o motivo. `--days` e `--limit`
-  restringem; `--json` imprime a resposta do daemon. A auditoria não filtra por risco nem por host aqui,
-  porque o daemon não filtra por eles.
+  finalidade (e a ação) em um host, `decisão/resultado` com quem aprovou, e o motivo. `--days`, `--limit`
+  restringem, assim como `--outcome` e `--risk`; `--json` imprime a resposta do daemon. O daemon também
+  filtra por host, mas aqui `--host` escolhe o host pareado, então o filtro de host não é uma flag (#3497).
+  Uma decisão gravada antes de o risco ser guardado não tem risco, então `--risk` nunca a encontra.
 - **`report`:** os usos contados por segredo, quem pediu e resultado. `--csv` imprime o texto que o app salva.
 - **`rules <segredo>`:** as tags do segredo e uma linha por regra, como o daemon a guarda.
 - **`rules preview <segredo>`:** o que um uso receberia, como ensaio: `allow`, `ask` ou `deny`, a regra ou o

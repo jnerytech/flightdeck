@@ -23,6 +23,7 @@ export interface VaultArgs {
   session?: string;
   tags?: string[];
   risk?: string;
+  outcome?: string;
   approval?: string;
   at?: number;
 }
@@ -45,7 +46,8 @@ function vaultFlags(args: VaultArgs): Array<[string, unknown, readonly string[],
     ["--purpose", args.purpose, PREVIEW, false],
     ["--action", args.useAction, PREVIEW, false],
     ["--tag", args.tags, PREVIEW, false],
-    ["--risk", args.risk, PREVIEW, false],
+    ["--risk", args.risk, ["decisions", "preview"], false],
+    ["--outcome", args.outcome, ["decisions"], false],
     ["--approval", args.approval, PREVIEW, false],
     ["--at", args.at, PREVIEW, false],
     ["--limit", args.limit, ["decisions"], true],
@@ -137,6 +139,7 @@ export function vaultCliArgs(args: CliArgs): VaultCliArgs {
     session: args.session,
     tags: args.tags,
     risk: args.risk,
+    outcome: args.outcome,
     approval: args.approval,
     at: args.at,
     json: args.json || undefined,

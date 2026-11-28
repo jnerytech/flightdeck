@@ -22,7 +22,7 @@ export const USAGE = [
   "     fd history tool <session> <message> <index> [--json] [--config <file>]   (one tool call of a message, with its result)",
   "     fd history resume <session> [--name <text>] [--permission-mode <mode>] [--force] [--json] [--config <file>]   (--force: the transcript may be running elsewhere)",
   "     fd history watch [--json] [--config <file>]   (a line per transcript that grows, until Ctrl-C)",
-  "     fd vault decisions [<secret>] [--days <1-365>] [--limit <1-1000>] [--json] [--config <file>]   (who used which secret, and how it went)",
+  "     fd vault decisions [<secret>] [--days <1-365>] [--limit <1-1000>] [--outcome <pending|allowed|approved|denied|expired|refused|failed>] [--risk <low|medium|high>] [--json] [--config <file>]   (who used which secret, and how it went)",
   "     fd vault report [--days <1-365>] [--csv] [--json] [--config <file>]   (uses by secret, requester and outcome)",
   "     fd vault rules <secret> [--json] [--config <file>]   (the secret's tags and rules)",
   "     fd vault watch [--json] [--config <file>]   (each secret request and each use, as it comes, until Ctrl-C)",

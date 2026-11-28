@@ -2,6 +2,7 @@
  * The `flightdeckd` command line (issue #1593): its words, flags and usage, parsed into `CliArgs`
  * with no effect; `main.ts` runs what they ask for.
  */
+import { VaultOutcome } from "@flightdeck/protocol";
 import { RuntimeKind } from "../../config.ts";
 import { ACTION_FLAGS, actionProblem, readAction } from "./action-args.ts";
 import { AGENTCFG_FLAGS, agentcfgProblem, readAgentcfg } from "./agentcfg-args.ts";
@@ -640,6 +641,9 @@ const HANDLERS: Record<string, Handler> = {
   }),
   "--risk": setValue((args, v) => {
     args.risk = oneOf("--risk", v, ["low", "medium", "high"]);
+  }),
+  "--outcome": setValue((args, v) => {
+    args.outcome = oneOf("--outcome", v, VaultOutcome.options);
   }),
   "--approval": setValue((args, v) => {
     args.approval = oneOf("--approval", v, ["always", "never", "first-per-session"]);
