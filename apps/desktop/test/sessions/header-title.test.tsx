@@ -24,7 +24,7 @@ describe("session header: a long title can be read in full", () => {
   test("the wide header's title carries the full text as its tooltip", () => {
     render(<SessionView title={LONG} session={idle} actions={actions} />);
     const title = screen.queryByRole("heading", { name: LONG });
-    expect(title?.getAttribute("title")?.startsWith(LONG)).toBe(true);
+    expect(title?.getAttribute("title")).toBe(LONG);
   });
 
   test("the folded header's tooltip is the full title, then the folder", () => {
