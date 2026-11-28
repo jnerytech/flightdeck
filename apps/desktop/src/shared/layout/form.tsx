@@ -4,8 +4,10 @@ import {
   type ReactNode,
   useCallback,
   useContext,
+  useEffect,
   useId,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { Button } from "@/components/ui/button";
@@ -173,6 +175,23 @@ export function FormActions(
   const id = useId();
   const stage = useInFlight(Boolean(props.busy));
   const t = useT();
+  const primary = useRef<HTMLButtonElement>(null);
+  const pressed = useRef(false);
+  const holdsFocus = useRef(false);
+  // A button that turns disabled loses the focus and the browser leaves it on the page (#4570): when
+  // the work that its press started ends and the focus is nowhere, the button takes it back.
+  useEffect(() => {
+    if (props.busy) {
+      holdsFocus.current = pressed.current;
+      pressed.current = false;
+      return;
+    }
+    if (!holdsFocus.current) return;
+    holdsFocus.current = false;
+    if (document.activeElement === null || document.activeElement === document.body) {
+      primary.current?.focus();
+    }
+  }, [props.busy]);
   const reason = props.disabled && props.disabledReason ? props.disabledReason : null;
   return (
     <div
@@ -194,7 +213,11 @@ export function FormActions(
         )}
         {props.extra}
         <Button
+          ref={primary}
           type="submit"
+          onClick={() => {
+            pressed.current = true;
+          }}
           disabled={props.disabled || props.busy}
           aria-busy={props.busy || undefined}
           data-feedback={props.busy ? stage : undefined}
