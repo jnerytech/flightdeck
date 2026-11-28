@@ -40,6 +40,8 @@ export function HostForm(
   /** The connection test's error the person has answered by editing the token. */
   const [answered, setAnswered] = useState<string | null>(null);
   const inputs = useRef<Partial<Record<FieldName | "link", HTMLInputElement | null>>>({});
+  /** The connection test is out: the button that had the focus is disabled meanwhile, so its answer sets the focus (#4547). */
+  const testing = useRef(false);
   // The fields to fill by hand are folded; they open on what needs them: a draft (a link from
   // outside), a pasted link they now show, or an error to fix there (#1199).
   const [byHand, setByHand] = useState(props.initial !== undefined);
@@ -61,10 +63,15 @@ export function HostForm(
     inputs.current[focusOn]?.focus();
     setFocusOn(null);
   }, [focusOn]);
-  // An error from the connection test (the form's own are opened in `onSubmit`).
+  // An error from the connection test (the form's own are opened in `onSubmit`). The focus goes to
+  // the field the error tells the person to fix: the token it refused, or the address that did not answer.
   useEffect(() => {
-    if (props.error) setByHand(true);
-  }, [props.error]);
+    if (!props.error) return;
+    setByHand(true);
+    if (!testing.current) return;
+    testing.current = false;
+    setFocusOn(refusal ? "token" : "address");
+  }, [props.error, refusal]);
 
   return (
     <Form
@@ -102,6 +109,7 @@ export function HostForm(
         }
         // The test runs again: a refusal of the token is shown again only if it comes back.
         setAnswered(null);
+        testing.current = true;
         run(() =>
           props.onSubmit({ ...draft, name: draft.name.trim(), address: draft.address.trim() }),
         );
