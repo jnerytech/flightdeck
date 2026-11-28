@@ -32,6 +32,7 @@ import { pendingSelectorFor } from "./lib/shots/loaded.ts";
 import { maintenanceScript } from "./lib/shots/maintenance.ts";
 import { narrowSizes, unknownNarrowShots } from "./lib/shots/narrow.ts";
 import { releasesScript } from "./lib/shots/releases.ts";
+import { retryTimedOut } from "./lib/shots/retry.ts";
 import { ALFA, DEMO_CLIENTS, DEMO_ROI, parkPointer, type Shot } from "./lib/shots/shot.ts";
 import { sshScript } from "./lib/shots/ssh-frames.ts";
 import { accountShots } from "./lib/shots/table-account.ts";
@@ -529,21 +530,25 @@ export async function takeShots(
       await inSequence(
         shots(ids).filter((s) => s.name.includes(process.env.DEMO_SHOTS ?? "")),
         (shot) =>
-          printShot(
-            context,
-            shot,
-            {
-              url,
-              theme,
-              lang,
-              dir,
-              visual,
-              log,
-              spacing,
-              narrow,
-              ids,
-            },
-            problems,
+          retryTimedOut(
+            () =>
+              printShot(
+                context,
+                shot,
+                {
+                  url,
+                  theme,
+                  lang,
+                  dir,
+                  visual,
+                  log,
+                  spacing,
+                  narrow,
+                  ids,
+                },
+                problems,
+              ),
+            { name: `${theme} ${lang} ${shot.name}`, problems, log },
           ),
       );
       await context.close();
