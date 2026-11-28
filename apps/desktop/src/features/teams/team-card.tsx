@@ -10,17 +10,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import type { PermissionChoice } from "@/features/personas/index.ts";
 import { ActionButton, ConfirmDialog, InlineNotice } from "@/shared/feedback/index.ts";
 import { Field, Form, FormActions } from "@/shared/layout/index.ts";
 import type { AppStore } from "../../lib/app-store.ts";
-import {
-  confirmCopy,
-  type EffortChoice,
-  memberPayload,
-  type TeamConfirm,
-} from "./domain/new-team.ts";
-import { NewMember } from "./new-member.tsx";
+import { confirmCopy, memberPayload, type TeamConfirm } from "./domain/new-team.ts";
+import { NewMember, type NewMemberChoices } from "./new-member.tsx";
 import { TeamGoal } from "./team-goal.tsx";
 import { TeamMemberRow } from "./team-member-row.tsx";
 import { TeamOutcome } from "./team-outcome.tsx";
@@ -52,23 +46,16 @@ export function Team(
   });
   const [adding, setAdding] = useState(false);
   /** A worker set to Bypass waits here for the person's yes. */
-  const [bypassing, setBypassing] = useState<{
-    persona: string;
-    model: string;
-    effort: EffortChoice;
-    permission: PermissionChoice;
-  } | null>(null);
+  const [bypassing, setBypassing] = useState<NewMemberChoices | null>(null);
+  /** What the form held when the person pressed Add: kept until the host accepts, so a refusal does not lose it (#4617). */
+  const [draft, setDraft] = useState<NewMemberChoices | null>(null);
   const modes = useModes(store, hostId);
   const [confirm, setConfirm] = useState<TeamConfirm | null>(null);
   const open = team.state !== "closed";
-  const addMember = (member: {
-    persona: string;
-    model: string;
-    effort: EffortChoice;
-    permission: PermissionChoice;
-  }) => {
+  const addMember = (member: NewMemberChoices) => {
     setAdding(false);
     setBypassing(null);
+    setDraft(member);
     void act(
       store.hostRequest(hostId, "teams.update", {
         team: team.id,
@@ -80,7 +67,9 @@ export function Team(
         // The form closed on the press: a refusal gives the focus to the button that opens it again (#4606).
         retry: "add",
       },
-    );
+    ).then((done) => {
+      if (done) setDraft(null);
+    });
   };
   const copy = confirm ? confirmCopy(confirm, team.name, t) : null;
   const reportOf = (name: string) =>
@@ -213,7 +202,11 @@ export function Team(
               store={store}
               hostId={hostId}
               team={team}
-              onCancel={() => setAdding(false)}
+              initial={draft}
+              onCancel={() => {
+                setAdding(false);
+                setDraft(null);
+              }}
               onAdd={(member) => {
                 if (member.permission === "bypassPermissions") {
                   setBypassing(member);

@@ -12,27 +12,32 @@ import type { AppStore } from "../../lib/app-store.ts";
 import { type EffortChoice, effortOffered, offeredChoice } from "./domain/new-team.ts";
 import { useModes, usePersonaModels } from "./use-modes.ts";
 
+/** What is chosen for a worker about to join a running team. */
+export type NewMemberChoices = {
+  persona: string;
+  model: string;
+  effort: EffortChoice;
+  permission: PermissionChoice;
+};
+
 /** The persona and model of a worker about to join a running team. */
 export function NewMember(
   props: Readonly<{
     store: AppStore;
     hostId: string;
     team: TeamInfo;
-    onAdd(member: {
-      persona: string;
-      model: string;
-      effort: EffortChoice;
-      permission: PermissionChoice;
-    }): void;
+    /** The choices a refused try left behind: the form starts from them (#4617). */
+    initial: NewMemberChoices | null;
+    onAdd(member: NewMemberChoices): void;
     onCancel(): void;
   }>,
 ) {
   const { store, team } = props;
   const { t } = store.i18n;
-  const [persona, setPersona] = useState("");
-  const [model, setModel] = useState("");
-  const [effort, setEffort] = useState<EffortChoice>("");
-  const [permission, setPermission] = useState<PermissionChoice>("");
+  const [persona, setPersona] = useState(props.initial?.persona ?? "");
+  const [model, setModel] = useState(props.initial?.model ?? "");
+  const [effort, setEffort] = useState<EffortChoice>(props.initial?.effort ?? "");
+  const [permission, setPermission] = useState<PermissionChoice>(props.initial?.permission ?? "");
   const modes = useModes(store, props.hostId);
   const personaModels = usePersonaModels(store, props.hostId);
   const effortShown = effortOffered({ efforts: modes.efforts, personaModels }, model, persona);
