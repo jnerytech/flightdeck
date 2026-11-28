@@ -4,8 +4,9 @@ export function isPlaywrightTimeout(error: unknown): boolean {
 }
 
 /**
- * What a print needs to run again: its name, the log, and a checkpoint of everything a print
- * writes to; calling what it returns puts all of it back as it was.
+ * What a print needs to run again: its name, the log, and a checkpoint of the lists that fail the
+ * job; calling what it returns puts those back as they were. The ratchets' `seen` maps are keyed
+ * by screen, so the second attempt overwrites them.
  */
 export interface RetryDeps {
   name: string;
