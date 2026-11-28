@@ -98,7 +98,7 @@ export function AgentMcp(props: Readonly<{ store: AppStore; hostId: string; proj
     void loadLive();
   }, [loadLive]);
 
-  const retryFocus = useRetryFocus(failed || servers !== null);
+  const retryFocus = useRetryFocus();
   const load = useCallback(async () => {
     setFailed(false);
     const result = await store.hostCommand(hostId, "mcp.list", { projectId });
@@ -238,10 +238,7 @@ export function AgentMcp(props: Readonly<{ store: AppStore; hostId: string; proj
         <ErrorState
           message={t("agent.loadFailed")}
           retryLabel={t("agent.retry")}
-          onRetry={() => {
-            retryFocus.askFocus();
-            void load();
-          }}
+          onRetry={() => void retryFocus.retry(load)}
         />
       </div>
     );

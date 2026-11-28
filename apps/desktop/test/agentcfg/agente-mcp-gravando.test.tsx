@@ -91,7 +91,7 @@ describe.each(["en", "pt-BR"] as const)("the MCP tab, writes in flight (%s)", (l
     });
   });
 
-  test("Remove is busy once confirmed, offers no second dialog, and is free again when the host answers", async () => {
+  test("Remove is busy once confirmed, offers no second dialog, and leaves the list when the host answers", async () => {
     const { w, sent, answer } = await mount(lang);
     const remove = () => screen.queryByRole("button", { name: w.remove("eco") }) as HTMLElement;
     await click(remove());

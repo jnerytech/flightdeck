@@ -409,14 +409,13 @@ export function AgentFiles(
   useEffect(() => {
     if (shown > 0) firstField.current?.focus();
   }, [shown]);
-  /** A save pressed on Save: its button goes off once the file is saved, so the focus returns to the first field (#4566). */
-  const refocusAfterSave = useRef(false);
+  /** Counts the saves that went through: the Save button goes off after one, so the focus returns to the first field (#4566). */
   const [saves, setSaves] = useState(0);
   const newButton = useRef<HTMLButtonElement>(null);
   /** What waits for the person to say the edits of the open file may go (#4078). */
   const [discarding, setDiscarding] = useState<(() => void) | null>(null);
 
-  const retryFocus = useRetryFocus(failed || items !== null);
+  const retryFocus = useRetryFocus();
   const load = useCallback(async () => {
     setFailed(false);
     const result = await store.hostCommand(hostId, "agentcfg.list", { projectId, kind });
@@ -431,8 +430,7 @@ export function AgentFiles(
   const dirty = opened ? opened.hash === null || text !== opened.saved : false;
 
   useEffect(() => {
-    if (!refocusAfterSave.current || saves === 0) return;
-    refocusAfterSave.current = false;
+    if (saves === 0) return;
     const active = document.activeElement;
     // Only when the focus fell to the page or sits on the Save button that went off: a person who moved on keeps where they went.
     const fell =
@@ -501,7 +499,6 @@ export function AgentFiles(
 
   const save = async () => {
     if (!opened) return;
-    refocusAfterSave.current = true;
     const common = { projectId, kind, path: opened.path, origin: opened.origin };
     const result = await store.hostCommand(hostId, "agentcfg.write", {
       ...common,
@@ -516,7 +513,6 @@ export function AgentFiles(
       await load();
       return;
     }
-    refocusAfterSave.current = false;
     // Refused: when the file changed on disk, say so and keep what the user wrote.
     const now = await store.hostCommand(hostId, "agentcfg.read", common);
     if (now && now.hash !== opened.hash) setStale({ content: now.content, hash: now.hash });
@@ -536,10 +532,7 @@ export function AgentFiles(
         <ErrorState
           message={t("agent.loadFailed")}
           retryLabel={t("agent.retry")}
-          onRetry={() => {
-            retryFocus.askFocus();
-            void load();
-          }}
+          onRetry={() => void retryFocus.retry(load)}
         />
       </div>
     );
