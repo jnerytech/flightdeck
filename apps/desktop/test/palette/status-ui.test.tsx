@@ -23,6 +23,7 @@ const WORDS = {
     noAnswer: "No host answered the history search for “zzzz”.",
     partial: "Nothing in the history of the hosts that answered matches “zzzz”.",
     results: "Search results",
+    unread: "Could not read the projects and cards of beta: they may be missing from this list.",
     needsYou: "needs you",
     running: "running",
   },
@@ -37,6 +38,7 @@ const WORDS = {
     noAnswer: "Nenhum host respondeu à busca no histórico por “zzzz”.",
     partial: "Nada no histórico dos hosts que responderam corresponde a “zzzz”.",
     results: "Resultados da busca",
+    unread: "Não foi possível ler os projetos e cards de beta: podem faltar nesta lista.",
     needsYou: "precisa de você",
     running: "rodando",
   },
@@ -52,12 +54,18 @@ type Options = {
   sessions?: string[];
   /** A second online host, beta, with no session. */
   beta?: boolean;
+  /** What the palette's read of the hosts' projects and boards reports as not read; `"pending"` while it is on its way. */
+  unread?: string[] | "pending";
 };
 
 function open(lang: "en" | "pt-BR", history?: Search, options: Options = {}) {
   const store = new AppStore(memoryPlatform(false, lang).platform, { baseDelayMs: 600_000 });
   store.i18n.start();
   store.palette.load = (async () => {}) as never;
+  store.palette.loadAndReport = (async () =>
+    options.unread === "pending"
+      ? new Promise<never>(() => {})
+      : { unread: options.unread ?? [] }) as never;
   store.palette.recents = () => [];
   const base = store.getState();
   const host = (id: string, name: string, sessions: unknown[]) => ({
@@ -306,6 +314,28 @@ describe.each(["en", "pt-BR"] as const)("palette status (%s)", (lang) => {
       options: list?.querySelectorAll('[role="option"]').length,
       controlled: list !== null && (field.getAttribute("aria-controls") ?? "").includes(list.id),
     }).toEqual({ listbox: true, options: 1, controlled: true });
+  });
+
+  test("a host whose projects or boards could not be read is named once the person has typed (#4604)", async () => {
+    open(lang, undefined, { beta: true, unread: ["h2"] });
+    await type(lang, "zzzz");
+    expect(screen.queryByText(WORDS[lang].unread)).not.toBeNull();
+  });
+
+  test("the line about unread hosts shows only for an unread host, once the read is done and the person has typed (#4604)", async () => {
+    const seen: Record<string, boolean> = {};
+    for (const [label, unread, typed] of [
+      ["unread", ["h2"], true],
+      ["answered", [], true],
+      ["pending", "pending", true],
+      ["untyped", ["h2"], false],
+    ] as const) {
+      open(lang, undefined, { beta: true, unread: unread as string[] | "pending" });
+      if (typed) await type(lang, "zzzz");
+      seen[label] = screen.queryByText(WORDS[lang].unread) !== null;
+      cleanup();
+    }
+    expect(seen).toEqual({ unread: true, answered: false, pending: false, untyped: false });
   });
 
   test("rows that match locally do not hide that no host answered the search (#4527)", async () => {
