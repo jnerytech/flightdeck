@@ -95,5 +95,6 @@ export const telemetry = {
     loading: "Lendo os recursos do host…",
     offline: "Este host não responde. Os recursos aparecem quando ele voltar.",
     retry: "Tentar de novo",
+    stale: "Estes são os últimos números que o host enviou. Ele não responde agora.",
   },
 } as const;

@@ -94,5 +94,6 @@ export const telemetry = {
     loading: "Reading the host's resources…",
     offline: "This host does not answer. Its resources show when it is back.",
     retry: "Try again",
+    stale: "These are the last numbers the host sent. It does not answer now.",
   },
 };

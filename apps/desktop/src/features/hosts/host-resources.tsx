@@ -9,6 +9,7 @@ import { formatBytes, formatDuration } from "../../i18n/format.ts";
 import type { T } from "../../i18n/index.ts";
 import type { AppStore, HostView } from "../../lib/app-store.ts";
 import { hasFeature } from "../../lib/version.ts";
+import { hostDownReason } from "./domain/host-down-reason.ts";
 import { MemoryGuard } from "./memory-guard.tsx";
 
 /** How often a panel on screen reads the host again. */
@@ -152,6 +153,8 @@ export function HostResources(
   if (!offered) return null;
   const rows = [...(snap?.rows ?? [])].sort((a, b) => b.rssBytes - a.rssBytes);
   const note = snap ? emptyNote(snap.measured, rows.length) : null;
+  // The numbers on screen are the last ones read: the host does not answer now, so ending a process cannot work.
+  const stale = host.status !== "online";
   return (
     <Panel title={t("resources.title")} label={t("resources.title")} slot="host-resources">
       {!snap && reading && !refused && <LoadingState label={t("resources.loading")} />}
@@ -170,6 +173,7 @@ export function HostResources(
       )}
       {snap && (
         <>
+          {stale && <p className="text-muted-foreground text-sm">{t("resources.stale")}</p>}
           <Meter
             slot="resources-memory"
             label={t("resources.memory")}
@@ -251,7 +255,13 @@ export function HostResources(
                         memory: formatBytes(orphan.rssBytes, lang),
                       })}
                     </span>
-                    <ActionButton size="sm" variant="outline" onClick={() => setEnding(orphan)}>
+                    <ActionButton
+                      size="sm"
+                      variant="outline"
+                      disabled={stale}
+                      disabledReason={stale ? hostDownReason(host.status, host.name, t) : undefined}
+                      onClick={() => setEnding(orphan)}
+                    >
                       {t("resources.end")}
                     </ActionButton>
                   </li>
