@@ -16,9 +16,21 @@ import {
 } from "./domain/palette.ts";
 import { PaletteScopeChips, PaletteSectionView } from "./palette-section.tsx";
 
+/** Characters of context kept before the first match: the line is one row, and a narrow window shows about 40. */
+const LEAD_KEPT = 24;
+
+/** The snippet from a little before its first match, so the match is never behind the line's end. */
+function fromMatch(text: string): string {
+  const first = text.indexOf("«");
+  if (first <= LEAD_KEPT) return text;
+  const cut = first - LEAD_KEPT;
+  const space = text.indexOf(" ", cut);
+  return `…${text.slice(space >= 0 && space < first ? space + 1 : cut)}`;
+}
+
 /** Renders a daemon snippet, where every match comes wrapped in `«` and `»`. */
 function Snippet({ text }: Readonly<{ text: string }>) {
-  const parts = text.split(/[«»]/);
+  const parts = fromMatch(text).split(/[«»]/);
   // A part's position in the text is its key (parts are immutable and ordered).
   let at = 0;
   return (
