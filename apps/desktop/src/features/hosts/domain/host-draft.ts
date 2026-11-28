@@ -12,6 +12,15 @@ export function draftUrl(draft: HostDraft): string {
   return `ws://${host}:${draft.port}/v1/ws`;
 }
 
+/**
+ * Whether `address` is a host alone: a name or an IP, with no port, scheme, path or space. A typed
+ * `100.64.0.1:7420` would be read as an IPv6 literal and make `new WebSocket` throw (#4546).
+ */
+export function addressIsHost(address: string): boolean {
+  const text = address.trim();
+  return !/[\s/?#@\\]/.test(text) && URL.canParse(draftUrl({ ...emptyDraft(), address: text }));
+}
+
 /** Fields of a parsed pairing link, ready for the form. */
 export function draftFromLink(url: string, name: string, token: string): HostDraft {
   const parsed = new URL(url.replace("ws://", "http://"));

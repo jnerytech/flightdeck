@@ -293,6 +293,8 @@ export const hosts = {
     submit: "Test and add",
     missingName: "Fill in the name.",
     missingAddress: "Fill in the address.",
+    badAddress:
+      "Enter the address alone, such as 100.64.0.1 or my-host.local: the port goes in its own field.",
     missingToken: "Fill in the token.",
     badPort: "The port must be a number from 1 to 65535.",
     duplicateName: "Another host, {host}, already has this name.",

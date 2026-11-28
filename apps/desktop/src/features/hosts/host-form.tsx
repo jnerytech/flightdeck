@@ -4,7 +4,7 @@ import { useT } from "@/i18n/context";
 import type { HostDraft } from "@/lib/router.ts";
 import { InlineNotice, useBusy } from "@/shared/feedback/index.ts";
 import { Field, Form, FormActions, Stack } from "@/shared/layout/index.ts";
-import { emptyDraft, FIELDS, type FieldName } from "./domain/host-draft.ts";
+import { addressIsHost, emptyDraft, FIELDS, type FieldName } from "./domain/host-draft.ts";
 import { hostDuplicates, type ListedHost } from "./domain/host-duplicate.ts";
 import { type BoundToken, maskOnLeave, readLinkEdit } from "./domain/pairing-mask.ts";
 import { pairingErrorText } from "./domain/pairing-text.ts";
@@ -79,6 +79,7 @@ export function HostForm(
         const problems: Partial<Record<FieldName, string>> = {};
         if (!draft.name.trim()) problems.name = t("hostForm.missingName");
         if (!draft.address.trim()) problems.address = t("hostForm.missingAddress");
+        else if (!addressIsHost(draft.address)) problems.address = t("hostForm.badAddress");
         const port = Number(draft.port);
         if (!/^\d+$/.test(draft.port) || port < 1 || port > 65535) {
           problems.port = t("hostForm.badPort");
