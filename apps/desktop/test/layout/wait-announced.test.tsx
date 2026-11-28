@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { translator } from "../../src/i18n/index.ts";
-import { InFlightTimers } from "../../src/shared/hooks/use-in-flight.ts";
+import { InFlightTimers, useInFlight } from "../../src/shared/hooks/use-in-flight.ts";
 import { registerDom } from "../dom.ts";
 
 registerDom();
@@ -110,3 +110,26 @@ for (const lang of ["en", "pt-BR"] as const) {
     });
   }
 }
+
+describe("a second wait starts silent (#4556)", () => {
+  test("after a slow first wait, no render of the second says 'slow' before it has lasted 3 s", async () => {
+    const clk = clock();
+    const seen: string[] = [];
+    function Probe(props: Readonly<{ active: boolean }>) {
+      const stage = useInFlight(props.active);
+      seen.push(`${props.active ? "on" : "off"}:${stage}`);
+      return null;
+    }
+    const ui = (active: boolean) => (
+      <InFlightTimers.Provider value={clk.timers}>
+        <Probe active={active} />
+      </InFlightTimers.Provider>
+    );
+    const shown = render(ui(true));
+    await clk.advance(3000);
+    await act(async () => shown.rerender(ui(false)));
+    seen.length = 0;
+    await act(async () => shown.rerender(ui(true)));
+    expect(seen.filter((entry) => entry.startsWith("on:")).includes("on:slow")).toBe(false);
+  });
+});
