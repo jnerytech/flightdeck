@@ -1,3 +1,5 @@
+import type { Ratchet } from "../styles/layout-guards.ts";
+
 /** A Playwright wait that ran out (`TimeoutError`), not a finding about the page. */
 export function isPlaywrightTimeout(error: unknown): boolean {
   return error instanceof Error && error.name === "TimeoutError";
@@ -22,32 +24,27 @@ export interface RetryDeps {
 export const MAX_RETRIED_PRINTS = 3;
 
 /** The lists a print writes to, and what puts them back as they were. */
-export interface RatchetNotes {
-  seen: Record<string, unknown>;
-  occurrences: Record<string, string>;
-  gone: string[];
-}
+export type RatchetNotes = Pick<Ratchet, "seen" | "occurrences" | "gone">;
 
 /** A checkpoint of the problems and of each ratchet's notes; calling what it returns puts them back. */
 export function checkpointOf(problems: string[], ratchets: RatchetNotes[]): () => void {
   const kept = problems.length;
-  const before = ratchets.map(({ seen, occurrences, gone }) => ({
-    seen: { ...seen },
-    occurrences: { ...occurrences },
-    gone: gone.length,
-  }));
-  return () => {
-    problems.length = kept;
-    ratchets.forEach((notes, i) => {
-      const was = before[i];
-      if (!was) return;
-      notes.gone.length = was.gone;
+  const restores = ratchets.map((notes) => {
+    const gone = notes.gone.length;
+    const seen = { ...notes.seen };
+    const occurrences = { ...notes.occurrences };
+    return () => {
+      notes.gone.length = gone;
       // In place: the print holds these very objects.
       for (const key of Object.keys(notes.seen)) delete notes.seen[key];
       for (const key of Object.keys(notes.occurrences)) delete notes.occurrences[key];
-      Object.assign(notes.seen, was.seen);
-      Object.assign(notes.occurrences, was.occurrences);
-    });
+      Object.assign(notes.seen, seen);
+      Object.assign(notes.occurrences, occurrences);
+    };
+  });
+  return () => {
+    problems.length = kept;
+    for (const restore of restores) restore();
   };
 }
 
@@ -76,6 +73,10 @@ export async function retryTimedOut(attempt: () => Promise<void>, deps: RetryDep
     deps.retried.push(deps.name);
     restore();
     await attempt();
-    deps.retryPassed();
+    try {
+      deps.retryPassed();
+    } catch {
+      // A picture that stays is untidy; it must not fail a print that passed.
+    }
   }
 }

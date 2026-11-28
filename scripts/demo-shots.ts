@@ -586,12 +586,13 @@ export async function takeShots(
       );
     }
   }
-  const slow = tooManyRetried(retried);
-  if (slow) problems.push(slow);
   if (problems.length > 0) {
     throw new Error(
       `prints: ${problems.length} problems (axe serious or critical, a background that does not match the theme, or a page that scrolls sideways)\n${problems.join("\n")}`,
     );
   }
+  // Every print passed: a run that needed more than a few retries is a slow runner, and says so.
+  const slow = tooManyRetried(retried);
+  if (slow) throw new Error(slow);
   return SHOTS_DIR;
 }
