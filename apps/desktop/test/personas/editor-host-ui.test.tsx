@@ -19,6 +19,8 @@ async function openEditor(
   language: "en" | "pt-BR",
   words: (typeof WORDS)[keyof typeof WORDS],
   second = true,
+  refusal = { code: "offline", message: "unknown host" },
+  pick = false,
 ) {
   const store = new AppStore(memoryPlatform(false, language).platform, { baseDelayMs: 600_000 });
   store.i18n.start();
@@ -27,12 +29,19 @@ async function openEditor(
     { id: "h1", name: "alfa", features },
     ...(second ? [{ id: "h2", name: "beta", features }] : []),
   ]);
-  store.hostCommand = (async (_host: string, type: string) =>
-    type === "personas.list" ? { personas: [] } : null) as never;
+  (store as unknown as { update(p: object): void }).update({
+    projects: { h1: [{ id: "p1", name: "api", path: "/work/api", baseBranch: "main" }] },
+  });
+  const lists: Array<{ host: string; projectPath?: string }> = [];
+  store.hostCommand = (async (host: string, type: string, payload: { projectPath?: string }) => {
+    if (type !== "personas.list") return null;
+    lists.push({ host, projectPath: payload.projectPath });
+    return { personas: [] };
+  }) as never;
   const saves: string[] = [];
   store.hostRequest = (async (host: string) => {
     saves.push(host);
-    return { ok: false, code: "offline", message: "unknown host" };
+    return { ok: false, ...refusal };
   }) as never;
   render(
     <TContext.Provider value={store.i18n.t}>
@@ -54,6 +63,7 @@ async function openEditor(
     });
   };
   await settle(() => screen.queryByRole("button", { name: words.add }) !== null);
+  if (pick) await type(words.project, "/work/api");
   await press(words.add);
   await type(words.id, "qa");
   await type(words.name, "Meu QA");
@@ -66,7 +76,14 @@ async function openEditor(
       });
     });
   };
-  return { press, goOffline, saves, typed: () => nameBox()?.value };
+  const remove = async (id: string) => {
+    await act(async () => {
+      (store as unknown as { update(p: object): void }).update({
+        hosts: store.getState().hosts.filter((h) => h.id !== id),
+      });
+    });
+  };
+  return { press, goOffline, remove, saves, lists, typed: () => nameBox()?.value };
 }
 
 const nameBox = () => screen.queryByLabelText(/^(Name|Nome)$/) as HTMLInputElement | null;
@@ -79,8 +96,11 @@ const WORDS = {
     description: "Description",
     body: "Instructions",
     save: "Save persona",
+    project: "Project",
+    cancel: "Cancel",
+    discard: "Discard",
     noHost: "No connected host with personas",
-    kept: "alfa is offline. What you typed is kept; Save works once it is back.",
+    kept: "alfa is not connected. What you typed is kept; Save works once it is back.",
     offline: "The host is offline",
   },
   "pt-BR": {
@@ -90,8 +110,11 @@ const WORDS = {
     description: "Descrição",
     body: "Instruções",
     save: "Salvar persona",
+    project: "Projeto",
+    cancel: "Cancelar",
+    discard: "Descartar",
     noHost: "Nenhum host conectado com personas",
-    kept: "alfa está offline. O que você escreveu fica guardado; Salvar volta a funcionar quando ele reconectar.",
+    kept: "alfa não está conectado. O que você escreveu fica guardado; Salvar volta a funcionar quando ele reconectar.",
     offline: "O host está offline",
   },
 } as const;
@@ -119,11 +142,36 @@ describe.each(["en", "pt-BR"] as const)("persona editor and its host (%s)", (lan
     expect(page.saves).toEqual(["h1"]);
   });
 
+  test("the host is removed while the editor is open: no other host takes its Save", async () => {
+    const page = await openEditor(language, words);
+    await page.remove("h1");
+    expect(screen.queryByRole("button", { name: words.save }) === null).toBe(true);
+  });
+
+  test("closing the editor of an offline host asks the next host nothing about a project of the first", async () => {
+    const page = await openEditor(language, words, true, undefined, true);
+    await page.goOffline("h1");
+    await page.press(words.cancel);
+    await page.press(words.discard);
+    await settle(() => page.lists.some((l) => l.host === "h2"));
+    expect(page.lists.filter((l) => l.host === "h2" && l.projectPath !== undefined)).toEqual([]);
+  });
+
   test("a Save refused as offline says the host is offline, not the raw message", async () => {
     const page = await openEditor(language, words);
     await page.press(words.save);
     await settle(() => screen.queryByRole("alert") !== null);
     const said = screen.queryByRole("alert")?.textContent ?? "";
     expect([said.includes(words.offline), said.startsWith("unknown host")]).toEqual([true, false]);
+  });
+
+  test("a Save refused with a code the app has no text for keeps the host's own words", async () => {
+    const page = await openEditor(language, words, true, {
+      code: "weird",
+      message: "the host said no",
+    });
+    await page.press(words.save);
+    await settle(() => screen.queryByRole("alert") !== null);
+    expect(screen.queryByRole("alert")?.textContent).toBe("the host said no");
   });
 });
