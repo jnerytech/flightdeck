@@ -351,7 +351,14 @@ export const validCommands: Record<CommandType, unknown> = {
     at: 1,
   },
   "vault.approve": { requestId: "r1", via: "app", heldMs: 2000, scope: "session" },
-  "vault.decisions": { secretId: "s1", days: 30, limit: 50 },
+  "vault.decisions": {
+    secretId: "s1",
+    days: 30,
+    limit: 50,
+    host: "vps",
+    outcome: "refused",
+    risk: "high",
+  },
   "vault.report": { days: 30, format: "csv" },
   "vault.deliver": {
     secretId: "s1",
