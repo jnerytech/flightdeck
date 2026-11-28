@@ -115,6 +115,7 @@ export function SessionView(props: Readonly<SessionViewProps>) {
       <SessionHeader
         moreRef={moreActions}
         title={props.title}
+        titleText={props.title}
         subtitle={
           <>
             <span>{session.cwd}</span>

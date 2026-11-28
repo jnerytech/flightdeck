@@ -62,6 +62,8 @@ export function SessionHeader(
     dialogs?: ReactNode;
     /** The path and cost as one line of text: the tooltip of the title when the header is narrow. */
     hint?: string;
+    /** The title as text: its tooltip when the line is cut, ahead of the hint in the folded header. */
+    titleText?: string;
     /** The More actions button of the folded header: where the focus goes back to when a dialog of an action closes. */
     moreRef?: Ref<HTMLButtonElement>;
   }>,
@@ -77,7 +79,10 @@ export function SessionHeader(
         ref={box}
         className="flex shrink-0 items-center justify-between gap-2 border-b px-4 py-2"
       >
-        <h2 title={props.hint} className="min-w-0 flex-1 truncate font-semibold text-base">
+        <h2
+          title={[props.titleText, props.hint].filter(Boolean).join("\n") || undefined}
+          className="min-w-0 flex-1 truncate font-semibold text-base"
+        >
           {props.title}
         </h2>
         <div data-slot="session-controls" className="flex shrink-0 items-center gap-2">
@@ -113,7 +118,9 @@ export function SessionHeader(
       className="flex shrink-0 flex-wrap items-start justify-between gap-3 border-b px-4 py-3"
     >
       <div className="min-w-0">
-        <h2 className="truncate font-semibold text-base">{props.title}</h2>
+        <h2 title={props.titleText} className="truncate font-semibold text-base">
+          {props.title}
+        </h2>
         {props.subtitle && (
           <div className="flex flex-col text-muted-foreground text-xs">{props.subtitle}</div>
         )}
