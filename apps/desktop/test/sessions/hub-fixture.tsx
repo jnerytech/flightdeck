@@ -4,7 +4,7 @@ const { AppStore } = await import("../../src/lib/app-store.ts");
 const { SessionsHub } = await import("../../src/features/sessions/sessions-hub.tsx");
 const { TooltipProvider } = await import("../../src/components/ui/tooltip.tsx");
 
-export type Store = InstanceType<typeof AppStore>;
+type Store = InstanceType<typeof AppStore>;
 
 const host = {
   id: "h1",
