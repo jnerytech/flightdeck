@@ -139,4 +139,39 @@ describe.each(["en", "pt-BR"] as const)("a choice the browser will not keep (%s)
       density: "comfortable",
     });
   });
+
+  test("the tab order still changes for this session (#4579)", () => {
+    const store = refusing();
+    const result = attempt(() => store.tabOrder.set("sequential"));
+    expect({ result, order: store.tabOrder.value }).toEqual({
+      result: "done",
+      order: "sequential",
+    });
+  });
+
+  test("the cache timer and its lifetime still change for this session (#4579)", () => {
+    const store = refusing();
+    const result = attempt(() => {
+      store.cacheTimer.setEnabled(true);
+      store.cacheTimer.setTtl(3_600_000);
+    });
+    expect({ result, on: store.cacheTimer.enabled, ttl: store.cacheTimer.ttl }).toEqual({
+      result: "done",
+      on: true,
+      ttl: 3_600_000,
+    });
+  });
+
+  test("the terminal font and the screen reader switch still change for this session (#4579)", () => {
+    const store = refusing();
+    const result = attempt(() => {
+      store.terminalFont.set(16);
+      store.terminalReader.set(true);
+    });
+    expect({
+      result,
+      font: store.terminalFont.value,
+      reader: store.terminalReader.value,
+    }).toEqual({ result: "done", font: 16, reader: true });
+  });
 });
