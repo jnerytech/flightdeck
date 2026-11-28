@@ -34,11 +34,12 @@ export const snapshot: ResourcesSnapshot = {
 /** What the host does with a `resources.get`: an answer, a refusal (a thrown error) or never. */
 type Answer = () => Promise<unknown>;
 
-/** The Resources panel of the online host `h1` (or `status`), reading every 20 ms through `get`. */
+/** The Resources panel of the online host `h1` (or `status`), reading every `everyMs` through `get`. */
 export function panelOver(
   language: "en" | "pt-BR",
   get: Answer,
   status: "online" | "offline" = "online",
+  everyMs = 20,
 ) {
   const store = new AppStore(memoryPlatform(false, language).platform, { baseDelayMs: 600_000 });
   store.i18n.start();
@@ -57,7 +58,7 @@ export function panelOver(
     }) as never;
   const view = (state: string = status) => (
     <TContext.Provider value={store.i18n.t}>
-      <HostResources store={store} host={host(state)} everyMs={20} />
+      <HostResources store={store} host={host(state)} everyMs={everyMs} />
     </TContext.Provider>
   );
   return { store, asked, view };
