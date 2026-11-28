@@ -35,8 +35,10 @@ PR vigiado, um card desbloqueado. Um selo no sino conta as não lidas.
   foco ao título do painel. Depois de **Limpar**, uma linha **Desfazer** traz as entradas de volta,
   lidas ou não como estavam, enquanto o painel continuar aberto. A lista fica neste computador (as
   500 mais recentes) e sobrevive a um reinício. Esc fecha o painel.
-- O painel vazio diz "Nenhuma notificação.", lista o que chega aqui (os eventos que Configurações,
-  Notificações oferece) e tem **Configurar notificações**, que fecha o painel e abre essa seção. A hora de
+- **Configurar notificações**, ao lado desses dois botões, fecha o painel e abre Configurações,
+  Notificações, onde você escolhe o que chega aqui. Ele aparece com ou sem linhas.
+- O painel vazio diz "Nenhuma notificação." e lista o que chega aqui (os eventos que Configurações,
+  Notificações oferece). A hora de
   cada linha traz a data e a hora exatas (como dica e para o leitor de tela).
 - Uma linha lida tem **Marcar como não lida** (com o nome da linha; passe o mouse ou foque nela) para voltar a ela depois.
 - As notificações do sistema saem como antes, a menos que você as ajuste (abaixo). A central só
