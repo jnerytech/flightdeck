@@ -74,7 +74,12 @@ export function Team(
         team: team.id,
         addMember: memberPayload(member),
       }),
-      { text: t("teamsUi.done.added", { name: team.name }), focus: "add" },
+      {
+        text: t("teamsUi.done.added", { name: team.name }),
+        focus: "add",
+        // The form closed on the press: a refusal gives the focus to the button that opens it again (#4606).
+        retry: "add",
+      },
     );
   };
   const copy = confirm ? confirmCopy(confirm, team.name, t) : null;
@@ -90,7 +95,8 @@ export function Team(
       className={rowClass}
     >
       <div className="flex flex-wrap items-center gap-2">
-        <strong>{team.name}</strong>
+        {/* A name with no spaces (a URL, a path) breaks inside the card (#4608). */}
+        <strong className="min-w-0 wrap-anywhere">{team.name}</strong>
         <Badge variant="outline">{t(`teamsUi.states.${team.state}`)}</Badge>
         {team.pausedBy === "quota" && (
           <span className="text-status-needs-you text-xs">{t("teamsUi.pausedByQuota")}</span>
