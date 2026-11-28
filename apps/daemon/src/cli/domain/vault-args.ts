@@ -7,6 +7,7 @@ import { VaultOutcome } from "@flightdeck/protocol";
 import type { VaultCliArgs } from "../../vault/index.ts";
 import { type ArgReader, operand, subAction } from "./arg-reader.ts";
 import type { CliArgs } from "./cli-args.ts";
+import { type Handler, setValue } from "./flag-handlers.ts";
 import { USAGE } from "./usage.ts";
 
 /** The parsed arguments this check reads: `CliArgs` fits it. */
@@ -37,13 +38,10 @@ export function oneOf<const T extends string>(flag: string, value: string, words
 }
 
 /** The flags of `vault` that only it reads, for the parser's table of flags (the shared ones stay in `args.ts`). */
-export const VAULT_FLAGS: Record<
-  string,
-  (args: CliArgs, _reader: unknown, value: () => string) => void
-> = {
-  "--outcome": (args, _reader, value) => {
-    args.outcome = oneOf("--outcome", value(), VaultOutcome.options);
-  },
+export const VAULT_FLAGS: Record<string, Handler> = {
+  "--outcome": setValue((args, v) => {
+    args.outcome = oneOf("--outcome", v, VaultOutcome.options);
+  }),
 };
 
 const PREVIEW = ["preview"] as const;
