@@ -522,7 +522,7 @@ export const hosts = {
     claude: "claude: {version}",
     unknown: "não informado",
     active: "sessões ativas: {n}",
-    uptime: "no ar há {n} s",
+    uptime: "no ar há {n}",
     latency: "latência: {value}",
     unavailable: "O host ainda não informou seus detalhes.",
     unavailableIncompatible:

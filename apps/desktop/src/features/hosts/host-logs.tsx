@@ -34,7 +34,7 @@ export function HostLogs(props: Readonly<{ store: AppStore; host: HostView }>) {
         {t("diagnostics.hostCopy")}
       </ActionButton>
       {host.hostInfo?.logPath && (
-        <p className="text-muted-foreground text-xs">
+        <p className="wrap-anywhere text-muted-foreground text-xs">
           {t("diagnostics.hostHint", { path: host.hostInfo.logPath })}
         </p>
       )}
