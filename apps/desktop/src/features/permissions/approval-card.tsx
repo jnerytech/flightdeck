@@ -123,9 +123,29 @@ export function ApprovalCard(
   const root = useRef<HTMLElement | null>(null);
   /** The focus was inside the card when the answer left: Approve is gone once it is answered (#1546). */
   const hadFocus = useRef(false);
+  // A refused answer leaves the card waiting, and the button that had the focus turned disabled and
+  // lost it meanwhile: the card takes it back, unless the person put it somewhere else (#4583).
+  const keepFocusOnRefusal = () => {
+    const had = hadFocus.current;
+    hadFocus.current = false;
+    if (had && focusLost()) root.current?.focus();
+  };
   const respond = (...args: Parameters<typeof props.onRespond>) => {
     hadFocus.current = Boolean(root.current?.contains(document.activeElement));
-    return run(() => props.onRespond(...args));
+    return run(() => {
+      const sent = props.onRespond(...args) as PromiseLike<unknown> | undefined;
+      if (typeof sent?.then !== "function") return sent;
+      return sent.then(
+        (answer) => {
+          if ((answer as { ok?: unknown } | null | undefined)?.ok === false) keepFocusOnRefusal();
+          return answer;
+        },
+        (error: unknown) => {
+          keepFocusOnRefusal();
+          throw error;
+        },
+      );
+    });
   };
   // The buttons that had the focus went with the answer, and the browser left it on the page body: it
   // goes to the next request waiting, or, with none, to this one, which says what was decided.
