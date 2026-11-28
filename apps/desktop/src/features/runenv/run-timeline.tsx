@@ -11,7 +11,7 @@ import { Inline } from "@/shared/layout/index.ts";
 import { Meter } from "@/shared/status/index.ts";
 import type { Key } from "../../i18n/index.ts";
 import { usd } from "../costs/index.ts";
-import { budgetLines, stepDuration, stepUsage } from "./domain/runs.ts";
+import { budgetLines, stepDuration, stepStatusLabel, stepUsage } from "./domain/runs.ts";
 
 const stepKey = (step: StepRun) => `${step.stepId}#${step.attempt}`;
 
@@ -130,7 +130,7 @@ export function RunTimeline(
       <BudgetMeter run={run} />
       <ol aria-label={t("runUi.steps")} className="flex flex-col gap-1 text-sm">
         {run.steps.map((step) => {
-          const status = t(`runUi.step.${step.status}` as Key);
+          const status = stepStatusLabel(step.status, t);
           const line = [
             step.stepId,
             t("runUi.attempt", { n: step.attempt }),
