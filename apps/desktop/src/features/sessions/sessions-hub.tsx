@@ -207,6 +207,10 @@ export function SessionsHub(
             />
           )
         )}
+        {/* Always in the page, so a screen reader hears the sentence when the filters leave nothing (#4573). */}
+        <output className="sr-only">
+          {nothingListed && rows.length > 0 ? t("hub.noMatch") : null}
+        </output>
         {nothingListed && rows.length > 0 && (
           <EmptyState
             icon={SearchX}
