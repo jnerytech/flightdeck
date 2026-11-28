@@ -516,9 +516,14 @@ export function GlobalSearch(
         {status}
       </output>
       {unread.length > 0 && query.trim() !== "" && actionsOf === null && (
-        <p className="text-muted-foreground text-xs">
-          {t("searchUi.unread", { hosts: unread.map(name).join(", ") })}
-        </p>
+        <output className="text-muted-foreground text-xs">
+          {t("searchUi.unread", {
+            hosts: hosts
+              .filter((h) => unread.includes(h.id))
+              .map((h) => h.name)
+              .join(", "),
+          })}
+        </output>
       )}
       <PaletteScopeChips
         chips={chips}
