@@ -93,5 +93,6 @@ export const telemetry = {
     unreadable: "This host's resources could not be read. They show when the host answers.",
     loading: "Reading the host's resources…",
     offline: "This host does not answer. Its resources show when it is back.",
+    retry: "Try again",
   },
 };

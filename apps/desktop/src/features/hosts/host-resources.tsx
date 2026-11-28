@@ -3,7 +3,7 @@ import { TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useT } from "@/i18n/context";
 import { ActionButton, ConfirmDialog } from "@/shared/feedback/index.ts";
-import { Bar, LoadingState, Panel } from "@/shared/layout/index.ts";
+import { Bar, ErrorState, LoadingState, Panel } from "@/shared/layout/index.ts";
 import { basename } from "@/shared/lib/index.ts";
 import { formatBytes, formatDuration } from "../../i18n/format.ts";
 import type { T } from "../../i18n/index.ts";
@@ -156,7 +156,14 @@ export function HostResources(
     <Panel title={t("resources.title")} label={t("resources.title")} slot="host-resources">
       {!snap && reading && !refused && <LoadingState label={t("resources.loading")} />}
       {!snap && refused && (
-        <p className="text-muted-foreground text-sm">{t("resources.unreadable")}</p>
+        <ErrorState
+          message={t("resources.unreadable")}
+          retryLabel={t("resources.retry")}
+          onRetry={() => {
+            setRefused(false);
+            void read();
+          }}
+        />
       )}
       {!snap && host.status === "offline" && (
         <p className="text-muted-foreground text-sm">{t("resources.offline")}</p>
