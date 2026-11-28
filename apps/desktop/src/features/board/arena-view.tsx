@@ -58,11 +58,22 @@ function VariantColumn(
   const { variant } = props;
   const [diff, setDiff] = useState<CardDiff | null>(null);
   const [shown, setShown] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [refused, setRefused] = useState(false);
   // Nothing to see or to choose until the variant has its worktree and has stopped working.
   const ready = variant.worktreePath !== null;
   const toggleDiff = () => {
     setShown(!shown);
-    if (!shown) void props.loadDiff(variant.id).then(setDiff);
+    if (shown) return;
+    // The diff comes from the host: it says it is loading, and says so when the host refuses (#4562).
+    setDiff(null);
+    setRefused(false);
+    setAsking(true);
+    void props.loadDiff(variant.id).then((loaded) => {
+      setAsking(false);
+      setDiff(loaded);
+      setRefused(loaded === null);
+    });
   };
   return (
     <section
@@ -122,13 +133,22 @@ function VariantColumn(
         </Button>
         <Button
           size="sm"
-          disabled={variantBusy(variant)}
+          // A variant that failed to start has no worktree: choosing it would remove the ones that worked (#4560).
+          disabled={variantBusy(variant) || !ready}
           onClick={() => props.onChoose(variant)}
           aria-label={t("arenaUi.choose", { name: variant.label })}
         >
           {t("arenaUi.choose", { name: variant.label })}
         </Button>
       </div>
+      {shown && asking && (
+        <output className="text-muted-foreground text-xs">{t("arenaUi.diffLoading")}</output>
+      )}
+      {shown && refused && (
+        <p role="alert" className="text-status-needs-you text-xs">
+          {t("arenaUi.diffFailed")}
+        </p>
+      )}
       {shown && diff && (
         <div className="flex flex-col gap-3">
           <ul aria-label={t("diff.changedFiles")} className="flex flex-col gap-1 text-sm">
