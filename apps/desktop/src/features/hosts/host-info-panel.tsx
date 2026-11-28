@@ -3,6 +3,7 @@ import type { T } from "@/i18n/index";
 import { useHostLatency } from "@/lib/use-store";
 import { InlineNotice } from "@/shared/feedback/index.ts";
 import { Panel } from "@/shared/layout/index.ts";
+import { formatDuration } from "../../i18n/format.ts";
 import type { AppStore, HostView } from "../../lib/app-store.ts";
 import { APP_VERSION } from "../../lib/version.ts";
 import { hostUptime } from "./domain/host-offline.ts";
@@ -34,7 +35,7 @@ export function HostInfoPanel(
           <li>{t("hostPage.active", { n: info.activeSessions })}</li>
           <li>
             {t("hostPage.uptime", {
-              n: hostUptime(info.uptimeSec, host.infoAt, now),
+              n: formatDuration(hostUptime(info.uptimeSec, host.infoAt, now) * 1000, t),
             })}
           </li>
           <HostLatency store={store} hostId={host.id} />
