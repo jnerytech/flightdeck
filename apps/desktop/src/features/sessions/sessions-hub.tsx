@@ -207,27 +207,29 @@ export function SessionsHub(
             />
           )
         )}
-        {/* Always in the page, so a screen reader hears the sentence when the filters leave nothing (#4573). */}
-        <output className="sr-only">
-          {nothingListed && rows.length > 0 ? t("hub.noMatch") : null}
-        </output>
-        {nothingListed && rows.length > 0 && (
-          <EmptyState
-            icon={SearchX}
-            title={t("hub.noMatch")}
-            action={
-              active > 0 || applied.text.trim() !== "" ? (
-                <Button variant="outline" onClick={() => set(DEFAULT_HUB_FILTER)}>
-                  {t("hub.clearFilters")}
-                </Button>
-              ) : (
-                <Button variant="outline" onClick={() => set({ showArchived: true })}>
-                  {t("hub.showArchived")}
-                </Button>
-              )
-            }
-          />
-        )}
+        {/* Always in the page, so a screen reader hears the state when the filters leave nothing (#4573). */}
+        <div // NOSONAR: holds the empty state, flow content, which <output> may not
+          role="status"
+          className="empty:hidden"
+        >
+          {nothingListed && rows.length > 0 && (
+            <EmptyState
+              icon={SearchX}
+              title={t("hub.noMatch")}
+              action={
+                active > 0 || applied.text.trim() !== "" ? (
+                  <Button variant="outline" onClick={() => set(DEFAULT_HUB_FILTER)}>
+                    {t("hub.clearFilters")}
+                  </Button>
+                ) : (
+                  <Button variant="outline" onClick={() => set({ showArchived: true })}>
+                    {t("hub.showArchived")}
+                  </Button>
+                )
+              }
+            />
+          )}
+        </div>
         {nothingListed && rows.length === 0 && listsArrived && !scopedProject && (
           <EmptyState
             icon={narrowed ? SearchX : MessagesSquare}
