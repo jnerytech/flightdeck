@@ -111,18 +111,20 @@ for (const lang of ["en", "pt-BR"] as const) {
   }
 }
 
+/** Records the stage of every render. */
+function Probe(props: Readonly<{ active: boolean; seen: string[] }>) {
+  const stage = useInFlight(props.active);
+  props.seen.push(`${props.active ? "on" : "off"}:${stage}`);
+  return null;
+}
+
 describe("a second wait starts silent (#4556)", () => {
   test("after a slow first wait, no render of the second says 'slow' before it has lasted 3 s", async () => {
     const clk = clock();
     const seen: string[] = [];
-    function Probe(props: Readonly<{ active: boolean }>) {
-      const stage = useInFlight(props.active);
-      seen.push(`${props.active ? "on" : "off"}:${stage}`);
-      return null;
-    }
     const ui = (active: boolean) => (
       <InFlightTimers.Provider value={clk.timers}>
-        <Probe active={active} />
+        <Probe active={active} seen={seen} />
       </InFlightTimers.Provider>
     );
     const shown = render(ui(true));
