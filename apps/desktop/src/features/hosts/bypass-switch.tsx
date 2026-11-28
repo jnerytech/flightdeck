@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useT } from "@/i18n/context";
 import { refusalText } from "@/i18n/errors.ts";
 import type { AppStore, HostView } from "@/lib/app-store";
@@ -15,10 +15,23 @@ export function BypassSwitch(props: Readonly<{ store: AppStore; host: HostView }
   const t = useT();
   const [asking, setAsking] = useState(false);
   const [refused, setRefused] = useState<string | null>(null);
+  // The change that is running: its button is busy, and a busy button drops the focus (#4539).
+  const [busy, setBusy] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const refocus = useRef(false);
+  useEffect(() => {
+    if (busy || !refocus.current) return;
+    refocus.current = false;
+    const active = document.activeElement;
+    // Only when the focus fell to the page: a person who moved on keeps where they went.
+    if (active === null || active === document.body) button.current?.focus();
+  }, [busy]);
   const allowed = host.hostInfo?.allowBypassPermissions;
   if (allowed === undefined) return null;
   const set = async (allow: boolean) => {
     setRefused(null);
+    setBusy(true);
+    refocus.current = true;
     try {
       // Turning it on is signed by the person's device when the host has one enrolled (#3507); off asks nothing.
       const made = allow ? await store.approval.bypassPayload(host.id) : null;
@@ -35,20 +48,28 @@ export function BypassSwitch(props: Readonly<{ store: AppStore; host: HostView }
       await store.reloadHostInfo(host.id);
     } catch (error) {
       setRefused(error instanceof Error ? error.message : String(error));
+    } finally {
+      setBusy(false);
     }
   };
   return (
     <Panel title={t("hostPage.bypassTitle")}>
       <p className="text-muted-foreground text-xs">{t("hostPage.bypassHint")}</p>
-      <p className="text-sm">{t(allowed ? "hostPage.bypassOn" : "hostPage.bypassOff")}</p>
+      {/* A status: the new state is announced when the switch flips. */}
+      <output className="text-sm">{t(allowed ? "hostPage.bypassOn" : "hostPage.bypassOff")}</output>
       {refused !== null && <InlineNotice tone="error">{refused}</InlineNotice>}
       <div>
         {allowed ? (
-          <ActionButton variant="outline" onClick={() => set(false)}>
+          <ActionButton ref={button} variant="outline" pending={busy} onClick={() => set(false)}>
             {t("hostPage.bypassTurnOff")}
           </ActionButton>
         ) : (
-          <ActionButton variant="outline" onClick={() => setAsking(true)}>
+          <ActionButton
+            ref={button}
+            variant="outline"
+            pending={busy}
+            onClick={() => setAsking(true)}
+          >
             {t("hostPage.bypassAllow")}
           </ActionButton>
         )}
