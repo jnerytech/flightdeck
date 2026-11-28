@@ -130,17 +130,17 @@ describe("a retry leaves nothing of the failed attempt behind (#4619)", () => {
     const run = retryTimedOut(
       async () => {
         calls += 1;
-        // The failed attempt saw a finding the second one does not; both rewrite the earlier key.
+        // The failed attempt saw a finding the second one does not; only the failed one rewrites the earlier key.
         spacing.seen[calls === 1 ? "card only on the first try" : "card"] = { count: calls };
         spacing.occurrences[`card > try ${calls}`] = `finding ${calls}`;
-        spacing.seen["earlier screen"] = { count: 10 + calls };
+        if (calls === 1) spacing.seen["earlier screen"] = { count: 11 };
         if (calls === 1) throw timeout();
       },
       { ...deps, checkpoint: () => checkpointOf(problems, [spacing]) },
     );
     await run;
     expect({ seen: spacing.seen, occurrences: spacing.occurrences }).toEqual({
-      seen: { "earlier screen": { count: 12 }, card: { count: 2 } },
+      seen: { "earlier screen": { count: 1 }, card: { count: 2 } },
       occurrences: { "earlier screen > a": "an earlier finding", "card > try 2": "finding 2" },
     });
   });
@@ -181,6 +181,19 @@ describe("a retry leaves nothing of the failed attempt behind (#4619)", () => {
     await run("retry times out", ["timeout", "timeout"]);
     await run("not a timeout", ["error"]);
     expect(passed).toEqual(["retry passes"]);
+  });
+
+  test("a failure picture that cannot be deleted does not turn a passed print into a crash", async () => {
+    let calls = 0;
+    const deps = lists().deps("card", () => {
+      throw new Error("EBUSY: resource busy or locked");
+    });
+    const result = await outcome(
+      retryTimedOut(async () => {
+        if (calls++ === 0) throw timeout();
+      }, deps),
+    );
+    expect(result).toBe("passed");
   });
 
   test("each retried print is named in the run's list, once", async () => {
