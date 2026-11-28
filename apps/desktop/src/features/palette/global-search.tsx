@@ -341,8 +341,16 @@ export function GlobalSearch(
   const dismissing = useRef(dismiss);
   dismissing.current = dismiss;
 
+  /** The online hosts whose projects or boards the palette's read could not get (#4604); empty until the read is done. */
+  const [unread, setUnread] = useState<string[]>([]);
   useEffect(() => {
-    void store.palette.load();
+    let current = true;
+    void store.palette.loadAndReport().then((result) => {
+      if (current) setUnread(result.unread);
+    });
+    return () => {
+      current = false;
+    };
   }, [store]);
 
   useEffect(() => {
@@ -507,6 +515,11 @@ export function GlobalSearch(
       >
         {status}
       </output>
+      {unread.length > 0 && query.trim() !== "" && actionsOf === null && (
+        <p className="text-muted-foreground text-xs">
+          {t("searchUi.unread", { hosts: unread.map(name).join(", ") })}
+        </p>
+      )}
       <PaletteScopeChips
         chips={chips}
         t={t}
