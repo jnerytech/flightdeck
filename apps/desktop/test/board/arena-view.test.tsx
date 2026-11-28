@@ -217,4 +217,50 @@ describe("ArenaView", () => {
       within(region).queryByRole("list", { name: "Arquivos alterados" }) !== null,
     ]).toEqual(["Não foi possível carregar as mudanças.", true, true]);
   });
+
+  // happy-dom has no layout: the wrapping rule is read from the classes (as the clients page's test does).
+  test("a long path, notice, check name and label wrap inside the variant's column (#4563)", async () => {
+    const long = `src/${"deeply-nested-".repeat(12)}file.ts`;
+    const arena: Arena = {
+      cardId: "c1",
+      variants: [
+        variant({
+          label: long,
+          notice: `${"error-".repeat(30)}`,
+          checks: [{ stepId: "check-".repeat(20), status: "failed" }],
+        }),
+      ],
+    };
+    const longDiff: CardDiff = {
+      base: "main",
+      files: [
+        {
+          path: long,
+          oldPath: null,
+          status: "added",
+          additions: 1,
+          deletions: 0,
+          uncommitted: false,
+          binary: false,
+          hunks: [],
+        },
+      ],
+    };
+    render(<ArenaView arena={arena} loadDiff={async () => longDiff} onChoose={() => {}} />);
+    const region = screen.queryByRole("region", { name: `Variante ${long}` }) as HTMLElement;
+    await act(async () => {
+      fireEvent.click(within(region).getByRole("button", { name: "Ver mudanças" }));
+    });
+    const wraps = (el: Element | null | undefined) =>
+      el?.className.includes("wrap-anywhere") ?? false;
+    const files = within(region).getByRole("list", { name: "Arquivos alterados" });
+    const found = {
+      column: region.className.includes("min-w-0"),
+      label: wraps(region.querySelector("h3")),
+      notice: wraps(within(region).getByText(/^error-/)),
+      check: wraps(within(region).getByText(/^check-/)),
+      path: wraps(within(files).getByText(long)),
+    };
+    expect(found).toEqual({ column: true, label: true, notice: true, check: true, path: true });
+  });
 });
