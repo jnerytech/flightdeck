@@ -11,7 +11,7 @@ import { InlineNotice } from "../../shared/feedback/index.ts";
 import { ALL_SCOPE, awayKey } from "../costs/index.ts";
 import type { HubFilter, HubRow, HubView } from "./domain/hub.ts";
 import { DEFAULT_HUB_FILTER } from "./domain/hub.ts";
-import { filterCount, hostlessHub, personasOf } from "./domain/hub-derive.ts";
+import { filterCount, hostlessHub } from "./domain/hub-derive.ts";
 import { projectName } from "./domain/hub-scope.ts";
 import { HUB_ROW_CAP } from "./domain/hub-view.ts";
 import { newSessionHost } from "./domain/new-session-host.ts";
@@ -65,6 +65,8 @@ export function SessionsHub(
 
   const {
     picked,
+    applied,
+    personas,
     projects,
     projectNames,
     rows,
@@ -79,8 +81,6 @@ export function SessionsHub(
     setEarlierOpen,
     showMore,
   } = useHubList(store, state, filter, { scoped, scopedProject, only });
-  // The personas the sessions run in: the Persona filter offers only those.
-  const personas = personasOf(rows);
   /** The rows as listed, top to bottom: what J and K walk. */
   const listed = groups.flatMap((g) => g.rows);
   /** A background session the host did not tie to a Claude session has no screen: say so, open nothing. */
@@ -112,7 +112,7 @@ export function SessionsHub(
     onRename: setRenaming,
     onMove: setMoving,
   };
-  const active = filterCount(filter);
+  const active = filterCount(applied);
   const starter = newSessionHost(state.hosts, state.selected);
   const hostless = hostlessHub(state.hosts, rows.length);
   /** Nothing is listed, though the host is there: no session yet, or the filters left none. */
@@ -143,7 +143,7 @@ export function SessionsHub(
         setView(next);
         store.viewPrefs.saveHubView(next);
       }}
-      filter={filter}
+      filter={applied}
       active={active}
       personas={personas}
       set={set}
@@ -216,7 +216,7 @@ export function SessionsHub(
             icon={SearchX}
             title={t("hub.noMatch")}
             action={
-              active > 0 || filter.text.trim() !== "" ? (
+              active > 0 || applied.text.trim() !== "" ? (
                 <Button variant="outline" onClick={() => set(DEFAULT_HUB_FILTER)}>
                   {t("hub.clearFilters")}
                 </Button>

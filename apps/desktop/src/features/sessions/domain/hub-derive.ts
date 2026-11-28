@@ -35,6 +35,19 @@ export function personasOf(
   ];
 }
 
+/**
+ * The filter as it applies now: without a persona that no row lists (the list only holds what
+ * runs); the same object when nothing was left out. The stored filter keeps the persona, so it
+ * comes back with its sessions (#4574, the rule of #4508).
+ */
+export function appliedFilter(
+  filter: HubFilter,
+  personas: readonly Pick<NonNullable<HubRow["persona"]>, "id">[],
+): HubFilter {
+  if (filter.persona === "" || personas.some((p) => p.id === filter.persona)) return filter;
+  return { ...filter, persona: "" };
+}
+
 /** Where J (down) and K (up) put the row cursor; null for any other key. */
 export function cursorMove(key: string, cursor: number, length: number): number | null {
   if (key === "j") return Math.min(length - 1, cursor + 1);

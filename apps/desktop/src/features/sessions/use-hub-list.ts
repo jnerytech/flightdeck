@@ -3,7 +3,7 @@ import { activeWorktreeFilter } from "@/features/projects/index.ts";
 import { useProjectLabels } from "@/hooks/use-project-labels";
 import type { AppState, AppStore } from "../../lib/app-store.ts";
 import { type HubFilter, hubRows } from "./domain/hub.ts";
-import { worktreesOf } from "./domain/hub-derive.ts";
+import { appliedFilter, personasOf, worktreesOf } from "./domain/hub-derive.ts";
 import { hubGroups } from "./domain/hub-groups.ts";
 import { hubProjectKeys, projectChoices, rowsInScope } from "./domain/hub-scope.ts";
 import {
@@ -81,7 +81,10 @@ export function useHubList(
       }),
     [allRows, scoped, scopedProject, only, picked, pickedProject, worktrees],
   );
-  const allGroups = useMemo(() => hubGroups(rows, filter), [rows, filter]);
+  // The Persona filter offers, and applies, only the personas the sessions in scope run in.
+  const personas = useMemo(() => personasOf(rows), [rows]);
+  const applied = useMemo(() => appliedFilter(filter, personas), [filter, personas]);
+  const allGroups = useMemo(() => hubGroups(rows, applied), [rows, applied]);
   /** How many rows are drawn: the cap, and one more cap for each "show more". */
   const [limit, setLimit] = useState(HUB_ROW_CAP);
   // Each project: open when it has live sessions (or a search is on), its history behind a count.
@@ -95,7 +98,7 @@ export function useHubList(
   };
   const [earlierOpen, setEarlierOpen] = useState<Record<string, boolean | undefined>>({});
   // Any filter narrows the list on purpose: what it keeps is shown, not folded away.
-  const searching = isSearching(filter);
+  const searching = isSearching(applied);
   const views = useMemo(
     () => hubView(allGroups, openState, earlierOpen, searching),
     [allGroups, openState, earlierOpen, searching],
@@ -112,6 +115,8 @@ export function useHubList(
 
   return {
     picked,
+    applied,
+    personas,
     projects,
     projectNames,
     rows,
