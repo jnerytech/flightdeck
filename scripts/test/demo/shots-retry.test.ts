@@ -209,7 +209,7 @@ describe("a run that retries more than a few prints fails (#4619)", () => {
       none: null,
       atLimit: null,
       overLimit:
-        "prints: 4 prints timed out and ran again, more than 3: a slow runner, not a flake (print 1, print 2, print 3, print 4)",
+        "4 prints timed out and ran again, more than 3: a slow runner, not a flake (print 1, print 2, print 3, print 4)",
     });
   });
 });

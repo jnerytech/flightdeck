@@ -19,7 +19,7 @@ export interface RetryDeps {
 }
 
 /** How many prints one run may retry before it is a slow CI, not a flake (#4619). */
-export const MAX_RETRIED_PRINTS = 0;
+export const MAX_RETRIED_PRINTS = 3;
 
 /** The lists a print writes to, and what puts them back as they were. */
 export interface RatchetNotes {
@@ -30,12 +30,31 @@ export interface RatchetNotes {
 
 /** A checkpoint of the problems and of each ratchet's notes; calling what it returns puts them back. */
 export function checkpointOf(problems: string[], ratchets: RatchetNotes[]): () => void {
-  return () => {};
+  const kept = problems.length;
+  const before = ratchets.map(({ seen, occurrences, gone }) => ({
+    seen: { ...seen },
+    occurrences: { ...occurrences },
+    gone: gone.length,
+  }));
+  return () => {
+    problems.length = kept;
+    ratchets.forEach((notes, i) => {
+      const was = before[i];
+      if (!was) return;
+      notes.gone.length = was.gone;
+      // In place: the print holds these very objects.
+      for (const key of Object.keys(notes.seen)) delete notes.seen[key];
+      for (const key of Object.keys(notes.occurrences)) delete notes.occurrences[key];
+      Object.assign(notes.seen, was.seen);
+      Object.assign(notes.occurrences, was.occurrences);
+    });
+  };
 }
 
 /** The problem to fail the run with when more prints retried than the limit allows, or null. */
 export function tooManyRetried(retried: readonly string[]): string | null {
-  return null;
+  if (retried.length <= MAX_RETRIED_PRINTS) return null;
+  return `${retried.length} prints timed out and ran again, more than ${MAX_RETRIED_PRINTS}: a slow runner, not a flake (${retried.join(", ")})`;
 }
 
 /**
@@ -43,7 +62,8 @@ export function tooManyRetried(retried: readonly string[]): string | null {
  * Playwright's 30 s on a loaded runner and passes on a fresh page, so a single timeout is logged
  * and run again; a second one, or any other error, fails the job as before. What the failed
  * attempt wrote to the checkpointed lists (the problems, the ratchets' notes) is put back, so the
- * second one does not count a finding twice.
+ * second one does not count a finding twice. When the retry passes, `retryPassed` clears what the
+ * failed one left on disk; when it fails too, that stays for a person to read.
  */
 export async function retryTimedOut(attempt: () => Promise<void>, deps: RetryDeps): Promise<void> {
   const restore = deps.checkpoint();
@@ -53,7 +73,9 @@ export async function retryTimedOut(attempt: () => Promise<void>, deps: RetryDep
     if (!isPlaywrightTimeout(error)) throw error;
     const cause = (error as Error).message.split("\n")[0];
     deps.log(`${deps.name} timed out, run again: ${cause}`);
+    deps.retried.push(deps.name);
     restore();
     await attempt();
+    deps.retryPassed();
   }
 }
