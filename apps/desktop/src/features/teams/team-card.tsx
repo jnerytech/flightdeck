@@ -74,7 +74,12 @@ export function Team(
         team: team.id,
         addMember: memberPayload(member),
       }),
-      { text: t("teamsUi.done.added", { name: team.name }), focus: "add" },
+      {
+        text: t("teamsUi.done.added", { name: team.name }),
+        focus: "add",
+        // The form closed on the press: a refusal gives the focus to the button that opens it again (#4606).
+        retry: "add",
+      },
     );
   };
   const copy = confirm ? confirmCopy(confirm, team.name, t) : null;
