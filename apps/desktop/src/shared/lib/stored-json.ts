@@ -3,6 +3,21 @@ import { z } from "zod";
 /** Where a stored value is read from: the platform's storage, or a fake with the same `getItem`. */
 type Source = { getItem(key: string): string | null };
 
+/** Where a choice is kept: the platform's storage, or a fake with the same `setItem`. */
+type Sink = { setItem(key: string, value: string): void };
+
+/**
+ * Keeps `value` under `key`. A storage that refuses (full, blocked) loses the choice at the next
+ * start only: the caller has already applied it, so the screen never waits on the write (#4579).
+ */
+export function keepStored(sink: Sink, key: string, value: string): void {
+  try {
+    sink.setItem(key, value);
+  } catch {
+    // A refused storage: the choice holds until the app closes.
+  }
+}
+
 /**
  * The value kept under `key`, parsed with `schema` (#1609: parse, don't validate). Nothing stored, a
  * storage that refuses, text that is not JSON and JSON that does not fit the schema all give `fallback`.

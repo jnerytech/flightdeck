@@ -119,6 +119,7 @@ export const ptBR = {
       "Deixa um leitor de tela ler a saída do terminal. Saída longa demora mais para aparecer.",
     cacheTimer: "Contador do cache do prompt",
     cacheTtl: "Duração do cache",
+    cacheTtlOff: "Ligue o contador do cache do prompt para escolher a duração.",
     cacheTtls: { fiveMinutes: "5 minutos", oneHour: "1 hora" },
     tabOrder: "Ordem do Ctrl+Tab",
     tabOrders: { mru: "Mais recente primeiro", sequential: "Ordem das abas" },

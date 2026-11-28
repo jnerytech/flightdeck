@@ -1,4 +1,5 @@
 import type { Platform } from "@/platform/types.ts";
+import { keepStored } from "@/shared/lib/index.ts";
 
 export type ThemeMode = "light" | "dark" | "system";
 export type Theme = "light" | "dark";
@@ -68,7 +69,7 @@ export class ThemeController {
 
   setMode(mode: ThemeMode): void {
     this.mode = mode;
-    this.platform.storage.setItem(THEME_KEY, mode);
+    keepStored(this.platform.storage, THEME_KEY, mode);
     this.apply();
     this.syncWindow();
   }

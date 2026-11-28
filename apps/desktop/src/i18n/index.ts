@@ -1,3 +1,4 @@
+import { keepStored } from "@/shared/lib/index.ts";
 import type { Platform } from "../platform/types.ts";
 import { en } from "./en.ts";
 import { ptBR } from "./pt-BR.ts";
@@ -83,10 +84,10 @@ export class I18n {
     this.show(lang);
   }
 
-  /** Switches at once (no restart) and keeps the choice. */
+  /** Switches at once (no restart) and keeps the choice; a refused storage keeps it for this run only. */
   setLang(lang: Lang): void {
-    this.platform.storage.setItem(LANG_KEY, lang);
     this.show(lang);
+    keepStored(this.platform.storage, LANG_KEY, lang);
     for (const listener of this.listeners) listener();
   }
 

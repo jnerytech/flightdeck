@@ -1,4 +1,5 @@
 import type { Platform } from "@/platform/types.ts";
+import { keepStored } from "@/shared/lib/index.ts";
 
 export type Density = "compact" | "comfortable";
 
@@ -21,7 +22,7 @@ export class DensityController {
 
   set(value: Density): void {
     this.value = value;
-    this.storage.setItem(DENSITY_KEY, value);
+    keepStored(this.storage, DENSITY_KEY, value);
     for (const listener of this.listeners) listener();
   }
 }
