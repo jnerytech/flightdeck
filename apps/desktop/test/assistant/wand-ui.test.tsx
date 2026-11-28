@@ -56,7 +56,9 @@ describe("assistant-wand-ui: the wand on the message box (issue #158)", () => {
 
   test("the line kept for a screen reader is fixed to the window, so it never makes a long page scroll", async () => {
     await make();
-    const region = document.querySelector("[aria-live=polite]") as HTMLElement | null;
+    const region = document.querySelector(
+      "[aria-live=polite]:not([data-slot='wait-announcement'])",
+    ) as HTMLElement | null;
     expect(region?.style.position).toBe("fixed");
   });
 

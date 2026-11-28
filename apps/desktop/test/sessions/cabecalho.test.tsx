@@ -82,6 +82,14 @@ describe("sessao-cabecalho: the session header at narrow widths", () => {
     expect(screen.queryByRole("button", { name: "End" })).not.toBeNull();
     expect(screen.queryByText("persona controls")).not.toBeNull();
   });
+
+  test("narrow: the menu is a named dialog, so a screen reader and axe know what it is", async () => {
+    layoutWidth(360);
+    render(header());
+    await act(async () => {});
+    await act(async () => void fireEvent.click(more() as HTMLElement));
+    expect(screen.queryByRole("dialog", { name: "Mais ações" }) !== null).toBe(true);
+  });
 });
 
 // Issue #232: at 720x480 the header was wide enough for its full layout, and it left the

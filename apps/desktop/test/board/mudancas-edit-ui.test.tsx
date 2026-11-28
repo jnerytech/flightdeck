@@ -51,12 +51,13 @@ describe("mudancas-edit-ui", () => {
     await click("Salvar");
     await settle(() => readFileSync(join(ctx.repo, "novo.txt"), "utf8") === "um\nDOIS\n");
     expect(readFileSync(join(ctx.repo, "novo.txt"), "utf8")).toBe("um\nDOIS\n");
-    // The editor is a modal dialog: the page behind it is aria-hidden, so the diff is looked up
-    // as hidden. The save must have refreshed it.
+    // The editor is a modal dialog: the page behind it is aria-hidden, and a page's live region
+    // (a button's wait announcement) makes the dialog hide the diff's own section, which then has
+    // no accessible name. So the diff is looked up by its label. The save must have refreshed it.
     await settle(() =>
-      (
-        screen.queryByRole("region", { name: "Diff unificado", hidden: true })?.textContent ?? ""
-      ).includes("+DOIS"),
+      (document.querySelector("[aria-label='Diff unificado']")?.textContent ?? "").includes(
+        "+DOIS",
+      ),
     );
 
     // Someone else wrote the file meanwhile: Salvar shows the conflict and writes nothing.
