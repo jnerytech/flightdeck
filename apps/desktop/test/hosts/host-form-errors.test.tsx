@@ -290,6 +290,39 @@ for (const [lang, t] of [
       ]).toEqual([false, false, false]);
     });
 
+    describe("the focus once the test has answered (#4547)", () => {
+      /** A complete form is sent, and the test then answers with `error`, as the Add host page does. */
+      const answered = async (error: string) => {
+        const page = form(lang);
+        await fill(t.hostForm.name, "pc");
+        await fill(t.hostForm.address, "100.64.0.9");
+        await fill(t.hostForm.token, "abc");
+        await submit(t.hostForm.submit);
+        (document.activeElement as HTMLElement | null)?.blur();
+        await act(async () => page.again(error));
+      };
+
+      test("a refused token puts the focus on the token field", async () => {
+        await answered(t.hostForm.probeRefused);
+        expect(document.activeElement === field(t.hostForm.token)).toBe(true); // NOSONAR: the boolean keeps a DOM node out of the failure diff
+      });
+
+      for (const [name, error] of [
+        ["a host that cannot be reached", t.hostForm.probeUnreachable],
+        ["a host that does not answer in time", t.hostForm.probeTimeout],
+      ] as const) {
+        test(`${name} puts the focus on the address field`, async () => {
+          await answered(error);
+          expect(document.activeElement === field(t.hostForm.address)).toBe(true); // NOSONAR: the boolean keeps a DOM node out of the failure diff
+        });
+      }
+
+      test("an error that was there before any submit does not take the focus", async () => {
+        form(lang, t.hostForm.probeUnreachable);
+        expect(document.activeElement === field(t.hostForm.address)).toBe(false); // NOSONAR: the boolean keeps a DOM node out of the failure diff
+      });
+    });
+
     test("editing the refused token clears that mark", async () => {
       form(lang, t.hostForm.probeRefused);
       await fill(t.hostForm.token, "new");
