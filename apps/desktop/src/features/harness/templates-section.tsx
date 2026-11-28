@@ -17,6 +17,8 @@ export function HarnessTemplatesSection(props: Readonly<{ store: AppStore; hostI
   const [templates, setTemplates] = useState<HarnessTemplateInfo[] | null>(null);
   const [deleting, setDeleting] = useState<HarnessTemplateInfo | null>(null);
   const [failed, setFailed] = useState(false);
+  // The templates whose delete is under way: their Delete stays off until the host answers (#4553).
+  const [removing, setRemoving] = useState<ReadonlySet<string>>(new Set());
   // The Delete button that opened the dialog: a cancel gives the focus back to it.
   const opener = useRef<HTMLElement | null>(null);
   const cancelled = useRef(false);
@@ -32,6 +34,7 @@ export function HarnessTemplatesSection(props: Readonly<{ store: AppStore; hostI
     const next = await store.hostCommand(hostId, "harness.templates.list", {});
     setFailed(next === null);
     if (next) setTemplates(next.templates);
+    return next?.templates ?? null;
   }, [store, hostId]);
   useEffect(() => {
     void refresh();
@@ -59,19 +62,34 @@ export function HarnessTemplatesSection(props: Readonly<{ store: AppStore; hostI
     setDeleting(null);
     const ids = (templates ?? []).map((item) => item.id);
     const at = ids.indexOf(template.id);
-    // Not retried from the banner: a delete repeated later, unseen, would run without a question.
-    const done = await store.hostCommand(
-      hostId,
-      "harness.templates.delete",
-      { id: template.id, confirm: true },
-      { retry: false },
-    );
-    await refresh();
-    // A refused delete keeps its row: that row first. A done one: the rows after it, then before it.
-    const around = [...ids.slice(at + 1), ...ids.slice(0, at).reverse()];
-    const order = done ? around : [template.id, ...around];
-    setRefocus((now) => ({ round: now.round + 1, order }));
-    if (done) store.success(t("harnessTemplates.deleted", { title: template.title }));
+    setRemoving((now) => new Set(now).add(template.id));
+    try {
+      // Not retried from the banner: a delete repeated later, unseen, would run without a question.
+      const done = await store.hostCommand(
+        hostId,
+        "harness.templates.delete",
+        { id: template.id, confirm: true },
+        { retry: false },
+      );
+      await refresh();
+      // A refused delete keeps its row: that row first. A done one: the rows after it, then before it.
+      const around = [...ids.slice(at + 1), ...ids.slice(0, at).reverse()];
+      const order = done ? around : [template.id, ...around];
+      setRefocus((now) => ({ round: now.round + 1, order }));
+      if (done) store.success(t("harnessTemplates.deleted", { title: template.title }));
+    } finally {
+      // With the refocus above in one render: a kept row is on again when the focus goes back to it.
+      setRemoving((now) => {
+        const rest = new Set(now);
+        rest.delete(template.id);
+        return rest;
+      });
+    }
+  };
+  // The failure's Try again unmounts once the list is in, and takes the focus with it: it goes to a row.
+  const retry = async () => {
+    const next = await refresh();
+    if (next) setRefocus((now) => ({ round: now.round + 1, order: next.map((item) => item.id) }));
   };
   const facts = (template: HarnessTemplateInfo) =>
     t("harnessTemplates.facts", {
@@ -95,7 +113,7 @@ export function HarnessTemplatesSection(props: Readonly<{ store: AppStore; hostI
             <p role="alert" ref={failureNote} tabIndex={-1} className="text-sm">
               {t("harnessTemplates.loadFailed")}
             </p>
-            <Button variant="outline" size="sm" onClick={() => void refresh()}>
+            <Button variant="outline" size="sm" onClick={() => void retry()}>
               {t("harnessTemplates.retry")}
             </Button>
           </Inline>
@@ -111,6 +129,8 @@ export function HarnessTemplatesSection(props: Readonly<{ store: AppStore; hostI
               <li key={template.id}>
                 <ListRow
                   boxed
+                  // A long title is read whole; the Delete button drops to the next line (#4554).
+                  wrap
                   title={template.title}
                   meta={facts(template)}
                   trailing={
@@ -121,6 +141,7 @@ export function HarnessTemplatesSection(props: Readonly<{ store: AppStore; hostI
                         if (el) rows.current.set(template.id, el);
                         else rows.current.delete(template.id);
                       }}
+                      disabled={removing.has(template.id)}
                       aria-label={t("harnessTemplates.deleteLabel", { title: template.title })}
                       onClick={(event) => {
                         opener.current = event.currentTarget;
