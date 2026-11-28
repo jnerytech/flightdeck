@@ -252,6 +252,10 @@ describe.each(["en", "pt-BR"] as const)("palette status (%s)", (lang) => {
   });
 
   test("the empty answer of the hosts that answered waits for the hosts still searching, and for no hit (#4591)", async () => {
+    open(lang, { ...NO_HIT, query: "zzzz", silent: ["h1"] }, { beta: true });
+    await type(lang, "zzzz");
+    const done = status()?.textContent === WORDS[lang].partial;
+    cleanup();
     open(lang, { ...NO_HIT, query: "zzzz", silent: ["h1"], waiting: ["h2"] }, { beta: true });
     await type(lang, "zzzz");
     const waiting = status()?.textContent === WORDS[lang].partial;
@@ -266,7 +270,8 @@ describe.each(["en", "pt-BR"] as const)("palette status (%s)", (lang) => {
     };
     open(lang, { ...NO_HIT, query: "zzzz", silent: ["h1"], hits: [hit] }, { beta: true });
     await type(lang, "zzzz");
-    expect({ waiting, withHit: status()?.textContent === WORDS[lang].partial }).toEqual({
+    expect({ done, waiting, withHit: status()?.textContent === WORDS[lang].partial }).toEqual({
+      done: true,
       waiting: false,
       withHit: false,
     });
