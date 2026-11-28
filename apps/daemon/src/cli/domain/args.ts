@@ -2,7 +2,6 @@
  * The `flightdeckd` command line (issue #1593): its words, flags and usage, parsed into `CliArgs`
  * with no effect; `main.ts` runs what they ask for.
  */
-import { VaultOutcome } from "@flightdeck/protocol";
 import { RuntimeKind } from "../../config.ts";
 import { ACTION_FLAGS, actionProblem, readAction } from "./action-args.ts";
 import { AGENTCFG_FLAGS, agentcfgProblem, readAgentcfg } from "./agentcfg-args.ts";
@@ -59,7 +58,7 @@ import {
 } from "./terminal-args.ts";
 import { readUi, UI_FLAGS, uiProblem } from "./ui-args.ts";
 import { USAGE } from "./usage.ts";
-import { atTime, oneOf, readVault, vaultProblem } from "./vault-args.ts";
+import { atTime, oneOf, readVault, VAULT_FLAGS, vaultProblem } from "./vault-args.ts";
 import { readWatch, takeWatchFlags, WATCH_FLAGS, watchProblem } from "./watch-args.ts";
 import { readWorkflow, workflowProblem } from "./workflow-args.ts";
 import { readWorktree, worktreeProblem } from "./worktree-args.ts";
@@ -568,6 +567,7 @@ const HANDLERS: Record<string, Handler> = {
     args.limit = n;
   }),
   ...BUDGET_FLAGS,
+  ...VAULT_FLAGS,
   ...ACTION_FLAGS,
   ...AUTOMATION_FLAGS,
   ...PLUGINS_FLAGS,
@@ -641,9 +641,6 @@ const HANDLERS: Record<string, Handler> = {
   }),
   "--risk": setValue((args, v) => {
     args.risk = oneOf("--risk", v, ["low", "medium", "high"]);
-  }),
-  "--outcome": setValue((args, v) => {
-    args.outcome = oneOf("--outcome", v, VaultOutcome.options);
   }),
   "--approval": setValue((args, v) => {
     args.approval = oneOf("--approval", v, ["always", "never", "first-per-session"]);

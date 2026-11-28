@@ -3,6 +3,7 @@
  * `args.ts` adds the usage text to the problem this names. The words and ranges are the protocol's and
  * are checked as each flag is read; this is which verb takes which flag, and what a verb needs.
  */
+import { VaultOutcome } from "@flightdeck/protocol";
 import type { VaultCliArgs } from "../../vault/index.ts";
 import { type ArgReader, operand, subAction } from "./arg-reader.ts";
 import type { CliArgs } from "./cli-args.ts";
@@ -34,6 +35,16 @@ export function oneOf<const T extends string>(flag: string, value: string, words
   const list = `${words.slice(0, -1).join(", ")} or ${words.at(-1)}`;
   throw new Error(`${flag}: ${list}, got ${value}\n${USAGE}`);
 }
+
+/** The flags of `vault` that only it reads, for the parser's table of flags (the shared ones stay in `args.ts`). */
+export const VAULT_FLAGS: Record<
+  string,
+  (args: CliArgs, _reader: unknown, value: () => string) => void
+> = {
+  "--outcome": (args, _reader, value) => {
+    args.outcome = oneOf("--outcome", value(), VaultOutcome.options);
+  },
+};
 
 const PREVIEW = ["preview"] as const;
 
