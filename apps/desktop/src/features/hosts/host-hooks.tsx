@@ -42,10 +42,18 @@ export function useHostHooks(
   const offline = host.status !== "online" && host.status !== "incompatible";
   const hooksKey = hooks ? HOOK_LABELS[hooks.status] : "hostPage.hooksAsking";
   // The panel offers its own Try again, so the banner's retry (which would drop the answer) stays out.
+  const reads = useRef(0);
   const read = useCallback(() => {
+    // Only the latest read counts: a slow older answer must not overwrite a newer one.
+    const mine = ++reads.current;
+    setUnread(false);
     void store.hostCommand(host.id, "hooks.status", {}, { retry: false }).then((result) => {
+      if (mine !== reads.current) return;
       setUnread(result === null);
-      if (result) setHooks(result);
+      if (result) {
+        setHooks(result);
+        setNotChanged(false);
+      }
     });
   }, [store, host.id]);
   useEffect(() => {
