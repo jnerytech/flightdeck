@@ -71,7 +71,7 @@ export function HostsList(
     <ul className="host-list">
       {hosts.map((host) => (
         <li key={host.id} className="group host-row">
-          <HostVersionTip text={versionOf(host)}>
+          <HostVersionTip text={hostRailLabel(host.name, versionOf(host))}>
             <button
               type="button"
               className={cn(
