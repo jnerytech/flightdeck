@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { AssistField } from "@/features/assistant/ui.ts";
 import { MAIN_MODELS, MORE_MODELS, modelName } from "@/features/models/index.ts";
 import { useT } from "@/i18n/context";
-import { reasonText, refusalText } from "@/i18n/errors.ts";
+import { codeText, reasonText } from "@/i18n/errors.ts";
 import type { AppStore } from "@/lib/app-store";
 import { ConfirmDialog } from "@/shared/feedback/index.ts";
 import { useBusy } from "@/shared/hooks/index.ts";
@@ -147,7 +147,7 @@ export function PersonaEditor(
         ? t("personas.editor.secret")
         : why?.reason
           ? reasonText(t, message, why.reason, why.params)
-          : refusalText(code, message, t),
+          : codeText(code, message, t),
     );
 
   /** The editor closes, so the notice is what says the persona was kept (#4533). */
