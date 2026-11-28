@@ -18,7 +18,14 @@ export function WaitAnnouncement(props: Readonly<{ stage: InFlightStage; slowLab
   if (props.stage === "spinner") said = t("inFlight.working");
   else if (props.stage === "slow") said = props.slowLabel ?? t("inFlight.stillWorking");
   return (
-    <span aria-live="polite" data-slot="wait-announcement" className="sr-only">
+    // Fixed, as the wand's region is: `sr-only` is absolute, and an absolute box deep in a long page
+    // (its containing block is the viewport, not the scroll area) makes the whole document scroll.
+    <span
+      aria-live="polite"
+      data-slot="wait-announcement"
+      className="sr-only"
+      style={{ position: "fixed" }}
+    >
       {said}
     </span>
   );
