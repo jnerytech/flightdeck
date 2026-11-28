@@ -43,13 +43,21 @@ export const PersonasPage = memo(function PersonasPage(props: {
   const editHostId = useRef<string | null>(null);
   const [editing, setEditing] = useState<AppPersona | "new" | null>(null);
   const host =
-    (editing === null ? undefined : state.hosts.find((h) => h.id === editHostId.current)) ??
-    state.hosts.find(
-      (h) => h.status === "online" && hasFeature(h.hostInfo?.features, "personas", false),
-    );
+    editing === null
+      ? state.hosts.find(
+          (h) => h.status === "online" && hasFeature(h.hostInfo?.features, "personas", false),
+        )
+      : state.hosts.find((h) => h.id === editHostId.current);
   const hostId = host?.id;
   const language = store.i18n.lang;
   const [project, setProject] = useState("");
+  // A project belongs to one host: another host starts at its own list, not at the last host's
+  // project. Reset while rendering, so no read goes out with the old pair.
+  const [projectHost, setProjectHost] = useState(hostId);
+  if (projectHost !== hostId) {
+    setProjectHost(hostId);
+    setProject("");
+  }
   /** `null` until the host answers: an empty list is an answer, not the absence of one. */
   const [personas, setPersonas] = useState<AppPersona[] | null>(null);
   const [failed, setFailed] = useState(false);

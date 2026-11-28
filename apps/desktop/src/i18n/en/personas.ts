@@ -39,7 +39,7 @@ export const personas = {
     loading: "Loading personas",
     noHost: "No connected host with personas",
     noHostLink: "Add a host",
-    hostLost: "{host} is offline. What you typed is kept; Save works once it is back.",
+    hostLost: "{host} is not connected. What you typed is kept; Save works once it is back.",
     loadFailed: "Could not read this host's personas.",
     retry: "Try again",
     project: "Project",

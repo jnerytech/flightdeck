@@ -94,7 +94,9 @@ export function refusalText(
 
 /** A refusal with no reason: its code's text when the app has one (offline, timeout), else the host's own words. */
 export function codeText(code: string, message: string, t: T): string {
-  return code in ptBR.errors && code !== "unknown" ? refusalText(code, message, t) : message;
+  return Object.hasOwn(ptBR.errors, code) && code !== "unknown"
+    ? refusalText(code, message, t)
+    : message;
 }
 
 /** What a card or run says about a problem: the refusal's reason in its language, else its text. */
