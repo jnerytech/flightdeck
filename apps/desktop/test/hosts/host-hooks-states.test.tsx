@@ -1,0 +1,173 @@
+import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { liveScreen, registerDom } from "../dom.ts";
+import { memoryPlatform } from "../fixtures.ts";
+import { settleMaybe } from "../wait.ts";
+
+registerDom();
+const { act, cleanup, fireEvent, render, within } = await import("@testing-library/react");
+const screen = liveScreen(within);
+const { AppStore } = await import("../../src/lib/app-store.ts");
+const { useHostHooks } = await import("../../src/features/hosts/host-hooks.tsx");
+const { TContext } = await import("../../src/i18n/context.tsx");
+
+setDefaultTimeout(20_000);
+const cleanups: Array<() => unknown> = [];
+afterEach(async () => {
+  cleanup();
+  for (const fn of cleanups.splice(0).reverse()) await fn();
+});
+
+const WORDS = {
+  en: {
+    panel: "Claude Code hooks",
+    asking: "checking…",
+    absent: "absent",
+    installed: "installed",
+    install: "Install hooks",
+    uninstall: "Remove hooks",
+    unread: "The host did not report the hooks status.",
+    retry: "Try again",
+    notChanged: "The host did not accept the change. The state shown is the last one it reported.",
+  },
+  "pt-BR": {
+    panel: "Hooks do Claude Code",
+    asking: "consultando…",
+    absent: "ausentes",
+    installed: "instalados",
+    install: "Instalar hooks",
+    uninstall: "Remover hooks",
+    unread: "O host não informou o estado dos hooks.",
+    retry: "Tentar de novo",
+    notChanged: "O host não aceitou a mudança. O estado mostrado é o último que ele informou.",
+  },
+} as const;
+
+type Answer = () => Promise<unknown>;
+const ABSENT = { status: "absent", settingsPath: "~/.claude/settings.json" };
+const INSTALLED = { status: "installed", settingsPath: "~/.claude/settings.json" };
+
+type Store = InstanceType<typeof AppStore>;
+
+/** `useHostHooks` mounted the way the host page does: the section, then the dialog. */
+function Harness(props: Readonly<{ store: Store; host: object }>) {
+  const hooks = useHostHooks(props.store, props.host as never);
+  return (
+    <>
+      {hooks.section}
+      {hooks.dialog}
+    </>
+  );
+}
+
+/** The hooks section of an online host, `answers` by command type (a command with no answer is refused: `null`). */
+function mount(lang: "en" | "pt-BR", answers: Record<string, Answer>) {
+  const store = new AppStore(memoryPlatform(false, lang).platform, { baseDelayMs: 600_000 });
+  cleanups.push(() => store.dispose());
+  store.i18n.start();
+  store.hostCommand = (async (_host: string, type: string) =>
+    (await answers[type]?.()) ?? null) as never;
+  store.refreshSetup = (async () => {}) as never;
+  const host = {
+    id: "h1",
+    name: "alfa",
+    url: "ws://x",
+    token: "",
+    status: "online",
+    info: null,
+    hostInfo: { daemonVersion: "x", features: ["central"] },
+    incompatibility: null,
+    daemonUpdate: null,
+    sessions: [],
+  };
+  render(
+    <TContext.Provider value={store.i18n.t}>
+      <Harness store={store} host={host} />
+    </TContext.Provider>,
+  );
+}
+
+const section = (lang: "en" | "pt-BR") => screen.queryByRole("region", { name: WORDS[lang].panel });
+const inPanel = (lang: "en" | "pt-BR", text: string) =>
+  section(lang) !== null && within(section(lang) as HTMLElement).queryByText(text) !== null;
+const button = (lang: "en" | "pt-BR", name: string) =>
+  section(lang) === null
+    ? null
+    : within(section(lang) as HTMLElement).queryByRole("button", { name });
+
+/** Presses a panel button, then the confirm button of the dialog it opens. */
+async function confirm(lang: "en" | "pt-BR", name: string) {
+  const opener = button(lang, name);
+  expect(opener).not.toBeNull();
+  if (opener) fireEvent.click(opener);
+  const dialog = screen.queryByRole("alertdialog");
+  expect(dialog).not.toBeNull();
+  const yes = dialog && within(dialog).queryByRole("button", { name });
+  expect(yes).not.toBeNull();
+  await act(async () => {
+    if (yes) fireEvent.click(yes);
+  });
+}
+
+describe.each(["en", "pt-BR"] as const)("the hooks panel of a host (%s)", (lang) => {
+  test("a refused status read says so, with a way to try again, and does not read checking for good (#4537)", async () => {
+    mount(lang, { "hooks.status": async () => null });
+    await settleMaybe(() => inPanel(lang, WORDS[lang].unread));
+    expect({
+      unread: inPanel(lang, WORDS[lang].unread),
+      retry: button(lang, WORDS[lang].retry) !== null,
+      checking: inPanel(lang, WORDS[lang].asking),
+    }).toEqual({ unread: true, retry: true, checking: false });
+  });
+
+  test("Try again reads the status once more and shows what the host answers (#4537)", async () => {
+    let reads = 0;
+    mount(lang, { "hooks.status": async () => (++reads === 1 ? null : INSTALLED) });
+    await settleMaybe(() => button(lang, WORDS[lang].retry) !== null);
+    const retry = button(lang, WORDS[lang].retry);
+    expect(retry).not.toBeNull();
+    await act(async () => {
+      if (retry) fireEvent.click(retry);
+    });
+    await settleMaybe(() => inPanel(lang, WORDS[lang].installed));
+    expect({
+      installed: inPanel(lang, WORDS[lang].installed),
+      unread: inPanel(lang, WORDS[lang].unread),
+      retry: button(lang, WORDS[lang].retry) !== null,
+    }).toEqual({ installed: true, unread: false, retry: false });
+  });
+
+  test("while a confirmed install runs, its button is busy and Remove waits; the answer is announced (#4538)", async () => {
+    let finish: (value: unknown) => void = () => {};
+    mount(lang, {
+      "hooks.status": async () => ABSENT,
+      "hooks.install": () => new Promise((resolve) => (finish = resolve)),
+    });
+    await settleMaybe(() => inPanel(lang, WORDS[lang].absent));
+    await confirm(lang, WORDS[lang].install);
+    const during = {
+      busy: button(lang, WORDS[lang].install)?.getAttribute("aria-busy") === "true",
+      removeWaits: button(lang, WORDS[lang].uninstall)?.hasAttribute("disabled") === true,
+    };
+    await act(async () => finish(INSTALLED));
+    await settleMaybe(() => inPanel(lang, WORDS[lang].installed));
+    const line =
+      section(lang) && within(section(lang) as HTMLElement).queryByText(WORDS[lang].installed);
+    expect({ ...during, announced: line?.closest("output") != null }).toEqual({
+      busy: true,
+      removeWaits: true,
+      announced: true,
+    });
+  });
+
+  test("a refused install says so next to the buttons and keeps the state it showed (#4538)", async () => {
+    mount(lang, { "hooks.status": async () => ABSENT, "hooks.install": async () => null });
+    await settleMaybe(() => inPanel(lang, WORDS[lang].absent));
+    await confirm(lang, WORDS[lang].install);
+    await settleMaybe(() => inPanel(lang, WORDS[lang].notChanged));
+    expect({
+      said: inPanel(lang, WORDS[lang].notChanged),
+      stillAbsent: inPanel(lang, WORDS[lang].absent),
+      again: button(lang, WORDS[lang].install)?.hasAttribute("disabled") === false,
+    }).toEqual({ said: true, stillAbsent: true, again: true });
+  });
+});
