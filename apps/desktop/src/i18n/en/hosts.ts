@@ -529,6 +529,10 @@ export const hosts = {
     apiKeyForwarded:
       "This host's usage may be going to API credit: the daemon passes the key on to Claude (allowApiKey).",
     hooksAsking: "checking…",
+    hooksUnread: "The host did not report the hooks status.",
+    hooksRetry: "Try again",
+    hooksNotChanged:
+      "The host did not accept the change. The state shown is the last one it reported.",
     install: "Install hooks",
     uninstall: "Remove hooks",
     installMessage:
