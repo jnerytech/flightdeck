@@ -163,7 +163,9 @@ export function CardWork(
       return (
         <div className="flex flex-col gap-2">
           <p className="text-muted-foreground text-xs">
-            {t("cardUi.exitCode", { code: openedStep.exitCode ?? "" })}
+            {openedStep.exitCode === null
+              ? t(`runUi.step.${openedStep.status}` as Key)
+              : t("cardUi.exitCode", { code: openedStep.exitCode })}
           </p>
           <section aria-label={t("cardUi.checkOutput", { step: openedStep.stepId })}>
             {openedStep.output ? (
