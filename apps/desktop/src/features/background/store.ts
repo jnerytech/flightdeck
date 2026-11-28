@@ -1,4 +1,5 @@
 import type { BgList, BgSession, CommandPayload } from "@flightdeck/protocol";
+import type { HostResult } from "../../lib/kernel.ts";
 
 /** The background sessions' part of the app's state (#1596): each host's list, as `bg.list` gave it. */
 export interface BackgroundSliceState {
@@ -17,8 +18,8 @@ export interface BackgroundCore {
   stop(hostId: string, id: string): Promise<BgList | null>;
   respawn(hostId: string, id: string): Promise<BgList | null>;
   message(hostId: string, id: string, text: string): Promise<BgList | null>;
-  /** Starts a session in the background; null when the host refuses. */
-  start(hostId: string, payload: CommandPayload<"bg.start">): Promise<{ id: string } | null>;
+  /** Starts a session in the background; a refusal comes back with its code, not as a banner. */
+  start(hostId: string, payload: CommandPayload<"bg.start">): Promise<HostResult<{ id: string }>>;
   /** Opens a terminal on the host running `claude attach <id>` in the session's folder. */
   openTerminal(hostId: string, session: BgSession): Promise<{ terminalId: string } | null>;
   /** Shows a host's terminal as a tab. */
@@ -56,11 +57,11 @@ export class BackgroundSlice {
   }
 
   /** Starts a session in the background (`flightdeckd claude --bg`) and reads the list again. */
-  async start(hostId: string, payload: CommandPayload<"bg.start">): Promise<string | null> {
+  async start(hostId: string, payload: CommandPayload<"bg.start">): Promise<HostResult<string>> {
     const started = await this.core.start(hostId, payload);
-    if (!started) return null;
+    if (!started.ok) return started;
     await this.load(hostId);
-    return started.id;
+    return { ok: true, data: started.data.id };
   }
 
   /**

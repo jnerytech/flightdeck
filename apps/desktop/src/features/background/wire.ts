@@ -13,7 +13,7 @@ export function wireBackground(
     stop: (hostId, id) => kernel.hostCommand(hostId, "bg.stop", { id }),
     respawn: (hostId, id) => kernel.hostCommand(hostId, "bg.respawn", { id }),
     message: (hostId, id, text) => kernel.hostCommand(hostId, "bg.message", { id, text }),
-    start: (hostId, payload) => kernel.hostCommand(hostId, "bg.start", payload),
+    start: (hostId, payload) => kernel.hostRequest(hostId, "bg.start", payload),
     openTerminal: (hostId, session) =>
       kernel.hostCommand(hostId, "terminal.open", {
         cwd: session.cwd,
