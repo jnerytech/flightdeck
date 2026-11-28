@@ -10,6 +10,7 @@ import type {
   VaultReportRow,
   VaultRequester,
 } from "@flightdeck/protocol";
+import type { Risk } from "./domain/rules.ts";
 
 const DAY_MS = 24 * 3_600_000;
 
@@ -29,6 +30,8 @@ export interface DecisionRow {
   approver: VaultDecisionInfo["approver"];
   window: string | null;
   reason: string;
+  /** How risky the command was judged, for a use that runs one; null when nobody judged it. */
+  risk: Risk | null;
 }
 
 interface Stored {
@@ -111,6 +114,9 @@ export class Decisions {
       secretId?: string;
       days?: number;
       limit?: number;
+      host?: string;
+      outcome?: VaultOutcome;
+      risk?: Risk;
     },
     nowMs: number,
   ): VaultDecisionInfo[] {

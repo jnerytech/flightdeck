@@ -98,6 +98,7 @@ export function auditRowOf(input: {
     approver: null,
     window: input.window ? JSON.stringify(input.window) : null,
     reason: verdict.reason,
+    risk: null,
   };
 }
 
