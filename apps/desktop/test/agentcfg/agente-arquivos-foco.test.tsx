@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { liveScreen, registerDom } from "../dom.ts";
 import { memoryPlatform } from "../fixtures.ts";
-import { settle, uiIdle } from "../wait.ts";
+import { settle, settleMaybe, uiIdle } from "../wait.ts";
 
 registerDom();
 const { act, cleanup, fireEvent, render, within } = await import("@testing-library/react");
@@ -126,6 +126,21 @@ describe.each(["en", "pt-BR"] as const)(
       await press(w.save);
       await settle(() => screen.queryByText(w.saved) !== null);
       expect(focused()?.isSameNode(field(w.description))).toBe(true);
+    });
+
+    test("a save pressed on the Save button leaves the focus in the editor, on its first field", async () => {
+      const w = await mount(lang);
+      await press(w.open("revisor"));
+      await settle(() => field(w.description) !== null);
+      await edit(w.description, "changed");
+      await act(async () => {
+        screen.queryByRole("button", { name: w.save })?.focus();
+      });
+      await press(w.save);
+      await settle(() => screen.queryByText(w.saved) !== null);
+      expect(await settleMaybe(() => focused()?.isSameNode(field(w.name)) === true, 400)).toBe(
+        true,
+      );
     });
 
     test("the open file's row has a mark that is not only a colour, and no other row has one", async () => {
