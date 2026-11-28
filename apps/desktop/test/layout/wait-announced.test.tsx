@@ -47,7 +47,7 @@ const SAID = {
 
 /** What the page's polite live region says now: `"<none>"` when there is no such region. */
 const announced = (container: HTMLElement) => {
-  const region = container.querySelector("output[aria-live='polite']");
+  const region = container.querySelector("[data-slot='wait-announcement']");
   return region === null ? "<none>" : (region.textContent ?? "");
 };
 

@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useT } from "@/i18n/context";
 import { cn } from "@/lib/utils";
-import { Spinner } from "@/shared/feedback/index.ts";
+import { Spinner, WaitAnnouncement } from "@/shared/feedback/index.ts";
 import { useInFlight } from "@/shared/hooks/index.ts";
 import { FieldRowContext } from "./field-row-context.ts";
 
@@ -208,6 +208,7 @@ export function FormActions(
             </span>
           )}
         </Button>
+        <WaitAnnouncement stage={stage} />
       </div>
       {reason && (
         <p
