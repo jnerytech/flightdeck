@@ -21,6 +21,8 @@ const WORDS = {
     placeholder: "Sessions, cards, projects, actions…",
     historyNone: "Nothing in the history matches “x”.",
     noAnswer: "No host answered the history search for “zzzz”.",
+    partial: "Nothing in the history of the hosts that answered matches “zzzz”.",
+    results: "Search results",
     needsYou: "needs you",
     running: "running",
   },
@@ -33,6 +35,8 @@ const WORDS = {
     placeholder: "Sessões, cards, projetos, ações…",
     historyNone: "Nada no histórico corresponde a “x”.",
     noAnswer: "Nenhum host respondeu à busca no histórico por “zzzz”.",
+    partial: "Nada no histórico dos hosts que responderam corresponde a “zzzz”.",
+    results: "Resultados da busca",
     needsYou: "precisa de você",
     running: "rodando",
   },
@@ -238,10 +242,65 @@ describe.each(["en", "pt-BR"] as const)("palette status (%s)", (lang) => {
     }).toEqual({ says: true, seen: true });
   });
 
-  test("a silent host next to one that answered does not make the search a failure (#4527)", async () => {
+  test("a silent host next to one that answered does not make the search a failure, and the empty answer shows (#4527, #4591)", async () => {
     open(lang, { ...NO_HIT, query: "zzzz", silent: ["h1"] }, { beta: true });
     await type(lang, "zzzz");
-    expect(status()?.textContent === WORDS[lang].found(0)).toBe(true);
+    expect({
+      says: status()?.textContent === WORDS[lang].partial,
+      seen: status() !== null && !status()?.classList.contains("sr-only"),
+    }).toEqual({ says: true, seen: true });
+  });
+
+  test("the empty answer of the hosts that answered waits for the hosts still searching, and for no hit (#4591)", async () => {
+    open(lang, { ...NO_HIT, query: "zzzz", silent: ["h1"], waiting: ["h2"] }, { beta: true });
+    await type(lang, "zzzz");
+    const waiting = status()?.textContent === WORDS[lang].partial;
+    cleanup();
+    const hit = {
+      hostId: "h2",
+      hostName: "beta",
+      claudeSessionId: "c",
+      uuid: "u",
+      cwd: "/w",
+      snippet: "«zzzz»",
+    };
+    open(lang, { ...NO_HIT, query: "zzzz", silent: ["h1"], hits: [hit] }, { beta: true });
+    await type(lang, "zzzz");
+    expect({ waiting, withHit: status()?.textContent === WORDS[lang].partial }).toEqual({
+      waiting: false,
+      withHit: false,
+    });
+  });
+
+  test("a history search with no hit leaves no empty listbox, and the field controls only lists that exist (#4592)", async () => {
+    open(lang, { ...NO_HIT, query: "zzzz" });
+    await type(lang, "zzzz");
+    const field = screen.queryByLabelText(WORDS[lang].input) as HTMLInputElement;
+    const controlled = (field.getAttribute("aria-controls") ?? "").split(" ").filter(Boolean);
+    expect({
+      listbox: screen.queryByRole("listbox", { name: WORDS[lang].results }) !== null,
+      missing: controlled.filter((id) => document.getElementById(id) === null),
+    }).toEqual({ listbox: false, missing: [] });
+  });
+
+  test("a history search with one hit lists it in the results listbox the field controls (#4592)", async () => {
+    const hit = {
+      hostId: "h1",
+      hostName: "alfa",
+      claudeSessionId: "c",
+      uuid: "u",
+      cwd: "/w",
+      snippet: "«zzzz»",
+    };
+    open(lang, { ...NO_HIT, query: "zzzz", hits: [hit] });
+    await type(lang, "zzzz");
+    const list = screen.queryByRole("listbox", { name: WORDS[lang].results });
+    const field = screen.queryByLabelText(WORDS[lang].input) as HTMLInputElement;
+    expect({
+      listbox: list !== null,
+      options: list?.querySelectorAll('[role="option"]').length,
+      controlled: list !== null && (field.getAttribute("aria-controls") ?? "").includes(list.id),
+    }).toEqual({ listbox: true, options: 1, controlled: true });
   });
 
   test("rows that match locally do not hide that no host answered the search (#4527)", async () => {
