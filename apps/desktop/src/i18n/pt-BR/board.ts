@@ -331,6 +331,8 @@ export const board = {
     chooseMessage:
       "A variante {name} vira o trabalho do card e segue o fluxo normal. As outras variantes são paradas e removidas.",
     chooseConfirm: "Escolher variante",
+    diffLoading: "Carregando as mudanças…",
+    diffFailed: "Não foi possível carregar as mudanças.",
   },
   kanban: {
     /** An empty column's box: the word it shows, then what pressing it does (WCAG 2.5.3). */
