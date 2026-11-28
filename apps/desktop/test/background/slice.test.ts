@@ -8,9 +8,12 @@ import {
 
 const LIST = { sessions: [{ id: "s1" }] } as unknown as BgList;
 const SESSION = { id: "s1", cwd: "/work" } as unknown as BgSession;
+/** What `bg.start` answers: the new session, or the host's refusal with its code and message. */
+type BgStart = { ok: true; data: { id: string } } | { ok: false; code: string; message: string };
+const REFUSED: BgStart = { ok: false, code: "bg_cli_failed", message: "boom" };
 
 /** A slice over a bare state: each command answers as told (null: the host refuses). */
-function slice(answer: BgList | null = LIST, started: { id: string } | null = { id: "new" }) {
+function slice(answer: BgList | null = LIST, started: BgStart = { ok: true, data: { id: "new" } }) {
   let state = initialBackgroundState();
   const calls: string[] = [];
   const shown: string[] = [];
@@ -73,12 +76,15 @@ describe("background slice: a host's background sessions", () => {
     expect(refused.shown).toEqual([]);
   });
 
-  test("start gives the new id and reads the list again; a refusal reads nothing", async () => {
+  test("start gives the new id and reads the list again; a refusal comes back with its code and reads nothing", async () => {
     const s = slice();
-    expect(await s.background.start("h1", { cardId: "c1" } as never)).toBe("new");
+    expect(await s.background.start("h1", { cardId: "c1" } as never)).toEqual({
+      ok: true,
+      data: "new",
+    });
     expect(s.calls).toEqual(["list h1"]);
-    const refused = slice(LIST, null);
-    expect(await refused.background.start("h1", { cardId: "c1" } as never)).toBeNull();
+    const refused = slice(LIST, REFUSED);
+    expect(await refused.background.start("h1", { cardId: "c1" } as never)).toEqual(REFUSED);
     expect(refused.calls).toEqual([]);
   });
 

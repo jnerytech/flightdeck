@@ -4,6 +4,7 @@ import { PersonaPicker } from "@/features/personas/ui.ts";
 import { useT } from "@/i18n/context";
 import { CheckField } from "@/shared/layout/index.ts";
 import { basename } from "@/shared/lib/index.ts";
+import { refusalText } from "../../i18n/errors.ts";
 import type { T } from "../../i18n/index.ts";
 import type { AppState, AppStore, HostView } from "../../lib/app-store.ts";
 import { hasFeature } from "../../lib/version.ts";
@@ -11,7 +12,7 @@ import { NewSessionForm } from "./new-session-form.tsx";
 
 /**
  * "Iniciar em segundo plano": the session runs under Claude Code's supervisor; the hub shows it, and
- * a notice says it started. False when the host refuses (the form stays and says so).
+ * a notice says it started. When the host refuses, the line to show beside the option (the form stays).
  */
 async function startInBackground(
   store: AppStore,
@@ -19,17 +20,19 @@ async function startInBackground(
   hostId: string,
   payload: CommandPayload<"session.create">,
   persona: string,
-): Promise<boolean> {
-  const id = await store.background.start(hostId, {
+): Promise<string | null> {
+  const started = await store.background.start(hostId, {
     cwd: payload.cwd,
     prompt: payload.prompt,
     ...(payload.name ? { name: payload.name } : {}),
     ...(persona.startsWith("host:") ? { persona: persona.slice(5) } : {}),
   });
-  if (!id) return false;
+  if (!started.ok) {
+    return `${t("bg.startFailed")} ${refusalText(started.code, started.message, t, started)}`;
+  }
   store.success(t("bg.started", { name: payload.name || basename(payload.cwd) }));
   store.router.push({ name: "hub" });
-  return true;
+  return null;
 }
 
 /** The new-session form of a host; the created session opens. */
@@ -49,7 +52,7 @@ export function NewSession(
   const [cwd, setCwd] = useState("");
   const persona = picked ?? props.store.clientScope.get().defaultPersona(host.id, cwd);
   const [background, setBackground] = useState(false);
-  const [refused, setRefused] = useState(false);
+  const [refused, setRefused] = useState<string | null>(null);
   const hintId = useId();
   const personas = hasFeature(host.hostInfo?.features, "personas", false);
   const withBackground = hasFeature(host.hostInfo?.features, "bg", false);
@@ -83,7 +86,7 @@ export function NewSession(
                 describedBy={hintId}
                 onChange={(checked) => {
                   setBackground(checked);
-                  setRefused(false);
+                  setRefused(null);
                 }}
               >
                 {t("bg.start")}
@@ -91,9 +94,7 @@ export function NewSession(
               <span id={hintId} className="text-muted-foreground text-xs">
                 {t("bg.startHint")}
               </span>
-              <output className="text-destructive text-xs empty:sr-only">
-                {refused ? t("bg.startFailed") : ""}
-              </output>
+              <output className="text-destructive text-xs empty:sr-only">{refused ?? ""}</output>
             </>
           )}
         </>
@@ -102,10 +103,8 @@ export function NewSession(
       onCreate={(payload) => {
         if (payload.runtime === "opencode") return props.store.commands.create(host.id, payload);
         if (background) {
-          setRefused(false);
-          return startInBackground(props.store, t, host.id, payload, persona).then((started) =>
-            setRefused(!started),
-          );
+          setRefused(null);
+          return startInBackground(props.store, t, host.id, payload, persona).then(setRefused);
         }
         const ref = props.store.personas.ref(persona);
         return props.store.commands.create(host.id, {
