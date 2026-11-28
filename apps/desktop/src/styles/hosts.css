@@ -212,6 +212,12 @@
   gap: 0.25rem;
 }
 
+/* A host's button in the sidebar list: a long name wraps and the row grows, so the name is read whole (#4548). */
+@utility host-row-button {
+  min-height: 2rem;
+  padding-block: 0.25rem;
+}
+
 /* The Setup screen's steps: a circle with a check or its number, a title and a sentence, one action. */
 @utility setup-step {
   display: flex;

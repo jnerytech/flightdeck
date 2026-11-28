@@ -22,8 +22,10 @@ import { APP_VERSION, hasFeature } from "@/lib/version.ts";
 import { IconTip } from "@/shared/feedback/index.ts";
 import { StatusDot } from "@/shared/status/index.ts";
 
-export const ITEM =
-  "flex h-8 w-full items-center gap-2 rounded-md px-2 text-left font-normal text-sm text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+/** The item's classes but its height: a host row sets its own, so a long name can grow it (#4548). */
+const ITEM_BASE =
+  "flex w-full items-center gap-2 rounded-md px-2 text-left font-normal text-sm text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+export const ITEM = `h-8 ${ITEM_BASE}`;
 
 /** The hosts of the Machines group: a dot each in the rail, a list with a menu each otherwise. */
 export function HostsList(
@@ -75,8 +77,10 @@ export function HostsList(
             <button
               type="button"
               className={cn(
-                ITEM,
-                "min-w-0 flex-1",
+                ITEM_BASE,
+                // A long name wraps and the row grows: its tooltip is the version only (#281), so
+                // the name is read in the row, whole (#4548).
+                "host-row-button min-w-0 flex-1",
                 hereHost === host.id &&
                   "nav-active bg-sidebar-accent font-medium text-sidebar-foreground",
               )}
@@ -86,7 +90,7 @@ export function HostsList(
               onClick={() => go({ name: "host", host: host.id })}
             >
               <HostDot host={host} t={t} />
-              <span className="min-w-0 flex-1 truncate">{host.name}</span>
+              <span className="wrap-anywhere min-w-0 flex-1">{host.name}</span>
             </button>
           </HostVersionTip>
           {host.hostInfo?.ui?.mode === "simple" && (
