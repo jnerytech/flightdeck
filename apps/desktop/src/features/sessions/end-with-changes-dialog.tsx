@@ -23,6 +23,8 @@ export function EndWithChangesDialog(
     onCommit(): void;
     onEnd(): void;
     onCancel(): void;
+    /** The dialog closed: where the focus goes. Left out, Radix returns it to the control that opened it. */
+    onRestoreFocus?(): void;
   }>,
 ) {
   const { t } = props;
@@ -34,6 +36,11 @@ export function EndWithChangesDialog(
           // Radix focuses Cancel; the answer that loses nothing and moves on is Commit….
           event.preventDefault();
           commit.current?.focus();
+        }}
+        onCloseAutoFocus={(event) => {
+          if (!props.onRestoreFocus) return;
+          event.preventDefault();
+          props.onRestoreFocus();
         }}
       >
         <AlertDialogHeader>

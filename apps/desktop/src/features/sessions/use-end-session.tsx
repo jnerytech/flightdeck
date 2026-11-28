@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from "react";
+import { type ReactNode, type RefObject, useState } from "react";
 import { ConfirmDialog } from "@/shared/feedback/index.ts";
 import type { T } from "../../i18n/index.ts";
 import { EndWithChangesDialog } from "./end-with-changes-dialog.tsx";
@@ -15,8 +15,13 @@ export function useEndSession(options: {
   uncommitted?: () => Promise<number>;
   /** Shows the session's Changes, where those files are committed. */
   onCommitFirst?: () => void;
+  /**
+   * Where the focus goes when a dialog closes, when the End button is not on the screen: in a folded
+   * header it sits in a menu that closed when the dialog opened, so the focus would fall to the page.
+   */
+  restoreFocusTo?: RefObject<HTMLElement | null>;
 }): { ending: boolean; press: () => Promise<void>; dialogs: ReactNode } {
-  const { actions, t, uncommitted, onCommitFirst } = options;
+  const { actions, t, uncommitted, onCommitFirst, restoreFocusTo } = options;
   const [closing, setClosing] = useState(false);
   // #1133: how many files End found uncommitted, while it asks about them.
   const [unsaved, setUnsaved] = useState<number | null>(null);
@@ -31,6 +36,9 @@ export function useEndSession(options: {
     if (count > 0) setUnsaved(count);
     else setClosing(true);
   };
+  // Read when a dialog opens: the folded header's button exists by then, the wide header has none.
+  const folded = restoreFocusTo?.current ?? null;
+  const restoreFocus = folded ? () => folded.focus() : undefined;
   const dialogs = (
     <>
       {closing && (
@@ -43,6 +51,7 @@ export function useEndSession(options: {
             end();
           }}
           onCancel={() => setClosing(false)}
+          onRestoreFocus={restoreFocus}
         />
       )}
       {unsaved !== null && (
@@ -58,6 +67,7 @@ export function useEndSession(options: {
             end();
           }}
           onCancel={() => setUnsaved(null)}
+          onRestoreFocus={restoreFocus}
         />
       )}
     </>
