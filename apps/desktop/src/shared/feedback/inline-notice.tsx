@@ -25,7 +25,11 @@ export function InlineNotice(
     <p // NOSONAR: the role follows the tone (status or alert), which <output> cannot do
       id={props.id}
       role={props.tone === "error" ? "alert" : "status"}
-      className={cn("rounded-md border px-3 py-2 text-sm", TONE[props.tone ?? "warn"])}
+      // A word longer than the line (a name, a URL, a path) breaks inside the box (#4618).
+      className={cn(
+        "wrap-anywhere rounded-md border px-3 py-2 text-sm",
+        TONE[props.tone ?? "warn"],
+      )}
     >
       {props.children}
     </p>
