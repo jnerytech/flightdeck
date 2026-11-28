@@ -4,7 +4,13 @@ import { useT } from "@/i18n/context";
 import type { HostDraft } from "@/lib/router.ts";
 import { InlineNotice, useBusy } from "@/shared/feedback/index.ts";
 import { Field, Form, FormActions, Stack } from "@/shared/layout/index.ts";
-import { addressIsHost, emptyDraft, FIELDS, type FieldName } from "./domain/host-draft.ts";
+import {
+  addressIsHost,
+  bareAddress,
+  emptyDraft,
+  FIELDS,
+  type FieldName,
+} from "./domain/host-draft.ts";
 import { hostDuplicates, type ListedHost } from "./domain/host-duplicate.ts";
 import { type BoundToken, maskOnLeave, readLinkEdit } from "./domain/pairing-mask.ts";
 import { pairingErrorText } from "./domain/pairing-text.ts";
@@ -40,8 +46,11 @@ export function HostForm(
   /** The connection test's error the person has answered by editing the token. */
   const [answered, setAnswered] = useState<string | null>(null);
   const inputs = useRef<Partial<Record<FieldName | "link", HTMLInputElement | null>>>({});
-  /** The connection test is out: the button that had the focus is disabled meanwhile, so its answer sets the focus (#4547). */
-  const testing = useRef(false);
+  /**
+   * The connection test is out, and `from` is what had the focus when it was sent. The answer sets the
+   * focus on the field it names, unless the person moved it to another field meanwhile (#4547).
+   */
+  const testing = useRef<{ from: Element | null } | null>(null);
   // The fields to fill by hand are folded; they open on what needs them: a draft (a link from
   // outside), a pasted link they now show, or an error to fix there (#1199).
   const [byHand, setByHand] = useState(props.initial !== undefined);
@@ -68,8 +77,11 @@ export function HostForm(
   useEffect(() => {
     if (!props.error) return;
     setByHand(true);
-    if (!testing.current) return;
-    testing.current = false;
+    const sent = testing.current;
+    testing.current = null;
+    if (!sent) return;
+    const now = document.activeElement;
+    if (now !== sent.from && now !== null && now !== document.body) return;
     setFocusOn(refusal ? "token" : "address");
   }, [props.error, refusal]);
 
@@ -93,7 +105,10 @@ export function HostForm(
         }
         if (!draft.token.trim()) problems.token = t("hostForm.missingToken");
         // Another host's name or address is said once the field itself is fine, before any connection is tried.
-        const taken = hostDuplicates(draft, props.hosts ?? []);
+        const taken = hostDuplicates(
+          { ...draft, address: bareAddress(draft.address) },
+          props.hosts ?? [],
+        );
         if (taken.name && !problems.name) {
           problems.name = t("hostForm.duplicateName", { host: taken.name });
         }
@@ -109,9 +124,13 @@ export function HostForm(
         }
         // The test runs again: a refusal of the token is shown again only if it comes back.
         setAnswered(null);
-        testing.current = true;
+        testing.current = { from: document.activeElement };
         run(() =>
-          props.onSubmit({ ...draft, name: draft.name.trim(), address: draft.address.trim() }),
+          props.onSubmit({
+            ...draft,
+            name: draft.name.trim(),
+            address: bareAddress(draft.address),
+          }),
         );
       }}
     >
