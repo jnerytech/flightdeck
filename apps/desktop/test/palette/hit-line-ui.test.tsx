@@ -77,3 +77,25 @@ describe.each(["en", "pt-BR"] as const)("a history hit's where line (%s)", (lang
     });
   });
 });
+
+const LEAD = "we talked about the birds at the lake for a long while before the day we saw the ";
+const TAIL = " near the reeds, and it stayed there until the evening came down";
+
+describe.each(["en", "pt-BR"] as const)("a history hit's snippet (%s)", (lang) => {
+  test("the match sits near the start of the line, so a narrow window still shows it (#4612)", () => {
+    const [, line] = open(lang, { ts: ONE_DAY, snippet: `…${LEAD}«flamingo»${TAIL}…` });
+    const text = line?.textContent ?? "";
+    const before = text.slice(0, text.indexOf("flamingo"));
+    expect({
+      hidden: before.length <= 30,
+      cut: before.startsWith("…"),
+      title: line?.getAttribute("title"),
+    }).toEqual({ hidden: true, cut: true, title: `…${LEAD}flamingo${TAIL}…` });
+  });
+
+  test("a match already near the start keeps the daemon's snippet as it is (#4612)", () => {
+    const snippet = `a «flamingo»${TAIL}…`;
+    const [, line] = open(lang, { ts: ONE_DAY, snippet });
+    expect(line?.textContent).toBe(snippet.replaceAll(/[«»]/g, ""));
+  });
+});
