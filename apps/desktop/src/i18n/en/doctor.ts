@@ -44,7 +44,7 @@ export const doctor = {
     copied: "Diagnostics copied: paste them in your message.",
     words: "log logs diagnostics support folder",
     hostCopy: "Copy the host's last log lines",
-    hostCopied: "{n} log lines copied.",
+    hostCopied: { one: "{n} log line copied.", other: "{n} log lines copied." },
     hostEmpty: "The host has no log lines yet.",
     hostHint: "The host keeps its own log in {path}.",
   },
