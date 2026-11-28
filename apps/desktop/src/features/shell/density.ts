@@ -21,7 +21,11 @@ export class DensityController {
 
   set(value: Density): void {
     this.value = value;
-    this.storage.setItem(DENSITY_KEY, value);
+    try {
+      this.storage.setItem(DENSITY_KEY, value);
+    } catch {
+      // A refused storage: the density holds until the app closes.
+    }
     for (const listener of this.listeners) listener();
   }
 }

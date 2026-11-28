@@ -67,6 +67,7 @@ export function AppearanceSection(
     () => store.terminalReader.value,
   );
   const readerHint = useId();
+  const cacheHint = useId();
   const fontHint = useId();
   const cacheOn = useSyncExternalStore(store.cacheTimer.subscribe, () => store.cacheTimer.enabled);
   const cacheTtl = useSyncExternalStore(store.cacheTimer.subscribe, () => store.cacheTimer.ttl);
@@ -108,12 +109,16 @@ export function AppearanceSection(
         />
         {t("settings.cacheTimer")}
       </label>
-      <SettingRow label={t("settings.cacheTtl")}>
+      <SettingRow
+        label={t("settings.cacheTtl")}
+        hint={cacheOn ? undefined : { id: cacheHint, text: t("settings.cacheTtlOff") }}
+      >
         {(id) => (
           <NativeSelect
             id={id}
             className="setting-select"
             disabled={!cacheOn}
+            aria-describedby={cacheOn ? undefined : cacheHint}
             value={String(cacheTtl)}
             onChange={(e) => store.cacheTimer.setTtl(Number(e.target.value) as CacheTtl)}
           >
@@ -172,7 +177,7 @@ export function AppearanceSection(
             onChange={(e) => props.onLang(e.target.value as Lang)}
           >
             {LANGS.map((lang) => (
-              <option key={lang} value={lang}>
+              <option key={lang} value={lang} lang={lang}>
                 {t(`languages.${lang}`)}
               </option>
             ))}

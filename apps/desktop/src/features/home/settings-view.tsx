@@ -46,7 +46,7 @@ export function SettingsView(props: Readonly<SettingsViewProps>) {
             onChange={(e) => props.onLang(e.target.value as Lang)}
           >
             {LANGS.map((lang) => (
-              <option key={lang} value={lang}>
+              <option key={lang} value={lang} lang={lang}>
                 {t(`languages.${lang}`)}
               </option>
             ))}

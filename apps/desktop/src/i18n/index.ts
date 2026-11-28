@@ -83,10 +83,14 @@ export class I18n {
     this.show(lang);
   }
 
-  /** Switches at once (no restart) and keeps the choice. */
+  /** Switches at once (no restart) and keeps the choice; a refused storage keeps it for this run only. */
   setLang(lang: Lang): void {
-    this.platform.storage.setItem(LANG_KEY, lang);
     this.show(lang);
+    try {
+      this.platform.storage.setItem(LANG_KEY, lang);
+    } catch {
+      // A refused storage: the language holds until the app closes.
+    }
     for (const listener of this.listeners) listener();
   }
 

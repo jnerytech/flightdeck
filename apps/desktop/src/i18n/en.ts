@@ -116,6 +116,7 @@ export const en: Dictionary = {
       "Lets a screen reader read the terminal's output. Long output draws more slowly.",
     cacheTimer: "Prompt cache timer",
     cacheTtl: "Cache lifetime",
+    cacheTtlOff: "Turn on the prompt cache timer to choose its lifetime.",
     cacheTtls: { fiveMinutes: "5 minutes", oneHour: "1 hour" },
     tabOrder: "Ctrl+Tab order",
     tabOrders: { mru: "Most recently used", sequential: "Tab order" },

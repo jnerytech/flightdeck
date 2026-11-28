@@ -68,7 +68,11 @@ export class ThemeController {
 
   setMode(mode: ThemeMode): void {
     this.mode = mode;
-    this.platform.storage.setItem(THEME_KEY, mode);
+    try {
+      this.platform.storage.setItem(THEME_KEY, mode);
+    } catch {
+      // A refused storage: the theme holds until the app closes.
+    }
     this.apply();
     this.syncWindow();
   }
