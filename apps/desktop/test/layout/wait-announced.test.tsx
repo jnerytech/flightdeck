@@ -101,6 +101,12 @@ for (const lang of ["en", "pt-BR"] as const) {
         ]);
       });
 
+      test("the region is fixed to the window, so deep in a long page it never makes the page scroll", () => {
+        const page = mount(false);
+        const region = page.container.querySelector("[data-slot='wait-announcement']");
+        expect((region as HTMLElement | null)?.style.position).toBe("fixed");
+      });
+
       test("when the work ends the region is empty again", async () => {
         const page = mount(true);
         await page.advance(3000);
