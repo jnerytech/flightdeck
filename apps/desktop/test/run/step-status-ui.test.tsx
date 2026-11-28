@@ -53,11 +53,11 @@ async function storeIn(lang: "en" | "pt-BR") {
   return store;
 }
 
-describe("the accessible name of an opened step says its status (#4540)", () => {
+describe("the accessible name of an opened step is its visible line, status included (#4540, #4557)", () => {
   test.each([
-    ["en", "Open step lint: failed", "Open step lint (attempt 2): running"],
-    ["pt-BR", "Abrir etapa lint: falhou", "Abrir etapa lint (tentativa 2): em andamento"],
-  ] as const)("%s", async (lang, failed, second) => {
+    ["en", "lint · attempt 1 · failed", "lint · attempt 2 · running"],
+    ["pt-BR", "lint · tentativa 1 · falhou", "lint · tentativa 2 · em andamento"],
+  ] as const)("%s", async (lang, first, second) => {
     const store = await storeIn(lang);
     render(
       <TContext.Provider value={store.i18n.t}>
@@ -71,8 +71,37 @@ describe("the accessible name of an opened step says its status (#4540)", () => 
         />
       </TContext.Provider>,
     );
-    expect(screen.queryByRole("button", { name: failed }) !== null).toBe(true);
-    expect(screen.queryByRole("button", { name: second }) !== null).toBe(true);
+    const lines = screen.queryAllByRole("button").map((b) => b.textContent ?? "");
+    // Each button is found by exactly the text it shows: the name contains the visible label.
+    expect(lines.map((line) => screen.queryByRole("button", { name: line }) !== null)).toEqual([
+      true,
+      true,
+    ]);
+    // Step, attempt and status lead each line; the duration after them ticks, so it is not pinned.
+    expect(lines[0]?.startsWith(`${first} · `)).toBe(true);
+    expect(lines[1]?.startsWith(`${second} · `)).toBe(true);
+  });
+});
+
+describe("a gate step's status agrees in gender with etapa in pt-BR (#4559)", () => {
+  test.each([
+    ["en", "approved", "approved"],
+    ["en", "rejected", "rejected"],
+    ["pt-BR", "approved", "aprovada"],
+    ["pt-BR", "rejected", "recusada"],
+  ] as const)("%s: %s reads %s", async (lang, status, word) => {
+    const store = await storeIn(lang);
+    const { container } = render(
+      <TContext.Provider value={store.i18n.t}>
+        <RunTimeline
+          run={run([step({ type: "gate", status, endedAt: START })])}
+          onOpenStep={() => {}}
+          formatTime={String}
+        />
+      </TContext.Provider>,
+    );
+    const line = container.querySelector("li")?.textContent ?? "";
+    expect(line.split(" · ")[2]).toBe(word);
   });
 });
 

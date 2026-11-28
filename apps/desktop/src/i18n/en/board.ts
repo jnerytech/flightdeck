@@ -337,6 +337,8 @@ export const board = {
     chooseMessage:
       "Variant {name} becomes the card's work and carries on as a normal card. The other variants are stopped and removed.",
     chooseConfirm: "Choose variant",
+    diffLoading: "Loading the changes…",
+    diffFailed: "Could not load the changes.",
   },
   kanban: {
     /** An empty column's box: the word it shows, then what pressing it does (WCAG 2.5.3). */
@@ -530,8 +532,6 @@ export const board = {
     waitingQuota: "waiting for the quota until {time}",
     steps: "Steps",
     attempt: "attempt {n}",
-    attemptNote: " (attempt {n})",
-    openStep: "Open step {step}{attempt}: {status}",
     status: {
       queued: "queued",
       running: "running",

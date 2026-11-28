@@ -29,6 +29,7 @@ import {
   type McpDraft,
   serverFromDraft,
 } from "./domain/mcp-form.ts";
+import { useRetryFocus } from "./use-retry-focus.ts";
 
 /** The protocol's names, which the screen shows as they are. */
 /** Sessions of a managed run that can still answer `mcp.status`. */
@@ -66,6 +67,9 @@ export function AgentMcp(props: Readonly<{ store: AppStore; hostId: string; proj
     null,
   );
   const [testing, setTesting] = useState<string | null>(null);
+  // The servers whose toggle or removal the host has not answered: busy, and no second press.
+  const [writing, setWriting] = useState<string[]>([]);
+  const writes = useRef(new Set<string>());
   const [results, setResults] = useState<Record<string, TestResult>>({});
   const [live, setLive] = useState<McpLiveStatus[]>([]);
   const state = useSyncExternalStore(store.subscribe, store.getState);
@@ -94,6 +98,7 @@ export function AgentMcp(props: Readonly<{ store: AppStore; hostId: string; proj
     void loadLive();
   }, [loadLive]);
 
+  const retryFocus = useRetryFocus();
   const load = useCallback(async () => {
     setFailed(false);
     const result = await store.hostCommand(hostId, "mcp.list", { projectId });
@@ -123,19 +128,33 @@ export function AgentMcp(props: Readonly<{ store: AppStore; hostId: string; proj
     setRefused((all) => ({ ...all, [name]: refusalText(result.code, result.message, t, result) }));
   const clearRefusal = (name: string) => setRefused(({ [name]: _gone, ...rest }) => rest);
 
-  const toggle = async (name: string, enabled: boolean) => {
-    clearRefusal(name);
-    const result = await store.hostRequest(hostId, "mcp.toggle", {
-      projectId,
-      name,
-      enabled,
-      confirm: true,
-      ...(liveSessionId ? { sessionId: liveSessionId } : {}),
-    });
-    if (result.ok) setServers(result.data.servers);
-    else refuse(name, result);
-    await loadLive();
+  /** Runs a write of one server; a second one for the same server waits for the first to end. */
+  const writeOf = async (name: string, run: () => Promise<void>) => {
+    if (writes.current.has(name)) return;
+    writes.current.add(name);
+    setWriting([...writes.current]);
+    try {
+      await run();
+    } finally {
+      writes.current.delete(name);
+      setWriting([...writes.current]);
+    }
   };
+
+  const toggle = (name: string, enabled: boolean) =>
+    writeOf(name, async () => {
+      clearRefusal(name);
+      const result = await store.hostRequest(hostId, "mcp.toggle", {
+        projectId,
+        name,
+        enabled,
+        confirm: true,
+        ...(liveSessionId ? { sessionId: liveSessionId } : {}),
+      });
+      if (result.ok) setServers(result.data.servers);
+      else refuse(name, result);
+      await loadLive();
+    });
 
   const openForm = (next: McpDraft) => {
     setLeft(NONE_LEFT);
@@ -159,22 +178,24 @@ export function AgentMcp(props: Readonly<{ store: AppStore; hostId: string; proj
     }
   };
 
-  const remove = async (name: string) => {
+  const remove = (name: string) => {
     setRemoving(null);
-    clearRefusal(name);
-    const at = servers?.findIndex((server) => server.name === name) ?? -1;
-    const neighbour = servers?.[at + 1] ?? servers?.[at - 1];
-    const result = await store.hostRequest(hostId, "mcp.remove", {
-      projectId,
-      name,
-      confirm: true,
+    return writeOf(name, async () => {
+      clearRefusal(name);
+      const at = servers?.findIndex((server) => server.name === name) ?? -1;
+      const neighbour = servers?.[at + 1] ?? servers?.[at - 1];
+      const result = await store.hostRequest(hostId, "mcp.remove", {
+        projectId,
+        name,
+        confirm: true,
+      });
+      if (result.ok) {
+        setServers(result.data.servers);
+        setFocusAfter({ name: neighbour?.name ?? null });
+      } else {
+        refuse(name, result);
+      }
     });
-    if (result.ok) {
-      setServers(result.data.servers);
-      setFocusAfter({ name: neighbour?.name ?? null });
-    } else {
-      refuse(name, result);
-    }
   };
 
   /** Step one: only what would run. Nothing starts until the user confirms it. */
@@ -213,10 +234,22 @@ export function AgentMcp(props: Readonly<{ store: AppStore; hostId: string; proj
 
   if (failed) {
     return (
-      <ErrorState message={t("agent.loadFailed")} retryLabel={t("agent.retry")} onRetry={load} />
+      <div ref={retryFocus.holder}>
+        <ErrorState
+          message={t("agent.loadFailed")}
+          retryLabel={t("agent.retry")}
+          onRetry={() => void retryFocus.retry(load)}
+        />
+      </div>
     );
   }
-  if (servers === null) return <LoadingState label={t("agent.loading")} />;
+  if (servers === null) {
+    return (
+      <div ref={retryFocus.holder}>
+        <LoadingState label={t("agent.loading")} />
+      </div>
+    );
+  }
 
   const problem = draft ? draftProblem(draft) : null;
   const field = (key: "name" | "command" | "url") => ({
@@ -238,7 +271,7 @@ export function AgentMcp(props: Readonly<{ store: AppStore; hostId: string; proj
   });
 
   return (
-    <div className="flex flex-col gap-4">
+    <div ref={retryFocus.holder} className="flex flex-col gap-4">
       <InlineNotice>{t("agent.mcp.versioned")}</InlineNotice>
       {liveSession && live.length > 0 && (
         <p className="text-muted-foreground text-xs">
@@ -270,6 +303,7 @@ export function AgentMcp(props: Readonly<{ store: AppStore; hostId: string; proj
                     aria-label={server.name}
                     checked={server.enabled}
                     disabled={server.readOnly}
+                    aria-busy={writing.includes(server.name) || undefined}
                     onCheckedChange={(on) => void toggle(server.name, on)}
                   />
                   <span className="min-w-0 font-medium [overflow-wrap:anywhere]">
@@ -310,7 +344,9 @@ export function AgentMcp(props: Readonly<{ store: AppStore; hostId: string; proj
                         variant="ghost"
                         size="sm"
                         className="wrap-button"
-                        onClick={() => setRemoving(server.name)}
+                        aria-disabled={writing.includes(server.name) || undefined}
+                        aria-busy={writing.includes(server.name) || undefined}
+                        onClick={() => writing.includes(server.name) || setRemoving(server.name)}
                       >
                         {t("agent.mcp.remove", { name: server.name })}
                       </Button>

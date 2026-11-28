@@ -102,24 +102,24 @@ describe("run-ui", () => {
 
   test("clicar numa etapa agent abre a conversa; numa etapa check, a saída", async () => {
     await cardAtGate();
-    await click("Abrir etapa plan: concluída");
+    await click(/^plan · tentativa 1 · concluída/);
     await settle(() => text("Conversa da etapa plan").includes("Echo: plano [cost:0.5]"));
     expect(text("Conversa da etapa plan")).toContain("Echo: plano [cost:0.5]");
-    await click("Abrir etapa lint: concluída");
+    await click(/^lint · tentativa 1 · concluída/);
     expect(text("Saída do check lint")).toBe("sem problemas");
     expect(screen.queryByText("código 0")).not.toBeNull();
   });
 
   test("a saída de um check recebe o foco do teclado, para rolar com as setas (#3829)", async () => {
     await cardAtGate();
-    await click("Abrir etapa lint: concluída");
+    await click(/^lint · tentativa 1 · concluída/);
     const block = screen.queryByLabelText("Saída do check lint")?.querySelector("pre");
     expect(block?.getAttribute("tabindex")).toBe("0");
   });
 
   test("um check sem saída mostra um texto no lugar de uma caixa em branco (#3829)", async () => {
     await cardAtGate("");
-    await click("Abrir etapa lint: concluída");
+    await click(/^lint · tentativa 1 · concluída/);
     expect(text("Saída do check lint")).toBe(ptBR.cardUi.checkNoOutput);
     expect(screen.queryByLabelText("Saída do check lint")?.querySelector("pre") ?? null).toBeNull();
   });
@@ -129,6 +129,6 @@ describe("run-ui", () => {
     d.board.workflows.respond(d.runId, "ok", 1, "approve");
     await settle(() => screen.queryByRole("heading", { name: "Workflow wf · concluída" }) !== null);
     expect(screen.queryByRole("heading", { name: "Workflow wf · concluída" })).not.toBeNull();
-    expect(steps()[2] ?? "").toStartWith("ok · tentativa 1 · aprovado");
+    expect(steps()[2] ?? "").toStartWith("ok · tentativa 1 · aprovada");
   });
 });

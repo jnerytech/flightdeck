@@ -9,6 +9,7 @@ import type { Key } from "../../i18n/index.ts";
 import { issueLabel, issueUrl } from "../issues/index.ts";
 import { ExternalSeal } from "../issues/ui.ts";
 import { CardReview, ChangesPanel, PrComments } from "../review/ui.ts";
+import { stepStatusLabel } from "../runenv/index.ts";
 import type { SessionState } from "../sessions/index.ts";
 import { SessionView, StatusBadge } from "../sessions/ui.ts";
 import { TerminalButton } from "../terminal/ui.ts";
@@ -164,7 +165,7 @@ export function CardWork(
         <div className="flex flex-col gap-2">
           <p className="text-muted-foreground text-xs">
             {openedStep.exitCode === null
-              ? t(`runUi.step.${openedStep.status}` as Key)
+              ? stepStatusLabel(openedStep.status, t)
               : t("cardUi.exitCode", { code: openedStep.exitCode })}
           </p>
           <section aria-label={t("cardUi.checkOutput", { step: openedStep.stepId })}>

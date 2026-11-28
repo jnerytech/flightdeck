@@ -41,7 +41,11 @@ export function CardArena(
   const { enabled, moment } = props;
   useEffect(() => {
     if (!enabled || variants === 0 || !moment || !busy) return;
-    const load = () => void store.hostCommand(hostId, "card.arena", { cardId }).then(setArena);
+    // A refused read keeps the comparison that is on screen: the next one answers (#4561).
+    const load = () =>
+      void store.hostCommand(hostId, "card.arena", { cardId }).then((next) => {
+        if (next) setArena(next);
+      });
     load();
     const timer = setInterval(load, 1000);
     return () => clearInterval(timer);

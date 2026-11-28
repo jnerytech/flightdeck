@@ -126,4 +126,95 @@ describe("ArenaView", () => {
     });
     expect(chosen).toEqual(["v1"]);
   });
+
+  test("a variant that failed to start has no worktree and cannot be chosen, one with a notice and a worktree can (#4560)", () => {
+    const arena: Arena = {
+      cardId: "c1",
+      variants: [
+        variant({ id: "v1", label: "a", worktreePath: null, notice: "could not start" }),
+        variant({ id: "v2", label: "b", notice: "worktree gone" }),
+      ],
+    };
+    render(<ArenaView arena={arena} loadDiff={async () => null} onChoose={() => {}} />);
+    const off = (name: string) =>
+      (screen.getByRole("button", { name }) as HTMLButtonElement).disabled;
+    expect([off("Escolher a variante a"), off("Escolher a variante b")]).toEqual([true, false]);
+  });
+
+  test("Ver mudanças says it is loading, then shows the files (#4562)", async () => {
+    let answer: (value: CardDiff | null) => void = () => {};
+    const arena: Arena = { cardId: "c1", variants: [variant({})] };
+    render(
+      <ArenaView
+        arena={arena}
+        loadDiff={() => new Promise<CardDiff | null>((resolve) => (answer = resolve))}
+        onChoose={() => {}}
+      />,
+    );
+    const region = screen.queryByRole("region", { name: "Variante a" }) as HTMLElement;
+    await act(async () => {
+      fireEvent.click(within(region).getByRole("button", { name: "Ver mudanças" }));
+    });
+    const loading = within(region).queryByText("Carregando as mudanças…") !== null;
+    await act(async () => answer(diff));
+    expect([
+      loading,
+      within(region).queryByText("Carregando as mudanças…") !== null,
+      within(region).queryByRole("list", { name: "Arquivos alterados" }) !== null,
+    ]).toEqual([true, false, true]);
+  });
+
+  test("an answer to an earlier Ver mudanças does not end the loading of the latest one (#4562)", async () => {
+    const answers: Array<(value: CardDiff | null) => void> = [];
+    const arena: Arena = { cardId: "c1", variants: [variant({})] };
+    render(
+      <ArenaView
+        arena={arena}
+        loadDiff={() => new Promise<CardDiff | null>((resolve) => answers.push(resolve))}
+        onChoose={() => {}}
+      />,
+    );
+    const region = screen.queryByRole("region", { name: "Variante a" }) as HTMLElement;
+    const press = async (name: string) =>
+      act(async () => {
+        fireEvent.click(within(region).getByRole("button", { name }));
+      });
+    await press("Ver mudanças");
+    await press("Ocultar mudanças");
+    await press("Ver mudanças");
+    await act(async () => answers[0]?.(diff));
+    const stillLoading = within(region).queryByText("Carregando as mudanças…") !== null;
+    await act(async () => answers[1]?.(diff));
+    expect([
+      stillLoading,
+      within(region).queryByText("Carregando as mudanças…") !== null,
+      within(region).queryByRole("list", { name: "Arquivos alterados" }) !== null,
+    ]).toEqual([true, false, true]);
+  });
+
+  test("a refused diff says so in an alert, and Ver mudanças asks again (#4562)", async () => {
+    const answers: Array<CardDiff | null> = [null, diff];
+    const arena: Arena = { cardId: "c1", variants: [variant({})] };
+    render(
+      <ArenaView
+        arena={arena}
+        loadDiff={async () => answers.shift() ?? null}
+        onChoose={() => {}}
+      />,
+    );
+    const region = screen.queryByRole("region", { name: "Variante a" }) as HTMLElement;
+    const toggle = async (name: string) =>
+      act(async () => {
+        fireEvent.click(within(region).getByRole("button", { name }));
+      });
+    await toggle("Ver mudanças");
+    const refused = within(region).queryByRole("alert")?.textContent;
+    await toggle("Ocultar mudanças");
+    await toggle("Ver mudanças");
+    expect([
+      refused,
+      within(region).queryByRole("alert") === null,
+      within(region).queryByRole("list", { name: "Arquivos alterados" }) !== null,
+    ]).toEqual(["Não foi possível carregar as mudanças.", true, true]);
+  });
 });

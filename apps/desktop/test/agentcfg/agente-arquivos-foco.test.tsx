@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { liveScreen, registerDom } from "../dom.ts";
 import { memoryPlatform } from "../fixtures.ts";
-import { settle, uiIdle } from "../wait.ts";
+import { settle, settleMaybe, uiIdle } from "../wait.ts";
 
 registerDom();
 const { act, cleanup, fireEvent, render, within } = await import("@testing-library/react");
@@ -26,6 +26,7 @@ const WORDS = {
     description: "Description",
     save: "Save",
     saved: "Saved.",
+    retry: "Try again",
     unsaved: "Unsaved changes",
     newFile: "New file: it exists after Save.",
   },
@@ -39,6 +40,7 @@ const WORDS = {
     description: "Descrição",
     save: "Salvar",
     saved: "Salvo.",
+    retry: "Tentar de novo",
     unsaved: "Alterações não salvas",
     newFile: "Arquivo novo: ele passa a existir depois de Salvar.",
   },
@@ -55,11 +57,16 @@ const item = (name: string) => ({
 const textOf = (name: string) => `---\nname: ${name}\ndescription: d\n---\nBody.\n`;
 
 /** The Agents tab over a host that holds two agents and takes every save. */
-async function mount(lang: Lang) {
+async function mount(lang: Lang, refuseListAfterSave = false) {
   const s = new AppStore(memoryPlatform(false, lang).platform, { baseDelayMs: 600_000 });
   await s.i18n.setLang(lang);
+  let lists = 0;
   s.hostCommand = (async (_host: string, type: string, payload: { path?: string }) => {
-    if (type === "agentcfg.list") return { items: [item("revisor"), item("tester")] };
+    if (type === "agentcfg.list") {
+      lists += 1;
+      if (refuseListAfterSave && lists === 2) return null;
+      return { items: [item("revisor"), item("tester")] };
+    }
     if (type === "agentcfg.read") {
       const name = /agents\/(.*)\.md$/.exec(payload.path ?? "")?.[1] ?? "x";
       return { content: textOf(name), hash: `hash-${name}` };
@@ -126,6 +133,38 @@ describe.each(["en", "pt-BR"] as const)(
       await press(w.save);
       await settle(() => screen.queryByText(w.saved) !== null);
       expect(focused()?.isSameNode(field(w.description))).toBe(true);
+    });
+
+    test("a save pressed on the Save button leaves the focus in the editor, on its first field", async () => {
+      const w = await mount(lang);
+      await press(w.open("revisor"));
+      await settle(() => field(w.description) !== null);
+      await edit(w.description, "changed");
+      await act(async () => {
+        screen.queryByRole("button", { name: w.save })?.focus();
+      });
+      await press(w.save);
+      await settle(() => screen.queryByText(w.saved) !== null);
+      expect(await settleMaybe(() => focused()?.isSameNode(field(w.name)) === true, 400)).toBe(
+        true,
+      );
+    });
+
+    test("when the list read after a save is refused, Try again keeps the focus in the panel", async () => {
+      const w = await mount(lang, true);
+      await press(w.open("revisor"));
+      await settle(() => field(w.description) !== null);
+      await edit(w.description, "changed");
+      await press(w.save);
+      await settle(() => screen.queryByRole("button", { name: w.retry }) !== null);
+      await press(w.retry);
+      await settle(() => screen.queryByRole("button", { name: w.add }) !== null);
+      expect(
+        await settleMaybe(
+          () => focused()?.isSameNode(screen.queryByRole("button", { name: w.add })) === true,
+          400,
+        ),
+      ).toBe(true);
     });
 
     test("the open file's row has a mark that is not only a colour, and no other row has one", async () => {

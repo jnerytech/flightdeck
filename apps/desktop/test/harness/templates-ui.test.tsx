@@ -298,4 +298,50 @@ describe("harness-templates-ui: the host lists its Claude Code setup templates a
     await uiIdle();
     expect([shown("Solo"), shown("Shop setup")]).toEqual([true, true]);
   });
+
+  test("after Try again brings the list in, the focus is on a row, not on the page (#4552)", async () => {
+    const { view } = setup({ listFailsOnce: true });
+    render(view);
+    await settle(() => shown("Could not load the templates."), 5000, "the failure note");
+    await act(async () => (button("Try again") as HTMLElement).focus());
+    await click(button("Try again"));
+    await settle(() => shown("Shop setup"), 5000, "the listing after trying again");
+    await uiIdle();
+    expect(document.activeElement === button("Delete template Shop setup")).toBe(true);
+  });
+
+  test("a row whose delete is under way cannot be deleted again, and a second one is not sent (#4553)", async () => {
+    const { view, deletes, release } = setup({ holdDelete: true });
+    render(view);
+    await settle(() => button("Delete template Shop setup") !== null, 5000, "the Delete button");
+    await click(button("Delete template Shop setup"));
+    await settle(() => dialog() !== null, 5000, "the confirmation");
+    await click(within(dialog() as HTMLElement).queryByRole("button", { name: "Delete template" }));
+    await uiIdle();
+    const row = button("Delete template Shop setup") as HTMLButtonElement;
+    const other = button("Delete template Solo") as HTMLButtonElement;
+    // Read while the answer is held: the row is still on the page, not a detached node.
+    const rowOff = row.disabled;
+    await click(row);
+    const asked = dialog() !== null;
+    await act(async () => release());
+    await settle(() => !shown("Shop setup"), 5000, "the template gone from the list");
+    expect({ rowOff, otherOn: !other.disabled, asked, sent: deletes().length }).toEqual({
+      rowOff: true,
+      otherOn: true,
+      asked: false,
+      sent: 1,
+    });
+  });
+
+  test("a long title wraps whole instead of being cut at the row's edge (#4554)", async () => {
+    const long = { ...SHOP, id: "long", title: `Setup ${"nightly-".repeat(12)}release` };
+    const { view } = setup({ templates: [long] });
+    render(view);
+    await settle(() => shown(long.title), 5000, "the long title");
+    const title = screen.getByText(long.title).closest("[data-row-title]") as HTMLElement;
+    // happy-dom has no layout: the classes stand in for it, as in the other row tests (#4554).
+    const classes = title.className.split(" ");
+    expect([classes.includes("truncate"), classes.includes("break-words")]).toEqual([false, true]);
+  });
 });

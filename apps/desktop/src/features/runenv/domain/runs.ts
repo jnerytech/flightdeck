@@ -5,6 +5,11 @@ import { usd } from "../../costs/index.ts";
 
 const PT = translator("pt-BR");
 
+/** What a step's status reads as: one place for the screens that name it, checked against the dictionary. */
+export function stepStatusLabel(status: StepRun["status"], t: T): string {
+  return t(`runUi.step.${status}`);
+}
+
 /** How long a step took (or has taken so far), roughly. */
 export function stepDuration(step: StepRun, now: number, t: T): string {
   const end = step.endedAt ? Date.parse(step.endedAt) : now;

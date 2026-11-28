@@ -331,6 +331,8 @@ export const board = {
     chooseMessage:
       "A variante {name} vira o trabalho do card e segue o fluxo normal. As outras variantes são paradas e removidas.",
     chooseConfirm: "Escolher variante",
+    diffLoading: "Carregando as mudanças…",
+    diffFailed: "Não foi possível carregar as mudanças.",
   },
   kanban: {
     /** An empty column's box: the word it shows, then what pressing it does (WCAG 2.5.3). */
@@ -528,8 +530,6 @@ export const board = {
     waitingQuota: "aguardando cota até {time}",
     steps: "Etapas",
     attempt: "tentativa {n}",
-    attemptNote: " (tentativa {n})",
-    openStep: "Abrir etapa {step}{attempt}: {status}",
     status: {
       queued: "na fila",
       running: "em andamento",
@@ -544,8 +544,8 @@ export const board = {
       waiting: "esperando você",
       completed: "concluída",
       failed: "falhou",
-      approved: "aprovado",
-      rejected: "recusado",
+      approved: "aprovada",
+      rejected: "recusada",
     },
     turns: {
       one: "{n} turno",
