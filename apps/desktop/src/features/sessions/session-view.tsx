@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import type { WandBinding } from "@/features/assistant/index.ts";
 import type { PromptSnippets } from "@/features/snippets/index.ts";
 import { useT } from "@/i18n/context";
-import { ActionButton } from "@/shared/feedback/index.ts";
+import { ActionButton, InlineNotice } from "@/shared/feedback/index.ts";
 import type { T } from "../../i18n/index.ts";
 import { usd } from "../costs/index.ts";
 import { openTool } from "./domain/session-activity.ts";
@@ -71,6 +71,8 @@ interface SessionViewProps {
   fork?: () => void;
   /** Phase 39: the agent; an OpenCode session says so and offers no fork. */
   runtime?: "claude" | "opencode";
+  /** The name of the session's host while it is offline: the screen says so, above the conversation (#4596). */
+  hostOffline?: string;
   /** The host changes the effort of a live session (`session.effort`). */
   effort?: boolean;
   /** Phase 39: OpenCode's models, for the live switch of an OpenCode session (none until known). */
@@ -162,6 +164,11 @@ export function SessionView(props: Readonly<SessionViewProps>) {
         extra={opencode ? undefined : props.persona}
       />
       {/* The summary lines up with the header and the conversation (issue #177). */}
+      {props.hostOffline && (
+        <RecapSlot>
+          <InlineNotice>{t("session.hostOffline", { host: props.hostOffline })}</InlineNotice>
+        </RecapSlot>
+      )}
       {!opencode && props.recap && <RecapSlot>{props.recap}</RecapSlot>}
       <div className="pane-fill">
         <Timeline ref={timeline} {...handlers}>

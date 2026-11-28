@@ -135,6 +135,7 @@ export function ManagedSession(
         composerFill={state.composerFill[sessionKey(hostId, sessionId)] ?? null}
         onComposerFilled={() => store.takeComposerFill(sessionKey(hostId, sessionId))}
         session={session}
+        {...(host?.status === "offline" ? { hostOffline: host.name } : {})}
         actions={store.sessionActions}
         cache={
           <CacheTimer store={store} since={summary?.status === "idle" ? summary.updatedAt : null} />

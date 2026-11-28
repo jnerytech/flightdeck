@@ -253,6 +253,8 @@ export const sessions = {
     endCommitFirst: "Commit…",
     endAnyway: "End anyway",
     pruned: "conversation removed by retention",
+    hostOffline:
+      "{host} is offline. This screen shows the last state; messages and approvals need the host back.",
     earlier: {
       title: "Before resuming",
       loading: "Loading the earlier turns…",
