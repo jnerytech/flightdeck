@@ -1,3 +1,4 @@
+import { keepStored } from "@/shared/lib/index.ts";
 import type { Platform } from "../../platform/types.ts";
 import { CACHE_TTLS, type CacheTtl } from "./domain/cache-timer.ts";
 
@@ -109,13 +110,13 @@ export class CacheTimerSettings {
 
   setEnabled(enabled: boolean): void {
     this.enabled = enabled;
-    this.storage.setItem(CACHE_TIMER_KEY, enabled ? "on" : "off");
+    keepStored(this.storage, CACHE_TIMER_KEY, enabled ? "on" : "off");
     this.emit();
   }
 
   setTtl(ttl: CacheTtl): void {
     this.ttl = ttl;
-    this.storage.setItem(CACHE_TTL_KEY, String(ttl));
+    keepStored(this.storage, CACHE_TTL_KEY, String(ttl));
     this.emit();
   }
 

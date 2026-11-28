@@ -10,7 +10,8 @@ import { TerminalFontInput } from "./terminal-font-input.tsx";
 
 /**
  * A setting: its label on the left and its control on the right; the label focuses the control. A
- * `hint` sits under the control, in its column, and the control names it with `aria-describedby`.
+ * `hint` sits under the control, in its column, and the control names it with `aria-describedby`; an
+ * empty `text` leaves the column in place with no note, so the control is not rebuilt when the note comes and goes.
  */
 function SettingRow(
   props: Readonly<{
@@ -27,9 +28,11 @@ function SettingRow(
       {props.hint ? (
         <div className="setting-control">
           {props.children(id)}
-          <small id={props.hint.id} className="setting-note">
-            {props.hint.text}
-          </small>
+          {props.hint.text && (
+            <small id={props.hint.id} className="setting-note">
+              {props.hint.text}
+            </small>
+          )}
         </div>
       ) : (
         props.children(id)
@@ -111,7 +114,7 @@ export function AppearanceSection(
       </label>
       <SettingRow
         label={t("settings.cacheTtl")}
-        hint={cacheOn ? undefined : { id: cacheHint, text: t("settings.cacheTtlOff") }}
+        hint={{ id: cacheHint, text: cacheOn ? "" : t("settings.cacheTtlOff") }}
       >
         {(id) => (
           <NativeSelect

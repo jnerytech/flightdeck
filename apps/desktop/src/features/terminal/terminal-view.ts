@@ -1,3 +1,4 @@
+import { keepStored } from "@/shared/lib/index.ts";
 import type { Platform } from "../../platform/types.ts";
 import { clampFont, TERMINAL_FONT_DEFAULT, type TerminalZoom } from "./domain/terminal-view.ts";
 
@@ -20,7 +21,7 @@ export class TerminalFontController {
 
   set(size: number): void {
     this.value = clampFont(size);
-    this.storage.setItem(TERMINAL_FONT_KEY, String(this.value));
+    keepStored(this.storage, TERMINAL_FONT_KEY, String(this.value));
     for (const listener of this.listeners) listener();
   }
 
@@ -52,7 +53,7 @@ export class TerminalReaderSetting {
 
   set(on: boolean): void {
     this.value = on;
-    this.storage.setItem(TERMINAL_READER_KEY, on ? "on" : "off");
+    keepStored(this.storage, TERMINAL_READER_KEY, on ? "on" : "off");
     for (const listener of this.listeners) listener();
   }
 }

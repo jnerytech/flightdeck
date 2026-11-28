@@ -1,3 +1,4 @@
+import { keepStored } from "@/shared/lib/index.ts";
 import type { Platform } from "../../../platform/types.ts";
 
 /** The switcher while Ctrl is held: the tabs in recency order and the one that would open. */
@@ -44,7 +45,7 @@ export class TabOrderController {
 
   set(value: TabOrder): void {
     this.value = value;
-    this.storage.setItem(TAB_ORDER_KEY, value);
+    keepStored(this.storage, TAB_ORDER_KEY, value);
     for (const listener of this.listeners) listener();
   }
 }
