@@ -3,12 +3,13 @@ import { TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useT } from "@/i18n/context";
 import { ActionButton, ConfirmDialog } from "@/shared/feedback/index.ts";
-import { Bar, Panel } from "@/shared/layout/index.ts";
+import { Bar, ErrorState, LoadingState, Panel } from "@/shared/layout/index.ts";
 import { basename } from "@/shared/lib/index.ts";
 import { formatBytes, formatDuration } from "../../i18n/format.ts";
 import type { T } from "../../i18n/index.ts";
 import type { AppStore, HostView } from "../../lib/app-store.ts";
 import { hasFeature } from "../../lib/version.ts";
+import { hostDownReason } from "./domain/host-down-reason.ts";
 import { MemoryGuard } from "./memory-guard.tsx";
 
 /** How often a panel on screen reads the host again. */
@@ -149,16 +150,32 @@ export function HostResources(
     const timer = setInterval(() => void read(), props.everyMs ?? RESOURCES_EVERY_MS);
     return () => clearInterval(timer);
   }, [reading, read, props.everyMs]);
+  const down = host.status !== "online";
+  // A confirmation for a host that stopped answering is dropped, not kept for when it is back.
+  useEffect(() => {
+    if (down) setEnding(null);
+  }, [down]);
   if (!offered) return null;
   const rows = [...(snap?.rows ?? [])].sort((a, b) => b.rssBytes - a.rssBytes);
   const note = snap ? emptyNote(snap.measured, rows.length) : null;
+  // The numbers on screen are the last ones read: the host does not answer now, so ending a process cannot work.
   return (
     <Panel title={t("resources.title")} label={t("resources.title")} slot="host-resources">
-      {!snap && refused && (
-        <p className="text-muted-foreground text-sm">{t("resources.unreadable")}</p>
+      {!snap && reading && !refused && <LoadingState label={t("resources.loading")} />}
+      {!snap && refused && !down && (
+        <ErrorState
+          message={t("resources.unreadable")}
+          retryLabel={t("resources.retry")}
+          onRetry={() => {
+            setRefused(false);
+            void read();
+          }}
+        />
       )}
+      {!snap && down && <p className="text-muted-foreground text-sm">{t("resources.offline")}</p>}
       {snap && (
         <>
+          {down && <p className="text-muted-foreground text-sm">{t("resources.stale")}</p>}
           <Meter
             slot="resources-memory"
             label={t("resources.memory")}
@@ -240,7 +257,13 @@ export function HostResources(
                         memory: formatBytes(orphan.rssBytes, lang),
                       })}
                     </span>
-                    <ActionButton size="sm" variant="outline" onClick={() => setEnding(orphan)}>
+                    <ActionButton
+                      size="sm"
+                      variant="outline"
+                      disabled={down}
+                      disabledReason={down ? hostDownReason(host.status, host.name, t) : undefined}
+                      onClick={() => setEnding(orphan)}
+                    >
                       {t("resources.end")}
                     </ActionButton>
                   </li>

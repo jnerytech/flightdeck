@@ -91,5 +91,9 @@ export const telemetry = {
     endMessage: "End process {pid} ({name})? The host's daemon started it and no session owns it.",
     endFailed: "That process could not be ended.",
     unreadable: "This host's resources could not be read. They show when the host answers.",
+    loading: "Reading the host's resources…",
+    offline: "This host does not answer. Its resources show when it is back.",
+    retry: "Try again",
+    stale: "These are the last numbers the host sent. It does not answer now.",
   },
 };
