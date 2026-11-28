@@ -234,6 +234,28 @@ describe("regras-auditoria: o registro de cada decisão", () => {
     expect(t.actions.decisions({ secretId: "outro" })).toEqual([]);
     expect(t.actions.decisions({ secretId: "token", days: 5 })).toHaveLength(1);
   });
+
+  test("the risk a use was judged at is recorded and narrows the audit (#3497)", async () => {
+    let judged: "low" | "medium" = "low";
+    const t = setup({ risk: () => judged });
+    await t.actions.save({ projectId: "p1", definition: echoDef() });
+    t.rules.set("token", [], [allow()]);
+    for (const risk of ["low", "medium", "medium"] as const) {
+      judged = risk;
+      const running = t.run();
+      t.deliver(await t.frame(t.requests().length));
+      await running;
+    }
+    expect({
+      low: t.actions.decisions({ risk: "low" }).length,
+      medium: t.actions.decisions({ risk: "medium" }).length,
+      high: t.actions.decisions({ risk: "high" }).length,
+      allowed: t.actions.decisions({ outcome: "allowed" }).length,
+      refused: t.actions.decisions({ outcome: "refused" }).length,
+      here: t.actions.decisions({ host: "vps" }).length,
+      elsewhere: t.actions.decisions({ host: "laptop" }).length,
+    }).toEqual({ low: 1, medium: 2, high: 0, allowed: 3, refused: 0, here: 3, elsewhere: 0 });
+  });
 });
 
 describe("regras-auditoria: os limites contam o que passou", () => {

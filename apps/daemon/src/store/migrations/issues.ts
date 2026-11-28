@@ -271,4 +271,8 @@ export const ISSUES: readonly string[] = [
   ALTER TABLE automation_runs ADD COLUMN detail_code TEXT;
   ALTER TABLE automation_runs ADD COLUMN detail_params TEXT;
   `,
+  // Issue #3497: how risky the command of a use was judged (low, medium or high), so the audit can be narrowed by it; NULL for a use nobody judged and for every row before it.
+  `
+  ALTER TABLE vault_decisions ADD COLUMN risk TEXT;
+  `,
 ];

@@ -106,7 +106,7 @@ export class Actions {
     return this.requests.preview(use);
   }
 
-  decisions(input: { secretId?: string; days?: number; limit?: number }): VaultDecisionInfo[] {
+  decisions(input: Parameters<SecretRequests["decisions"]>[0]): VaultDecisionInfo[] {
     return this.requests.decisions(input);
   }
 

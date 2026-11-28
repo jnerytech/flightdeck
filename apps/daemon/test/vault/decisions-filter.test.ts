@@ -59,7 +59,10 @@ describe("vault.decisions narrows by host, outcome and risk in the store (#3497)
   });
 
   test("the filters combine with each other and with the secret, the days and the limit", () => {
-    const other = [...mixed, row("e", { secretId: "api-key", host: "vps", risk: "high" })];
+    const other = [
+      ...mixed,
+      row("e", { secretId: "api-key", host: "vps", risk: "high", atMs: NOW - 5 * HOUR }),
+    ];
     expect({
       all: idsFor({ host: "vps", risk: "high" }, other),
       secret: idsFor({ host: "vps", risk: "high", secretId: "db-pass" }, other),

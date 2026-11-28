@@ -50,6 +50,17 @@ interface Stored {
   approver: VaultDecisionInfo["approver"];
   window: string | null;
   reason: string;
+  risk: Risk | null;
+}
+
+/** What `vault.decisions` narrows the audit by; what is left out does not narrow. */
+export interface DecisionFilter {
+  secretId?: string;
+  days?: number;
+  limit?: number;
+  host?: string;
+  outcome?: VaultOutcome;
+  risk?: Risk;
 }
 
 export class Decisions {
@@ -60,8 +71,8 @@ export class Decisions {
       .query(
         `INSERT INTO vault_decisions
            (id, at, at_ms, secret_id, requester, purpose, action, host, project, session,
-            rule_id, decision, outcome, approver, window, reason)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            rule_id, decision, outcome, approver, window, reason, risk)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         row.id,
@@ -80,6 +91,7 @@ export class Decisions {
         row.approver,
         row.window,
         row.reason,
+        row.risk,
       );
   }
 
@@ -109,25 +121,23 @@ export class Decisions {
     return row.n;
   }
 
-  list(
-    filter: {
-      secretId?: string;
-      days?: number;
-      limit?: number;
-      host?: string;
-      outcome?: VaultOutcome;
-      risk?: Risk;
-    },
-    nowMs: number,
-  ): VaultDecisionInfo[] {
+  list(filter: DecisionFilter, nowMs: number): VaultDecisionInfo[] {
     const since = nowMs - (filter.days ?? 30) * DAY_MS;
     const rows = this.db
       .query(
         `SELECT * FROM vault_decisions
-         WHERE at_ms >= ?1 AND (?2 IS NULL OR secret_id = ?2)
+         WHERE at_ms >= ?1 AND (?2 IS NULL OR secret_id = ?2) AND (?4 IS NULL OR host = ?4)
+           AND (?5 IS NULL OR outcome = ?5) AND (?6 IS NULL OR risk = ?6)
          ORDER BY at_ms DESC, rowid DESC LIMIT ?3`,
       )
-      .all(since, filter.secretId ?? null, filter.limit ?? 200) as Stored[];
+      .all(
+        since,
+        filter.secretId ?? null,
+        filter.limit ?? 200,
+        filter.host ?? null,
+        filter.outcome ?? null,
+        filter.risk ?? null,
+      ) as Stored[];
     return rows.map((row) => ({
       id: row.id,
       at: row.at,

@@ -18,6 +18,7 @@ import type {
 import { inSequence } from "@flightdeck/protocol";
 import { FlightdeckError, ulid } from "../kernel/index.ts";
 import {
+  type DecisionFilter,
   Decisions,
   decideRequest,
   evaluate,
@@ -178,7 +179,7 @@ export class SecretRequests {
     return evaluate(rules?.rulesFor(use.secretId) ?? [], ctx, this.env(use.at));
   }
 
-  decisions(input: { secretId?: string; days?: number; limit?: number }): VaultDecisionInfo[] {
+  decisions(input: DecisionFilter): VaultDecisionInfo[] {
     return this.audit.list(input, this.ms());
   }
 
@@ -233,9 +234,11 @@ export class SecretRequests {
     verdict: ReturnType<typeof decideRequest>;
     rememberedKey: string | null;
     remembered: boolean;
+    risk: Risk | undefined;
   } {
     const rules = this.opts.rules as VaultRules;
     const { use } = ask;
+    const risk = this.opts.risk?.(use.command, use.cwd);
     const verdict = decideRequest(
       {
         requester: ask.requester,
@@ -247,12 +250,12 @@ export class SecretRequests {
         ...(use.project ? { project: use.project } : {}),
         ...(use.session ? { session: use.session } : {}),
         ...(use.actionApproval ? { actionApproval: use.actionApproval } : {}),
-        ...(this.opts.risk ? { risk: this.opts.risk(use.command, use.cwd) } : {}),
+        ...(risk ? { risk } : {}),
       },
       rules.rulesFor(secretId),
       this.env(),
     );
-    return withSessionApproval(verdict, secretId, use.session, this.approvedSessions);
+    return { ...withSessionApproval(verdict, secretId, use.session, this.approvedSessions), risk };
   }
 
   /** Writes the request to the audit log and raises the alerts; throws when the rules deny the use. */
@@ -261,6 +264,7 @@ export class SecretRequests {
     secretId: string,
     ask: Ask & { requester: VaultDaemonRequester },
     verdict: RequestDecision,
+    risk: Risk | undefined,
   ): void {
     const isNew = this.audit.isNew(secretId, ask.requester);
     const rule = this.opts.rules?.rulesFor(secretId).find((r) => r.id === verdict.ruleId);
@@ -273,6 +277,7 @@ export class SecretRequests {
         host: this.opts.hostName ?? "",
         window: rule?.window,
         verdict,
+        risk,
       }),
     );
     if (isNew) {
@@ -326,7 +331,8 @@ export class SecretRequests {
     const requestId = ulid();
     const decided = rules ? this.decide(secretId, ask) : null;
     const verdict = decided?.verdict;
-    if (rules && decided && verdict) this.recordUse(requestId, secretId, ask, verdict);
+    if (rules && decided && verdict)
+      this.recordUse(requestId, secretId, ask, verdict, decided.risk);
     if (this.listeners.size === 0) {
       this.audit.finish(requestId, "failed", null);
       throw invalid(

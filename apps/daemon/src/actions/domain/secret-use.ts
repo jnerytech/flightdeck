@@ -5,7 +5,7 @@ import type {
   VaultRequestFrame,
 } from "@flightdeck/protocol";
 import { FlightdeckError } from "../../kernel/index.ts";
-import type { Decisions, Purpose, RequestDecision } from "../../vault/index.ts";
+import type { Decisions, Purpose, RequestDecision, Risk } from "../../vault/index.ts";
 
 /** What goes into the `vault.request` frames of one run, besides the secret. */
 export interface Ask {
@@ -80,6 +80,8 @@ export function auditRowOf(input: {
   /** The window of the rule that decided, if it has one. */
   window: unknown;
   verdict: RequestDecision;
+  /** How risky the command was judged, when it was. */
+  risk: Risk | undefined;
 }): Parameters<Decisions["insert"]>[0] {
   const { ask, verdict } = input;
   return {
@@ -98,7 +100,7 @@ export function auditRowOf(input: {
     approver: null,
     window: input.window ? JSON.stringify(input.window) : null,
     reason: verdict.reason,
-    risk: null,
+    risk: input.risk ?? null,
   };
 }
 
