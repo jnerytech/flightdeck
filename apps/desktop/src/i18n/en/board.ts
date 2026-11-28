@@ -526,7 +526,7 @@ export const board = {
     steps: "Steps",
     attempt: "attempt {n}",
     attemptNote: " (attempt {n})",
-    openStep: "Open step {step}{attempt}",
+    openStep: "Open step {step}{attempt}: {status}",
     status: {
       queued: "queued",
       running: "running",
