@@ -55,9 +55,9 @@ async function storeIn(lang: "en" | "pt-BR") {
 
 describe("the accessible name of an opened step is its visible line, status included (#4540, #4557)", () => {
   test.each([
-    ["en", "failed"],
-    ["pt-BR", "falhou"],
-  ] as const)("%s", async (lang, failed) => {
+    ["en", "lint · attempt 1 · failed", "lint · attempt 2 · running"],
+    ["pt-BR", "lint · tentativa 1 · falhou", "lint · tentativa 2 · em andamento"],
+  ] as const)("%s", async (lang, first, second) => {
     const store = await storeIn(lang);
     render(
       <TContext.Provider value={store.i18n.t}>
@@ -77,8 +77,9 @@ describe("the accessible name of an opened step is its visible line, status incl
       true,
       true,
     ]);
-    expect(lines[0]?.includes(failed)).toBe(true);
-    expect(lines[1]?.includes("2")).toBe(true);
+    // Step, attempt and status lead each line; the duration after them ticks, so it is not pinned.
+    expect(lines[0]?.startsWith(`${first} · `)).toBe(true);
+    expect(lines[1]?.startsWith(`${second} · `)).toBe(true);
   });
 });
 
