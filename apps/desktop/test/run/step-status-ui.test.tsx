@@ -77,10 +77,7 @@ describe("the accessible name of an opened step says its status (#4540)", () => 
 });
 
 describe("a check with no exit code yet says what its step is doing (#4541)", () => {
-  test.each([
-    ["en", "running", "exit code"],
-    ["pt-BR", "em andamento", "código"],
-  ] as const)("%s", async (lang, status, label) => {
+  async function opened(lang: "en" | "pt-BR", over: Partial<StepRun>) {
     const store = await storeIn(lang);
     const card = { id: "c1", projectId: "p1", title: "Cart", worktreePath: null } as never;
     const { container } = render(
@@ -91,7 +88,7 @@ describe("a check with no exit code yet says what its step is doing (#4541)", ()
           card={card}
           tab="conversation"
           onTab={() => {}}
-          openedStep={step({})}
+          openedStep={step(over)}
           stepSession={null}
           session={null}
           alwaysAllow={false}
@@ -100,8 +97,20 @@ describe("a check with no exit code yet says what its step is doing (#4541)", ()
         />
       </TContext.Provider>,
     );
-    const text = container.textContent ?? "";
-    expect(text.includes(status)).toBe(true);
-    expect(text.trim().endsWith(label)).toBe(false);
+    return container.querySelector("p")?.textContent ?? "";
+  }
+
+  test.each([
+    ["en", "running"],
+    ["pt-BR", "em andamento"],
+  ] as const)("%s: the header is the step's status", async (lang, status) => {
+    expect(await opened(lang, {})).toBe(status);
+  });
+
+  test.each([
+    ["en", "exit code 0"],
+    ["pt-BR", "código 0"],
+  ] as const)("%s: a check that ended keeps its exit code, 0 included", async (lang, text) => {
+    expect(await opened(lang, { status: "completed", exitCode: 0, output: "ok" })).toBe(text);
   });
 });
