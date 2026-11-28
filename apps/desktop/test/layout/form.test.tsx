@@ -214,6 +214,38 @@ describe("form-layout: a primary that is working", () => {
     expect(container.querySelector("[data-actions] svg.animate-spin")).not.toBeNull();
   });
 
+  // A browser drops the focus of a button that becomes disabled; happy-dom keeps it, so the test blurs the button as the press ends.
+  const pressAndFinish = (toField: boolean) => {
+    const form = (busy: boolean) => (
+      <InstantClock>
+        <Form onSubmit={() => {}}>
+          <input aria-label="nome" />
+          <FormActions submit="Criar" busy={busy} />
+        </Form>
+      </InstantClock>
+    );
+    const view = render(form(false));
+    const primary = screen.queryByRole("button", { name: "Criar" }) as HTMLButtonElement;
+    primary.focus();
+    fireEvent.click(primary);
+    primary.blur();
+    view.rerender(form(true));
+    const field = screen.queryByLabelText("nome") as HTMLInputElement;
+    if (toField) field.focus();
+    view.rerender(form(false));
+    return { primary, field };
+  };
+
+  test("the focus returns to the primary when the work ends and it was pressed (#4570)", () => {
+    const { primary } = pressAndFinish(false);
+    expect(document.activeElement === primary).toBe(true);
+  });
+
+  test("a focus that went to another field while busy stays there (#4570)", () => {
+    const { field } = pressAndFinish(true);
+    expect(document.activeElement === field).toBe(true);
+  });
+
   test("not busy: the primary is enabled, not aria-busy and has no spinner", () => {
     const { container } = render(
       <Form onSubmit={() => {}}>
