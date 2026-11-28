@@ -5,7 +5,7 @@ import { HostsBanner } from "@/features/hosts/ui.ts";
 import { WorktreeChip } from "@/features/projects/ui.ts";
 import type { Density } from "@/features/shell/index.ts";
 import { TeleportMove } from "@/features/teleport/ui.ts";
-import { EmptyState, Page } from "@/shared/layout/index.ts";
+import { EmptyState, LoadingState, Page } from "@/shared/layout/index.ts";
 import type { AppState, AppStore } from "../../lib/app-store.ts";
 import { InlineNotice } from "../../shared/feedback/index.ts";
 import { ALL_SCOPE, awayKey } from "../costs/index.ts";
@@ -196,12 +196,16 @@ export function SessionsHub(
             }
           />
         ) : (
-          <FoldAll
-            expandLabel={t("hub.expandAll")}
-            collapseLabel={t("hub.collapseAll")}
-            onExpand={() => setOpen(Object.fromEntries(allGroups.map((g) => [g.foldKey, true])))}
-            onCollapse={() => setOpen(Object.fromEntries(allGroups.map((g) => [g.foldKey, false])))}
-          />
+          groups.length > 0 && (
+            <FoldAll
+              expandLabel={t("hub.expandAll")}
+              collapseLabel={t("hub.collapseAll")}
+              onExpand={() => setOpen(Object.fromEntries(allGroups.map((g) => [g.foldKey, true])))}
+              onCollapse={() =>
+                setOpen(Object.fromEntries(allGroups.map((g) => [g.foldKey, false])))
+              }
+            />
+          )
         )}
         {nothingListed && rows.length > 0 && (
           <EmptyState
@@ -234,6 +238,9 @@ export function SessionsHub(
               )
             }
           />
+        )}
+        {nothingListed && rows.length === 0 && !listsArrived && !scopedProject && (
+          <LoadingState label={t("hub.loading")} />
         )}
         {only && (
           <div className="filter-chip self-start rounded-full border bg-muted/40 text-xs">
