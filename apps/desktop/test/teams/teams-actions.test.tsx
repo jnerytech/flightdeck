@@ -22,6 +22,7 @@ const WORDS = {
     close: "Close login",
     closeConfirm: "Close",
     addWorker: "Add worker to login",
+    addTo: "Add to login",
     menu: "Actions for login",
     delete: "Delete team",
     newTeam: "New team",
@@ -45,6 +46,7 @@ const WORDS = {
     close: "Encerrar login",
     closeConfirm: "Encerrar",
     addWorker: "Adicionar executora a login",
+    addTo: "Adicionar a login",
     menu: "Ações de login",
     delete: "Excluir time",
     newTeam: "Novo time",
@@ -392,6 +394,18 @@ describe.each(["en", "pt-BR"] as const)("teams-actions (%s)", (language) => {
     await settleMaybe(() => focused() === words.pause, 3000);
     expect(focused()).toBe(words.pause);
     expect((button(words.pause) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  test("a refused Add worker says so and gives the focus back to Add worker", async () => {
+    const { words } = await openTeam(language, "teams.update");
+    await click(words.addWorker);
+    await click(words.addTo);
+    await settleMaybe(() => said(words.notDone), 3000);
+    await settleMaybe(() => focused() === words.addWorker, 3000);
+    expect(
+      focused(),
+      "the form closed on the press and the refusal left the focus on the page",
+    ).toBe(words.addWorker);
   });
 
   test("a refused command says it was refused with the host's reason, and the team is unchanged", async () => {
