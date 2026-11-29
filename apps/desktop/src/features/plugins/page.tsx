@@ -29,6 +29,9 @@ import { UpdateDialog } from "./update-dialog.tsx";
 
 const PLUGINSPAGE_KEYS = ["hosts"] as const;
 
+/** A button that waits for the change in flight: off, yet still focusable, so the keyboard keeps its place. */
+const OFF_WHILE_CHANGING = "aria-disabled:pointer-events-none aria-disabled:opacity-50";
+
 type Asking =
   | { kind: "remove"; plugin: InstalledPlugin }
   | { kind: "add" }
@@ -95,13 +98,20 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
   const [refusal, setRefusal] = useState<string | null>(null);
   /** A change is running on the host: its buttons wait, so a second click cannot run it twice. */
   const [changing, setChanging] = useState(false);
+  /** Runs a change unless one is running: a button that is off still takes a click or Enter. */
   const whileChanging = async (run: () => Promise<void>) => {
+    if (changing) return;
     setChanging(true);
     try {
       await run();
     } finally {
       setChanging(false);
     }
+  };
+
+  /** Asks to confirm a change, unless one is running. */
+  const ask = (next: Asking) => {
+    if (!changing) setAsking(next);
   };
 
   /** A change the CLI answered: its success text, or its reason when it refused; then the lists again. */
@@ -285,7 +295,8 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
                         <Button
                           size="sm"
                           variant="outline"
-                          disabled={changing}
+                          aria-disabled={changing || undefined}
+                          className={OFF_WHILE_CHANGING}
                           aria-label={
                             plugin.pinned
                               ? t("pluginsUi.unpin", { name: plugin.name })
@@ -298,9 +309,10 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
                         <Button
                           size="sm"
                           variant="outline"
-                          disabled={changing}
+                          aria-disabled={changing || undefined}
+                          className={OFF_WHILE_CHANGING}
                           aria-label={t("pluginsUi.remove", { name: plugin.name })}
-                          onClick={() => setAsking({ kind: "remove", plugin })}
+                          onClick={() => ask({ kind: "remove", plugin })}
                         >
                           {t("pluginsUi.removeShort")}
                         </Button>
@@ -357,10 +369,7 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
           </TabsContent>
           <TabsContent value="marketplaces">
             <Stack gap={3}>
-              <Form
-                variant="inline"
-                onSubmit={() => source.trim() !== "" && setAsking({ kind: "add" })}
-              >
+              <Form variant="inline" onSubmit={() => source.trim() !== "" && ask({ kind: "add" })}>
                 <Field label={t("pluginsUi.source")}>
                   {(control) => (
                     <Inline gap={2}>
@@ -373,7 +382,9 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
                       <Button
                         type="submit"
                         variant="outline"
-                        disabled={changing || source.trim() === ""}
+                        disabled={source.trim() === ""}
+                        aria-disabled={changing || undefined}
+                        className={OFF_WHILE_CHANGING}
                       >
                         {t("pluginsUi.addMarketplace")}
                       </Button>
@@ -403,7 +414,8 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
                         <Button
                           size="sm"
                           variant="outline"
-                          disabled={changing}
+                          aria-disabled={changing || undefined}
+                          className={OFF_WHILE_CHANGING}
                           aria-label={t("pluginsUi.refreshMarketplace", { name: market.name })}
                           onClick={() => void refreshMarketplace(market.name)}
                         >
@@ -412,9 +424,10 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
                         <Button
                           size="sm"
                           variant="outline"
-                          disabled={changing}
+                          aria-disabled={changing || undefined}
+                          className={OFF_WHILE_CHANGING}
                           aria-label={t("pluginsUi.dropMarketplace", { name: market.name })}
-                          onClick={() => setAsking({ kind: "drop", name: market.name })}
+                          onClick={() => ask({ kind: "drop", name: market.name })}
                         >
                           {t("pluginsUi.removeShort")}
                         </Button>
