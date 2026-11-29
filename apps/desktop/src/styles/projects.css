@@ -244,4 +244,17 @@
   padding-block: 0.125rem;
   padding-right: 0.25rem;
   padding-left: 0.75rem;
+  min-width: 0;
+  max-width: 100%;
+
+  /* A long branch or project name breaks inside its words, so the chip stays on a narrow screen (#4934). */
+  & > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  /* The clear button never shrinks away. */
+  & > button {
+    flex-shrink: 0;
+  }
 }
