@@ -72,9 +72,8 @@ describe("costs-long-names-parts: a long name wraps inside its card (#4686)", ()
     await act(async () => {
       await Promise.resolve();
     });
-    expect({
-      project: wraps(container.querySelector("h4")),
-      tool: wraps(within(container, LONG, "ul ul li")),
-    }).toEqual({ project: true, tool: true });
+    const project = wraps(container.querySelector("h4"));
+    const tool = wraps(within(container, LONG, "ul ul li"));
+    expect([project, tool]).toEqual([true, true]);
   });
 });
