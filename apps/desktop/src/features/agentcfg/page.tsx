@@ -58,7 +58,12 @@ export function AgentPage(
             forceMount={opened.has("memory") || undefined}
             hidden={tab !== "memory"}
           >
-            <AgentMemory store={store} hostId={hostId} projectId={projectId} />
+            <AgentMemory
+              store={store}
+              hostId={hostId}
+              projectId={projectId}
+              active={tab === "memory"}
+            />
           </TabsContent>
         )}
         {(["claudemd", "agent", "skill"] as const).map((kind) => (

@@ -40,9 +40,9 @@ interface Opened {
  * suggestions only point, they never change a file.
  */
 export function AgentMemory(
-  props: Readonly<{ store: AppStore; hostId: string; projectId: string }>,
+  props: Readonly<{ store: AppStore; hostId: string; projectId: string; active?: boolean }>,
 ) {
-  const { store, hostId, projectId } = props;
+  const { store, hostId, projectId, active = true } = props;
   const { t } = store.i18n;
   const [files, setFiles] = useState<MemoryFile[] | null>(null);
   const [exists, setExists] = useState(true);
@@ -83,9 +83,10 @@ export function AgentMemory(
     setSuggestFailed(suggested === null);
   }, [store, hostId, projectId]);
 
+  // A panel kept mounted while another tab shows lists again when its tab comes back: a Claude session may have written a file meanwhile (#4981).
   useEffect(() => {
-    void load();
-  }, [load]);
+    if (active) void load();
+  }, [load, active]);
 
   // A file that opens takes the focus: on a narrow window it shows below the list (#4230).
   useEffect(() => {
