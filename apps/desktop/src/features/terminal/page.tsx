@@ -247,6 +247,18 @@ export function TerminalPage(
     }
     setCloseFailed(reasonText(refused, t));
   };
+  const reopenButton = useRef<HTMLButtonElement>(null);
+  /**
+   * Reopen is gone once the terminal is live, and the focus it held would fall to the page: the
+   * terminal takes it, unless the person has moved on to another control (#4791). A reopen the host
+   * asks for (a resync) does not come through here, so it never moves the focus.
+   */
+  const reopen = async () => {
+    await session.current?.reopen();
+    const held = document.activeElement;
+    const kept = held && held !== document.body && held !== reopenButton.current;
+    if (session.current?.state === "live" && !kept) screen.current?.focus();
+  };
   const stopSearch = () => {
     setSearching(false);
     setResults(null);
@@ -267,9 +279,10 @@ export function TerminalPage(
         <>
           {state.state !== "live" && (
             <ActionButton
+              ref={reopenButton}
               size="sm"
               pending={state.state === "attaching"}
-              onClick={() => session.current?.reopen()}
+              onClick={reopen}
             >
               {t("terminalUi.reopen")}
             </ActionButton>
