@@ -152,7 +152,7 @@ describe.each(["en", "pt-BR"] as const)("needs-you-keyboard (%s)", (lang) => {
   test("a focused row that goes hands the focus on even when the browser blurs it as it leaves", async () => {
     const { change } = await mount(lang, { hosts: [hostWith(["r1", "r2", "r3"])] });
     const own = rowOf("echo r2") as HTMLElement;
-    own.focus();
+    await act(async () => own.focus());
     // Chromium fires the blur as the row is removed: both happen before any microtask runs.
     act(() => {
       fireEvent.focusOut(own);
@@ -160,6 +160,33 @@ describe.each(["en", "pt-BR"] as const)("needs-you-keyboard (%s)", (lang) => {
     });
     await settleMaybe(() => focusOn(rowOf("echo r3")), 1000);
     expect(where(rowOf("echo r3"), "the next row")).toBe("the next row");
+  });
+
+  test("J then Enter with a request chosen opens the row under the cursor", async () => {
+    await mount(lang, { hosts: [hostWith(["r1", "r2"])] });
+    await act(async () => fireEvent.click(rowOf("echo r1") as HTMLElement));
+    await press("j");
+    await act(async () => {
+      fireEvent.keyDown(document.activeElement ?? window, { key: "Enter" });
+    });
+    expect(rowOf("echo r2")?.getAttribute("aria-pressed")).toBe("true");
+  });
+
+  test("J on a row the person tabbed to moves the focus along with the cursor", async () => {
+    await mount(lang, { hosts: [hostWith(["r1", "r2"])] });
+    const own = rowOf("echo r1") as HTMLElement;
+    await act(async () => own.focus());
+    await press("j", own);
+    expect(where(rowOf("echo r2"), "the next row")).toBe("the next row");
+  });
+
+  test("the hand-over keeps its place when the rows above the focused one went first", async () => {
+    const { update } = await mount(lang, { hosts: [hostWith(["r1", "r2", "r3", "r4", "r5"])] });
+    await act(async () => (rowOf("echo r3") as HTMLElement).focus());
+    await update({ hosts: [hostWith(["r3", "r4", "r5"])] });
+    await update({ hosts: [hostWith(["r4", "r5"])] });
+    await settleMaybe(() => focusOn(rowOf("echo r4")), 1000);
+    expect(where(rowOf("echo r4"), "the row in its place")).toBe("the row in its place");
   });
 
   test("a focus the person dropped on the page body stays there when a row goes", async () => {
