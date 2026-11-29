@@ -78,8 +78,9 @@ export function CardStartDialog(
   // biome-ignore lint/correctness/useExhaustiveDependencies: `attempt` re-reads the list after "Try again"
   useEffect(() => {
     let current = true;
+    // The dialog has its own Try again: the toast's retry would drop the answer (#4977).
     void store
-      .hostCommand(hostId, "workflow.list", { projectId: card.projectId })
+      .hostCommand(hostId, "workflow.list", { projectId: card.projectId }, { retry: false })
       .then((result) => {
         if (!current) return;
         setList(

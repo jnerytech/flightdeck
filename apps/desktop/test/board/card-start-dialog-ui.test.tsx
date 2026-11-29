@@ -35,9 +35,12 @@ function setup(
   const store = new AppStore(memoryPlatform(false, lang).platform, { baseDelayMs: 600_000 });
   store.i18n.start();
   const commands: Array<[string, unknown]> = [];
+  /** The options each `workflow.list` was sent with. */
+  const listOptions: string[] = [];
   const calls = { closed: 0, started: 0 };
-  store.hostCommand = (async (_host: string, type: string, payload: unknown) => {
+  store.hostCommand = (async (_host: string, type: string, payload: unknown, options?: unknown) => {
     commands.push([type, payload]);
+    if (type === "workflow.list") listOptions.push(JSON.stringify(options ?? null));
     return type === "workflow.list" ? list() : {};
   }) as never;
   // A refusal comes back to the dialog, not to the banner (#4462).
@@ -60,7 +63,7 @@ function setup(
       />
     </TContext.Provider>,
   );
-  return { commands, calls };
+  return { commands, calls, listOptions };
 }
 
 const starts = (commands: Array<[string, unknown]>) =>
@@ -123,6 +126,13 @@ for (const [lang, t, start] of [
       );
       expect(screen.queryByText(t.board.startWorkflowsFailed) === null).toBe(true); // NOSONAR: a boolean keeps a DOM node out of the failure diff
       expect(starts(w.commands)).toEqual([]);
+    });
+
+    // #4977: the dialog has its own Try again, so the banner's retry (which drops the answer) is not offered.
+    test("the workflow read is sent without the banner's retry (#4977)", async () => {
+      const w = setup(lang, async () => null);
+      await settle(() => screen.queryByText(t.board.startWorkflowsFailed) !== null);
+      expect(w.listOptions).toEqual(['{"retry":false}']);
     });
 
     test("when the list stays unreadable, starting without a workflow is a choice the person makes", async () => {
