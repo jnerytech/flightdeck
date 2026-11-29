@@ -1,11 +1,20 @@
 import { type FileSearchResult, SecretScanner } from "@flightdeck/protocol";
-import { type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useT } from "@/i18n/context";
 import { refusalText } from "@/i18n/errors";
-import { Stack } from "@/shared/layout/index.ts";
+import { useRetryFocus } from "@/shared/hooks/index.ts";
+import { ErrorState, Stack } from "@/shared/layout/index.ts";
 import type { AppStore } from "../../lib/app-store.ts";
 
 type Mode = "name" | "content";
@@ -41,6 +50,19 @@ export function FileSearch(
   /** The latest search asked: an older answer that comes back later is dropped. */
   const asked = useRef(0);
   const field = useRef<HTMLInputElement>(null);
+  const retryFocus = useRetryFocus();
+
+  /** Asks the host and shows its answer, unless a newer search was asked meanwhile. */
+  const ask = useCallback(
+    async (text: string, ticket: number) => {
+      const result = await store.hostRequest(hostId, "file.search", { target, mode, query: text });
+      if (ticket !== asked.current) return;
+      setFound(
+        result.ok ? result.data : { refused: refusalText(result.code, result.message, t, result) },
+      );
+    },
+    [store, hostId, target, mode, t],
+  );
 
   useEffect(() => {
     const text = cleaned(query);
@@ -51,20 +73,16 @@ export function FileSearch(
     }
     setFound("searching");
     // Typing waits a moment, so a word is one search and not one per letter.
-    const timer = setTimeout(() => {
-      void store
-        .hostRequest(hostId, "file.search", { target, mode, query: text })
-        .then((result) => {
-          if (ticket !== asked.current) return;
-          setFound(
-            result.ok
-              ? result.data
-              : { refused: refusalText(result.code, result.message, t, result) },
-          );
-        });
-    }, 250);
+    const timer = setTimeout(() => void ask(text, ticket), 250);
     return () => clearTimeout(timer);
-  }, [store, hostId, target, mode, query, t]);
+  }, [ask, query]);
+
+  // Try again asks the same query at once; the focus then goes to the button of a new refusal,
+  // else to the first match (#5049).
+  const again = () => {
+    setFound("searching");
+    void retryFocus.retry(() => ask(cleaned(query), ++asked.current));
+  };
 
   // One field for both modes (#827): a pick changes what it searches, never the field, its text
   // or where the typing goes.
@@ -72,6 +90,14 @@ export function FileSearch(
     setMode(next);
     field.current?.focus();
   };
+  let status = "";
+  if (found === "searching") status = t("files.searching");
+  else if (found !== null && !("refused" in found)) {
+    status =
+      found.matches.length === 0
+        ? t("files.nothingFound")
+        : t("files.found", { n: found.matches.length });
+  }
   const label = mode === "name" ? t("files.searchNames") : t("files.searchContent");
   return (
     <Stack gap={2}>
@@ -108,7 +134,13 @@ export function FileSearch(
       {found === null ? (
         props.children
       ) : (
-        <Matches store={store} found={found} onOpen={props.onOpen} />
+        <div ref={retryFocus.holder} tabIndex={-1}>
+          <Stack gap={2}>
+            {/* One status line for the whole search: a region that stays mounted is the one a screen reader announces (#5050). */}
+            <output className="text-muted-foreground text-xs">{status}</output>
+            <Matches store={store} found={found} onOpen={props.onOpen} onRetry={again} />
+          </Stack>
+        </div>
       )}
     </Stack>
   );
@@ -130,6 +162,7 @@ function Matches(
     store: AppStore;
     found: Exclude<Found, null>;
     onOpen(path: string, line: number | undefined, from: HTMLElement): void;
+    onRetry(): void;
   }>,
 ) {
   const t = useT();
@@ -164,17 +197,15 @@ function Matches(
           };
         });
   if (found === "searching") {
-    return <p className="text-muted-foreground text-xs">{t("files.searching")}</p>;
+    return null;
   }
   if ("refused" in found) {
     return (
-      <p role="alert" className="text-destructive text-xs">
-        {found.refused}
-      </p>
+      <ErrorState message={found.refused} retryLabel={t("files.retry")} onRetry={props.onRetry} />
     );
   }
   if (hits.length === 0) {
-    return <p className="text-muted-foreground text-sm">{t("files.nothingFound")}</p>;
+    return null;
   }
   return (
     <>
@@ -199,7 +230,7 @@ function Matches(
         ))}
       </Stack>
       {found.truncated && (
-        <p className="text-muted-foreground text-xs">{t("files.searchTruncated")}</p>
+        <output className="text-muted-foreground text-xs">{t("files.searchTruncated")}</output>
       )}
     </>
   );

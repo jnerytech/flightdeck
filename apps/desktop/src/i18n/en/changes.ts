@@ -28,6 +28,7 @@ export const changes = {
     nothingFound: "Nothing found.",
     searchTruncated: "More matches than shown here. Narrow the search.",
     results: "Results",
+    found: { one: "{n} match", other: "{n} matches" },
     hidden: "Hidden",
     changedInside: "has changes",
     retry: "Try again",
