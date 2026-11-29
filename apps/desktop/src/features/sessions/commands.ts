@@ -74,25 +74,32 @@ export class SessionCommandsSlice {
   }
 
   /** Whether the host took the mode (#935): false when it refused (said why), or no session is open. */
-  async setMode(permissionMode: SettableMode): Promise<boolean> {
+  setMode(permissionMode: SettableMode): Promise<boolean> {
+    return this.took((conn, sessionId) =>
+      conn.request("session.setMode", { sessionId, permissionMode }),
+    );
+  }
+
+  /** Whether the host took the model (#4906): false when it refused (said why), or no session is open. */
+  setModel(model: string | null): Promise<boolean> {
+    return this.took((conn, sessionId) => conn.request("session.setModel", { sessionId, model }));
+  }
+
+  /** Whether the host took the effort (#4906): false when it refused (said why), or no session is open. */
+  setEffort(effort: EffortLevel | null): Promise<boolean> {
+    return this.took((conn, sessionId) => conn.request("session.setEffort", { sessionId, effort }));
+  }
+
+  /** Runs a request on the open session; true once the host answered it. */
+  private async took(
+    run: (conn: HostConnection, sessionId: string) => Promise<unknown>,
+  ): Promise<boolean> {
     let taken = false;
     await this.onSelected(async (conn, sessionId) => {
-      await conn.request("session.setMode", { sessionId, permissionMode });
+      await run(conn, sessionId);
       taken = true;
     });
     return taken;
-  }
-
-  setModel(model: string | null): Promise<void> {
-    return this.onSelected((conn, sessionId) =>
-      conn.request("session.setModel", { sessionId, model }),
-    );
-  }
-
-  setEffort(effort: EffortLevel | null): Promise<void> {
-    return this.onSelected((conn, sessionId) =>
-      conn.request("session.setEffort", { sessionId, effort }),
-    );
   }
 
   close(): Promise<void> {
@@ -103,23 +110,28 @@ export class SessionCommandsSlice {
     return this.onSelected((conn, sessionId) => conn.request("session.resume", { sessionId }));
   }
 
-  /** Sends a message to a session of a host, whether it is the open one or not. */
+  /** Sends a message to a session of a host, whether it is the open one or not; whether the host took it (#4903): false when it refused or is unreachable (said why). */
   async sendTo(
     hostId: string,
     sessionId: string,
     text: string,
     images?: SessionImage[],
-  ): Promise<void> {
+  ): Promise<boolean> {
     const conn = this.core.connection(hostId);
-    if (!conn) return;
+    if (!conn) {
+      this.core.fail(new RequestError("offline", "unknown host, or no token"));
+      return false;
+    }
     try {
       await conn.request("session.send", {
         sessionId,
         text,
         ...(images?.length ? { images } : {}),
       });
+      return true;
     } catch (error) {
       this.core.fail(error);
+      return false;
     }
   }
 

@@ -92,6 +92,7 @@ function SessionTile(
   const pending = pendingOf(session);
   const status = session.status;
   const [text, setText] = useState("");
+  const [refused, setRefused] = useState(false);
   const caret = useRef<number | null>(null);
   const box = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
@@ -114,7 +115,15 @@ function SessionTile(
     const value = text.trim();
     if (!value) return undefined;
     setText("");
-    return store.commands.sendTo(hostId, sessionId, value);
+    setRefused(false);
+    // The send icon goes with the text: the focus stays in the box (#4908).
+    box.current?.focus();
+    return store.commands.sendTo(hostId, sessionId, value).then((taken) => {
+      if (taken !== false) return;
+      // The host did not take it (the banner says why): the text comes back, before what was typed since (#4903).
+      setText((now) => (now.trim() ? `${value}\n\n${now}` : value));
+      setRefused(true);
+    });
   };
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (wand?.onKeyDown(e)) return;
@@ -169,6 +178,11 @@ function SessionTile(
         />
       )}
       {wand && <WandPanel wand={wand} t={t} focusField={() => box.current?.focus()} />}
+      {refused && (
+        <p role="alert" className="text-status-error text-xs">
+          {t("session.sendRefused")}
+        </p>
+      )}
       <div data-slot="composer-card" className="composer-card">
         {wand && <WandButton wand={wand} t={t} />}
         <Textarea
@@ -180,7 +194,10 @@ function SessionTile(
           rows={1}
           value={text}
           className="composer-box max-h-24 min-h-9 flex-1 resize-none"
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => {
+            setText(e.target.value);
+            setRefused(false);
+          }}
           onKeyDown={onKeyDown}
         />
         {text.trim() !== "" && (

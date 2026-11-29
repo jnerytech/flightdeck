@@ -90,6 +90,7 @@ describe("assistant-fields-tiles: the message box of a session tile (issue #160)
     const sent: string[] = [];
     store.commands.sendTo = (async (_host: string, _id: string, text: string) => {
       sent.push(text);
+      return true;
     }) as typeof store.commands.sendTo;
     await act(async () => {
       fireEvent.change(box() as HTMLElement, { target: { value: "login test broken" } });

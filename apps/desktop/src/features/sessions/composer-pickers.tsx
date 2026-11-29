@@ -43,6 +43,14 @@ export function composerPickers(
   const { actions, session } = props;
   const opencode = props.runtime === "opencode";
   const pickers: { model?: ReactNode; mode?: ReactNode } = {};
+  /** Shows the model at once and asks the host; a refusal (said in the error bar) takes it back (#4906). */
+  const pickModel = (value: string) => {
+    const before = state.model;
+    state.setModel(value);
+    void actions.setModel?.(value || null).then((taken) => {
+      if (taken === false) state.setModel(before);
+    });
+  };
   if (
     offersModelPicker({
       settings: Boolean(props.settings),
@@ -57,10 +65,7 @@ export function composerPickers(
         inline
         aria-label={t("session.modelLabel")}
         value={state.model}
-        onChange={(e) => {
-          state.setModel(e.target.value);
-          void actions.setModel?.(e.target.value || null);
-        }}
+        onChange={(e) => pickModel(e.target.value)}
       >
         <option value="">{t("session.modelDefault")}</option>
         <ModelOptions models={props.models ?? []} />
@@ -72,13 +77,13 @@ export function composerPickers(
         current={session.model}
         effort={state.effort}
         effortAvailable={Boolean(props.effort && actions.setEffort)}
-        onPickModel={(value) => {
-          state.setModel(value);
-          void actions.setModel?.(value || null);
-        }}
+        onPickModel={pickModel}
         onPickEffort={(level) => {
+          const before = state.effort;
           state.setEffort(level);
-          void actions.setEffort?.(level);
+          void actions.setEffort?.(level).then((taken) => {
+            if (taken === false) state.setEffort(before);
+          });
         }}
       />
     );
