@@ -8,10 +8,12 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { type Ack, parseServerMessage } from "@flightdeck/protocol";
 import { startDaemon } from "../../../apps/daemon/src/main.ts";
+import { EventStore } from "../../../apps/daemon/src/store/event-store.ts";
 import { serializeTemplate } from "../../../apps/daemon/src/templates/domain/template-file.ts";
 import { DEMO_UPDATE_CARDS } from "../e2e/journeys.ts";
 import { DEMO_AUTOMATIONS } from "./automations.ts";
 import { demoHostSetup } from "./hosts.ts";
+import { DEMO_INTERRUPTED, markInterrupted } from "./interrupted.ts";
 import { laggingBranches } from "./lagging.ts";
 import { git, writeHistory } from "./seed-files.ts";
 import { DEMO_FILE_SNIPPETS, DEMO_SHELL_HISTORY, DEMO_SNIPPETS } from "./snippets.ts";
@@ -83,6 +85,43 @@ export async function seedAutomations(
     }
   }
   db.close();
+}
+
+/**
+ * #4863: the sessions of `DEMO_INTERRUPTED`, started and left as a daemon restart leaves them
+ * (`error`, with the restart reason), so the host's offer to resume them has something to list.
+ */
+export async function seedInterrupted(
+  client: Client,
+  where: { projects: string; db: string },
+): Promise<void> {
+  const ids: string[] = [];
+  for (const { project, name, prompt } of DEMO_INTERRUPTED) {
+    const made = await client.call<{ sessionId: string }>("session.create", {
+      cwd: join(where.projects, project),
+      name,
+      prompt,
+    }); // NOSONAR: one after the other, so the offer lists them in this order
+    ids.push(made.sessionId);
+  }
+  // A restart can only interrupt a session that has a Claude session id to resume.
+  await until(async () => {
+    const list = await client.call<{
+      sessions: Array<{ id: string; status: string; claudeSessionId: string | null }>;
+    }>("session.list", {});
+    return ids.every((id) => {
+      const row = list.sessions.find((s) => s.id === id);
+      return row?.status === "idle" && row.claudeSessionId;
+    });
+  }, "the sessions to interrupt");
+  // Put each one to sleep first: that ends its live run, so Resume later starts the only one.
+  for (const sessionId of ids) await client.call("session.sleep", { sessionId }); // NOSONAR: in order
+  const store = new EventStore(where.db);
+  try {
+    markInterrupted(store, ids);
+  } finally {
+    store.close();
+  }
 }
 
 /**

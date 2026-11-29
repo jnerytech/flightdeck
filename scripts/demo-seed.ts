@@ -46,6 +46,7 @@ import {
   PROMPT_ONE,
   PROMPT_TWO,
   seedAutomations,
+  seedInterrupted,
   seedSnippets,
   sendTelemetry,
   until,
@@ -363,6 +364,14 @@ export async function seedDemo(log: (msg: string) => void = () => {}): Promise<D
   });
   // Issue #3973: the Snippets prints' list, a project's trusted file and the shell history.
   await seedSnippets(client, { projectPath: web, home });
+  // Issue #4863: on request, sessions a restart interrupted, so the Resume offer opens when the app
+  // connects. Off by default: an open dialog would sit over every journey and print.
+  if (process.env.DEMO_INTERRUPTED === "1") {
+    await seedInterrupted(client, {
+      projects: alfa.projects,
+      db: join(alfa.dataDir, "flightdeck.db"),
+    });
+  }
   const card = (title: string, description: string) =>
     client.call<{ id: string }>("card.create", { projectId: project.id, title, description });
   await card("Documentar a API pública", "Escreva o guia de uso.");
