@@ -33,3 +33,22 @@ test("the description of a confirmation breaks and shrinks inside the dialog", (
     shrinks: SHRINKS.test(classes),
   }).toEqual({ shown: true, breaks: true, shrinks: true });
 });
+
+test("the warning of a confirmation breaks and shrinks inside the dialog", () => {
+  render(
+    <ConfirmDialog
+      message="Remove the host?"
+      warning={`Sessions on ${NAME} leave the list.`}
+      confirmLabel="Remove"
+      onConfirm={() => {}}
+      onCancel={() => {}}
+    />,
+  );
+  const warning = screen.queryByText(`Sessions on ${NAME} leave the list.`);
+  const classes = warning?.getAttribute("class") ?? "";
+  expect({
+    shown: warning !== null,
+    breaks: BREAKS.test(classes),
+    shrinks: SHRINKS.test(classes),
+  }).toEqual({ shown: true, breaks: true, shrinks: true });
+});
