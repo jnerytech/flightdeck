@@ -34,6 +34,7 @@ const WORDS = {
       "This project has no valid workflow to start. Add one in the project's workflows, then come back.",
     maxBad: "The limit is a whole number of at least 1.",
     next: "Next",
+    back: "Back",
     save: "Save",
   },
   "pt-BR": {
@@ -55,6 +56,7 @@ const WORDS = {
       "Este projeto não tem um workflow válido para iniciar. Crie um nos workflows do projeto e volte.",
     maxBad: "O limite é um número inteiro de pelo menos 1.",
     next: "Próximo",
+    back: "Voltar",
     save: "Salvar",
   },
 } as const;
@@ -334,5 +336,33 @@ describe.each(["en", "pt-BR"] as const)("the automation form, its fields (%s)", 
       disabled: save?.disabled,
     }).toEqual({ sent: 1, disabled: true });
     await act(async () => release());
+  });
+
+  /** A click the way a keyboard user makes it: on the button that holds the focus. */
+  const pressFocused = (name: string) =>
+    act(async () => {
+      const button = screen.queryByRole("button", { name }) as HTMLElement;
+      button.focus();
+      fireEvent.click(button);
+    });
+
+  test("Back to the first step puts the focus on its first field, not on the dialog box (#4927)", async () => {
+    await form(lang);
+    await pressFocused(w.next);
+    await pressFocused(w.back);
+    const trigger = screen.queryByLabelText(w.trigger) as HTMLElement;
+    expect(
+      document.activeElement === trigger,
+      "the focus is on the dialog box or the page after Back, not on the trigger field",
+    ).toBe(true);
+  });
+
+  test("Back to a later step keeps the focus on the Back button (#4927)", async () => {
+    await form(lang);
+    await pressFocused(w.next);
+    await pressFocused(w.next);
+    await pressFocused(w.back);
+    const back = screen.queryByRole("button", { name: w.back }) as HTMLElement;
+    expect(document.activeElement === back, "the focus left the Back button").toBe(true);
   });
 });
