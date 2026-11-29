@@ -83,6 +83,22 @@ describe("sessao-cabecalho: the session header at narrow widths", () => {
     expect(screen.queryByText("persona controls")).not.toBeNull();
   });
 
+  // #4763: the tooltip of a heading is out of reach of the keyboard and of a touch screen.
+  test("narrow: the menu names the path as text, ahead of the buttons", async () => {
+    layoutWidth(360);
+    render(header());
+    await act(async () => {});
+    await act(async () => void fireEvent.click(more() as HTMLElement));
+    const menu = screen.getByRole("dialog", { name: "Mais ações" });
+    expect(within(menu).queryByText("/tmp/alfa/projects/flightdeck-web") !== null).toBe(true);
+  });
+
+  test("wide: no menu carries the path a second time", async () => {
+    render(header());
+    await act(async () => {});
+    expect(screen.queryAllByText("/tmp/alfa/projects/flightdeck-web")).toHaveLength(1);
+  });
+
   test("narrow: the menu is a named dialog, so a screen reader and axe know what it is", async () => {
     layoutWidth(360);
     render(header());
