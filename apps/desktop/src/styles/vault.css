@@ -1,0 +1,6 @@
+/* The buttons of one rule in the rules editor (#5019): three long labels wrap to a second line at 360 px. */
+@utility rule-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
