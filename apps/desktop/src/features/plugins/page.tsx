@@ -238,6 +238,7 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
     setList(null);
     setFailed(false);
     setRefusal(null);
+    setAsking(null);
     void reload();
   }, [reload]);
 
@@ -546,7 +547,7 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
           }}
         />
       )}
-      {asking && (
+      {asking && hostId && (
         <ConfirmDialog
           message={askingWords(asking, source, t).message}
           confirmLabel={askingWords(asking, source, t).confirm}
