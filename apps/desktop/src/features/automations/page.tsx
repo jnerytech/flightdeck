@@ -43,7 +43,8 @@ function Runs(props: Readonly<{ store: AppStore; automation: Automation; runs: A
       className="max-h-64 overflow-y-auto text-xs"
     >
       {props.runs.map((run) => (
-        <li key={run.id} className="flex flex-wrap items-baseline gap-x-2">
+        // `wrap-anywhere`: the host's text can be one long path, which would keep its width and scroll the list sideways (#4629).
+        <li key={run.id} className="flex flex-wrap items-baseline gap-x-2 wrap-anywhere">
           <time dateTime={run.firedAt} className="text-muted-foreground tabular-nums">
             {store.formatDateTime(run.firedAt)}
           </time>
@@ -56,6 +57,12 @@ function Runs(props: Readonly<{ store: AppStore; automation: Automation; runs: A
       ))}
     </Stack>
   );
+}
+
+/** A control that turned disabled drops the focus: it is on the page body, or still on a button that is off. */
+function focusIsLost() {
+  const at = document.activeElement;
+  return !at || at === document.body || (at instanceof HTMLButtonElement && at.disabled);
 }
 
 /**
@@ -95,9 +102,23 @@ export function AutomationsPage(
   const focusAfter = useRef<{ gone: string; next: string | null } | null>(null);
   /** The removal was confirmed: the answer, not the closing dialog, decides where the focus goes. */
   const removalConfirmed = useRef(false);
+  /** The switches and History buttons by their request key, to give one the focus back (#4628). */
+  const controls = useRef(new Map<string, HTMLElement | null>());
+  const refocus = useRef<string | null>(null);
+  const control = (key: string) => (el: HTMLElement | null) => {
+    if (el) controls.current.set(key, el);
+    else controls.current.delete(key);
+  };
+  /** Where the form was opened from: when that control is gone once the form closes, the focus goes to New (#4630). */
+  const opener = useRef<Element | null>(null);
+  const openForm = (what: Automation | "new") => {
+    opener.current = document.activeElement;
+    setEditing(what);
+  };
   const guarded = async (key: string, work: () => Promise<void>) => {
     if (inFlight.current.has(key)) return;
     inFlight.current.add(key);
+    if (!key.startsWith("remove:")) refocus.current = key;
     setBusy(new Set(inFlight.current));
     try {
       await work();
@@ -131,10 +152,16 @@ export function AutomationsPage(
     const el = removeButtons.current.get(after.next ?? "");
     if (el?.disabled) return;
     focusAfter.current = null;
-    const at = document.activeElement;
-    const lost = !at || at === document.body || (at instanceof HTMLButtonElement && at.disabled);
-    if (lost) (el ?? newButton.current)?.focus();
+    if (focusIsLost()) (el ?? newButton.current)?.focus();
   }, [automations, busy]);
+  // The pressed switch or History is off while its request runs and takes the focus with it: once the
+  // answer is in (or refused) it gets the focus back. A person who moved on keeps theirs (#4628).
+  useEffect(() => {
+    const key = refocus.current;
+    if (!key || busy.has(key)) return;
+    refocus.current = null;
+    if (focusIsLost()) controls.current.get(key)?.focus();
+  }, [busy]);
 
   const replace = (automation: Automation) =>
     setAutomations((list) =>
@@ -195,7 +222,7 @@ export function AutomationsPage(
     <Page
       title={t("automationsUi.title", { project: props.projectName })}
       actions={
-        <Button ref={newButton} size="sm" onClick={() => setEditing("new")}>
+        <Button ref={newButton} size="sm" onClick={() => openForm("new")}>
           <Plus aria-hidden="true" />
           {t("automationsUi.new")}
         </Button>
@@ -217,7 +244,7 @@ export function AutomationsPage(
             icon={Workflow}
             title={t("automationsUi.empty")}
             action={
-              <Button onClick={() => setEditing("new")}>{t("automationsUi.emptyAction")}</Button>
+              <Button onClick={() => openForm("new")}>{t("automationsUi.emptyAction")}</Button>
             }
           />
         )}
@@ -246,6 +273,7 @@ export function AutomationsPage(
                     {t(automation.enabled ? "automationsUi.on" : "automationsUi.off")}
                   </span>
                   <Switch
+                    ref={control(`toggle:${automation.id}`)}
                     aria-label={t("automationsUi.row", { name: automation.name })}
                     checked={automation.enabled}
                     disabled={busy.has(`toggle:${automation.id}`)}
@@ -268,6 +296,7 @@ export function AutomationsPage(
                   <Button
                     variant="ghost"
                     size="sm"
+                    ref={control(`history:${automation.id}`)}
                     aria-expanded={history[automation.id] !== undefined}
                     aria-label={t(
                       history[automation.id]
@@ -288,7 +317,7 @@ export function AutomationsPage(
                     variant="ghost"
                     size="sm"
                     aria-label={t("automationsUi.editOf", { name: automation.name })}
-                    onClick={() => setEditing(automation)}
+                    onClick={() => openForm(automation)}
                   >
                     {t("automationsUi.edit")}
                   </Button>
@@ -322,6 +351,11 @@ export function AutomationsPage(
           workflows={workflows}
           initial={editing === "new" ? null : editing}
           onClose={() => setEditing(null)}
+          onCloseAutoFocus={(event) => {
+            if (opener.current?.isConnected) return;
+            event.preventDefault();
+            newButton.current?.focus();
+          }}
           onSaved={(saved) => {
             replace(saved);
             setEditing(null);
