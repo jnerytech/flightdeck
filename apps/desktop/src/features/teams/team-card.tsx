@@ -1,6 +1,6 @@
 import type { TeamInfo, TeamStatus } from "@flightdeck/protocol";
 import { MoreHorizontal } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { ActionButton, ConfirmDialog, InlineNotice } from "@/shared/feedback/index.ts";
+import { focusLost } from "@/shared/hooks/index.ts";
 import { Field, Form, FormActions, OpenedPanel } from "@/shared/layout/index.ts";
 import type { AppStore } from "../../lib/app-store.ts";
 import { confirmCopy, memberPayload, type TeamConfirm } from "./domain/new-team.ts";
@@ -37,6 +38,7 @@ export function Team(
 ) {
   const { store, hostId, team } = props;
   const { t } = store.i18n;
+  const messageField = useRef<HTMLInputElement>(null);
   const { rowRef, text, setText, notice, removing, sendingNow, act, sendAll, runConfirmed } =
     useTeamActions({
       store,
@@ -221,11 +223,22 @@ export function Team(
               />
             </OpenedPanel>
           )}
-          <Form variant="inline" onSubmit={() => void sendAll()}>
+          <Form
+            variant="inline"
+            onSubmit={() =>
+              void sendAll().then((sent) => {
+                // The text is gone, so Send turns off under the press: the person goes on typing.
+                const at = document.activeElement;
+                if (sent && (focusLost() || (at instanceof HTMLButtonElement && at.disabled)))
+                  messageField.current?.focus();
+              })
+            }
+          >
             <Field label={t("teamsUi.messageAll")}>
               {(control) => (
                 <Input
                   {...control}
+                  ref={messageField}
                   value={text}
                   onChange={(e) => setText(e.target.value)}
                   className="h-8"
