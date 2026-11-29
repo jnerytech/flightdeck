@@ -76,6 +76,9 @@ export const SnippetsPage = memo(function SnippetsPage(props: {
   useEffect(() => {
     if (hostId) void store.projectList.load(hostId);
   }, [store, hostId]);
+  // A removal asked on one host is not answered on another, or on none: any confirmation closes when the host changes (#4872).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: hostId is the trigger, not a value read
+  useEffect(() => setRemoving(null), [hostId]);
 
   // Reads can overlap (a retry, a filter typed while one is out): only the latest to start is heard.
   const latest = useRef(0);
