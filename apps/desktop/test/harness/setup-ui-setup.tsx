@@ -88,6 +88,8 @@ export function setup(
   store.projectList.load = (async () => []) as never;
   store.sessionLists.refresh = (async () => {}) as never;
   const sent: Array<[string, unknown]> = [];
+  /** The options each `harness.templates.list` was sent with. */
+  const listOptions: unknown[] = [];
   const signed: Array<Record<string, unknown>> = [];
   const errors: string[] = [];
   if (options.proof) {
@@ -113,8 +115,9 @@ export function setup(
   const previewGate = new Promise<void>((resolve) => {
     releasePreview = resolve;
   });
-  store.hostCommand = (async (_host: string, type: string, payload: unknown) => {
+  store.hostCommand = (async (_host: string, type: string, payload: unknown, asked?: unknown) => {
     sent.push([type, payload]);
+    if (type === "harness.templates.list") listOptions.push(asked);
     if (type === "project.trust.state") {
       return { items: [{ path: "/work/api", trusted: options.trusted ?? false, via: null }] };
     }
@@ -158,7 +161,7 @@ export function setup(
     <ProjectPage store={store} state={appState} hostId="h1" projectId="p1" go={() => {}} />
   );
   const count = (type: string) => sent.filter(([sentType]) => sentType === type).length;
-  return { view, sent, count, signed, errors, releasePreview: () => releasePreview() };
+  return { view, sent, listOptions, count, signed, errors, releasePreview: () => releasePreview() };
 }
 
 export const listing = (text = "What this project would load") =>
