@@ -29,17 +29,24 @@ const actions = {
 function fakeStore() {
   const asked: unknown[] = [];
   const opened: unknown[] = [];
-  let answer: (value: { sessionId: string } | null) => void = () => {};
+  const waiting: ((value: { sessionId: string } | null) => void)[] = [];
   const store = {
     hostCommand: (_host: string, type: string, payload: unknown) => {
       asked.push({ type, payload });
       return new Promise<{ sessionId: string } | null>((resolve) => {
-        answer = resolve;
+        waiting.push(resolve);
       });
     },
     router: { push: (route: unknown) => void opened.push(route) },
   };
-  return { store, asked, opened, answer: (value: { sessionId: string } | null) => answer(value) };
+  return {
+    store,
+    asked,
+    opened,
+    answer: (value: { sessionId: string } | null) => {
+      for (const resolve of waiting.splice(0)) resolve(value);
+    },
+  };
 }
 
 function show(language: "en" | "pt-BR", host: ReturnType<typeof fakeStore>) {
@@ -105,3 +112,26 @@ for (const { language, fork } of LANGS) {
     });
   });
 }
+
+describe("fork from here: the guard outlives the button", () => {
+  test("a fork asked again for the same session while the host is answering sends nothing (#4762)", async () => {
+    const host = fakeStore();
+    const first = forkSession(host.store as never, "demo-alfa", "claude-1", "/work/app");
+    const again = forkSession(host.store as never, "demo-alfa", "claude-1", "/work/app");
+    host.answer({ sessionId: "s2" });
+    await Promise.all([first, again]);
+    expect(host.asked).toHaveLength(1);
+    expect(host.opened).toHaveLength(1);
+  });
+
+  test("once the host has answered, the same session can be forked again", async () => {
+    const host = fakeStore();
+    const first = forkSession(host.store as never, "demo-alfa", "claude-1", "/work/app");
+    host.answer({ sessionId: "s2" });
+    await first;
+    const second = forkSession(host.store as never, "demo-alfa", "claude-1", "/work/app");
+    host.answer({ sessionId: "s3" });
+    await second;
+    expect(host.asked).toHaveLength(2);
+  });
+});
