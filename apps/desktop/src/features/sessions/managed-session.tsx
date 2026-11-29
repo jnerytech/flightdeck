@@ -12,6 +12,7 @@ import type { Route } from "../../lib/router.ts";
 import { useSessionState } from "../../lib/use-store.ts";
 import { hasFeature } from "../../lib/version.ts";
 import { CacheTimer } from "./cache-timer";
+import { forkSession } from "./fork-session.ts";
 import { sessionTabOffers, useSessionCost } from "./index.ts";
 import { SessionTabs } from "./session-tabs.tsx";
 import { SessionView } from "./session-view.tsx";
@@ -57,21 +58,7 @@ function useFork(
   cwd: string,
 ) {
   return useMemo(
-    () =>
-      claudeId && canFork
-        ? () =>
-            void store
-              .hostCommand(hostId, "session.fork", {
-                claudeSessionId: claudeId,
-                cwd,
-                open: "flightdeck",
-              })
-              .then((result) => {
-                if (result?.sessionId) {
-                  store.router.push({ name: "session", host: hostId, id: result.sessionId });
-                }
-              })
-        : undefined,
+    () => (claudeId && canFork ? () => forkSession(store, hostId, claudeId, cwd) : undefined),
     [store, hostId, claudeId, canFork, cwd],
   );
 }

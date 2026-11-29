@@ -5,10 +5,16 @@ import type { AppStore } from "../../lib/app-store.ts";
  * started. The promise settles when the host answers, so a button that returns it stays busy.
  */
 export function forkSession(
-  _store: Pick<AppStore, "hostCommand" | "router">,
-  _hostId: string,
-  _claudeId: string,
-  _cwd: string,
+  store: Pick<AppStore, "hostCommand" | "router">,
+  hostId: string,
+  claudeId: string,
+  cwd: string,
 ): Promise<void> {
-  return Promise.resolve();
+  return store
+    .hostCommand(hostId, "session.fork", { claudeSessionId: claudeId, cwd, open: "flightdeck" })
+    .then((result) => {
+      if (result?.sessionId) {
+        store.router.push({ name: "session", host: hostId, id: result.sessionId });
+      }
+    });
 }
