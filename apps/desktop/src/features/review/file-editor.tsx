@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { useT } from "@/i18n/context";
 import { refusalText } from "@/i18n/errors";
-import { ConfirmDialog, InlineNotice } from "@/shared/feedback/index.ts";
+import { ActionButton, ConfirmDialog, InlineNotice } from "@/shared/feedback/index.ts";
 import { LoadingState } from "@/shared/layout/index.ts";
 import type { AppStore } from "../../lib/app-store.ts";
 
@@ -116,11 +116,21 @@ export function FileEditor(
     });
     view.current = editor;
     initial.current = editor.state.doc.toString();
+    // The text is what the person came for: while the file loaded, only Close could hold the focus (#4921).
+    editor.focus();
     return () => {
       editor.destroy();
       view.current = null;
     };
   }, [ready]);
+
+  // The conflict choices leave with the one that was pressed: the focus goes to the text, not to the page (#4921).
+  const conflict = phase.name === "ready" && phase.conflict;
+  const wasConflict = useRef(false);
+  useEffect(() => {
+    if (wasConflict.current && !conflict) view.current?.focus();
+    wasConflict.current = conflict;
+  }, [conflict]);
 
   const write = async (expectedHash: string) => {
     const editor = view.current;
@@ -159,7 +169,7 @@ export function FileEditor(
     <Dialog open onOpenChange={(open) => !open && requestClose()}>
       <DialogContent aria-describedby={undefined} showCloseButton={false} className="sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle className="font-mono text-sm">
+          <DialogTitle className="wrap-anywhere font-mono text-sm">
             {t("changes.editorTitle", { path })}
           </DialogTitle>
         </DialogHeader>
@@ -189,7 +199,8 @@ export function FileEditor(
         )}
         <DialogFooter>
           {phase.name === "ready" && (
-            <Button onClick={() => void write(phase.hash)}>{t("changes.save")}</Button>
+            // Busy while the write is out: a second press would carry the old hash and read as a conflict (#4922).
+            <ActionButton onClick={() => write(phase.hash)}>{t("changes.save")}</ActionButton>
           )}
           <Button variant="outline" onClick={requestClose}>
             {t("changes.close")}
