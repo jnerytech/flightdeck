@@ -449,7 +449,7 @@ export function AgentFiles(
     else action();
   };
 
-  /** Reads can overlap, and a new file or a reload can come while one is out: only the latest request to open is heard (#4982). */
+  /** Reads can overlap, and a new file can come while one is out: only the latest request to open is heard (#4982). */
   const latestOpen = useRef(0);
   /** Counts the files put in the editor: a save answer applies only while the file it wrote is still the one shown. */
   const shownCount = useRef(0);
