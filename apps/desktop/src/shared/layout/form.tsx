@@ -177,7 +177,8 @@ export function FormActions(
   const id = useId();
   const stage = useInFlight(Boolean(props.busy));
   // A dialog around the form stays open while it works: Esc and × would close it with the save still out (#4939).
-  useReportBusy(Boolean(props.busy));
+  const holdsClose = Boolean(props.busy) && !props.cancelsWork;
+  useReportBusy(holdsClose);
   const t = useT();
   const cancelReason = useId();
   const primary = useRef<HTMLButtonElement>(null);
@@ -216,8 +217,8 @@ export function FormActions(
           <Button
             type="button"
             variant="ghost"
-            disabled={props.busy}
-            {...(props.busy ? { "aria-describedby": cancelReason } : {})}
+            disabled={holdsClose}
+            {...(holdsClose ? { "aria-describedby": cancelReason } : {})}
             onClick={props.onCancel}
           >
             {props.cancel}
@@ -244,7 +245,7 @@ export function FormActions(
           )}
         </Button>
         <WaitAnnouncement stage={stage} />
-        {props.busy && props.onCancel && (
+        {holdsClose && props.onCancel && (
           <span id={cancelReason} className="sr-only">
             {t("inFlight.cancelWaits")}
           </span>
