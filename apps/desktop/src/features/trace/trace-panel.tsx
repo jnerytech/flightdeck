@@ -2,6 +2,7 @@ import type { SessionTrace, TraceNode } from "@flightdeck/protocol";
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n/context";
+import { ActionButton } from "@/shared/feedback/index.ts";
 import { useRetryFocus } from "@/shared/hooks/index.ts";
 import {
   Bar,
@@ -82,6 +83,8 @@ export function TracePanel(
   const [tool, setTool] = useState("");
   const [replaying, setReplaying] = useState(false);
   const [withContent, setWithContent] = useState(false);
+  // An export is on its way: the button says so and takes no second press (#5060).
+  const [exporting, setExporting] = useState(false);
   // What the last Export did: whether the file was saved, and how many fields were hidden.
   const [outcome, setOutcome] = useState<{ saved: boolean; hidden: number } | null>(null);
 
@@ -138,14 +141,19 @@ export function TracePanel(
 
   const exportTrace = async () => {
     setOutcome(null);
-    const out = await store.hostCommand(hostId, "trace.export", {
-      claudeSessionId,
-      includeContent: withContent,
-    });
-    if (!out) return;
-    // `false` when the person dismissed the save dialog: nothing was written.
-    const saved = await store.system.saveFile(out.filename, out.json);
-    setOutcome({ saved, hidden: out.redacted });
+    setExporting(true);
+    try {
+      const out = await store.hostCommand(hostId, "trace.export", {
+        claudeSessionId,
+        includeContent: withContent,
+      });
+      if (!out) return;
+      // `false` when the person dismissed the save dialog: nothing was written.
+      const saved = await store.system.saveFile(out.filename, out.json);
+      setOutcome({ saved, hidden: out.redacted });
+    } finally {
+      setExporting(false);
+    }
   };
 
   return held(
@@ -199,9 +207,9 @@ export function TracePanel(
         </Panel>
         <Panel size="sm">
           <Inline gap={3}>
-            <Button variant="outline" size="sm" onClick={() => void exportTrace()}>
-              {t("trace.export")}
-            </Button>
+            <ActionButton variant="outline" size="sm" onClick={exportTrace} pending={exporting}>
+              {t(exporting ? "trace.exporting" : "trace.export")}
+            </ActionButton>
             <label>
               <input
                 type="checkbox"

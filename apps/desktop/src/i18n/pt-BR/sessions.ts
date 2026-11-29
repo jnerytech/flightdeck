@@ -414,6 +414,7 @@ export const sessions = {
     created: "criado",
     deleted: "removido",
     export: "Exportar rastro",
+    exporting: "Exportando…",
     includeContent: "Incluir conteúdo",
     contentNote: "O conteúdo passa pela varredura de segredos antes de sair.",
     saved: "Rastro salvo.",

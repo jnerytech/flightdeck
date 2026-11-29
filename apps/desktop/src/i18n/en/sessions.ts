@@ -410,6 +410,7 @@ export const sessions = {
     created: "created",
     deleted: "deleted",
     export: "Export trace",
+    exporting: "Exporting…",
     includeContent: "Include content",
     contentNote: "The content goes through the secret scan before it leaves.",
     saved: "Trace saved.",
