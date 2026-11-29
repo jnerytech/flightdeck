@@ -114,7 +114,7 @@ export function DayChart(
               <span
                 data-swatch
                 className={cn(
-                  "size-2.5 rounded-sm",
+                  "size-2.5 shrink-0 rounded-sm",
                   SEGMENTS[projectKey === null ? tinted : tintOf(projectKey)],
                 )}
               />
