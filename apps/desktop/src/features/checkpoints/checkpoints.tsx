@@ -53,7 +53,9 @@ function TurnRow(
   useEffect(() => {
     if (!props.files || !retried.current) return;
     retried.current = false;
-    toggleButton.current?.focus();
+    // The removed Try again leaves the focus on the page: a person who moved on keeps their place.
+    const here = document.activeElement;
+    if (here === null || here === document.body) toggleButton.current?.focus();
   }, [props.files]);
   const summary = {
     changed: t("timeline.changed"),
