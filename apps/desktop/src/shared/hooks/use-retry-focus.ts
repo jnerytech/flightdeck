@@ -30,7 +30,7 @@ export function useRetryFocus() {
       try {
         await read();
       } catch (error) {
-        console.error("Try again failed:", error);
+        console.error("Try again failed:", String(error));
       } finally {
         setFinished((n) => n + 1);
       }
