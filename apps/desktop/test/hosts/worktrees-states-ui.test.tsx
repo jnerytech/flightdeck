@@ -20,6 +20,7 @@ const WORDS = {
   en: {
     protectedFilter: "Protected",
     none: "No worktree matches this filter.",
+    needs: "Tick the worktrees to remove.",
     removeOne: "Remove 1 worktree",
     confirm: "Remove worktrees",
     refused: "The host refused the removal.",
@@ -28,6 +29,7 @@ const WORDS = {
   "pt-BR": {
     protectedFilter: "Protegidas",
     none: "Nenhuma worktree corresponde a este filtro.",
+    needs: "Marque as worktrees a remover.",
     removeOne: "Remover 1 worktree",
     confirm: "Remover worktrees",
     refused: "O host recusou a remoção.",
@@ -95,7 +97,9 @@ describe("a filter that hides every worktree says so (#4668)", () => {
       expect({
         said: await settleMaybe(() => region().includes(words.none)),
         rows: rows().length,
-      }).toEqual({ said: true, rows: 0 });
+        // A Remove button over nothing to tick is as dangling as the select buttons.
+        removeHint: region().includes(words.needs),
+      }).toEqual({ said: true, rows: 0, removeHint: false });
     });
   }
 });
@@ -120,18 +124,20 @@ describe("a row's cut name carries its full text (#4669)", () => {
 
 describe("a removal the host refused is a refusal, not silence (#4670)", () => {
   for (const lang of ["en", "pt-BR"] as const) {
-    for (const [what, removal, said, notSaid] of [
+    for (const [what, removal, said, notSaid, ticked] of [
       [
         "a refusal says so, with the host's reason",
         { ok: false, code: "unavailable", message: "git is busy" },
         [WORDS[lang].refused, "git is busy"],
         WORDS[lang].noAnswer,
+        true,
       ],
       [
         "a connection lost mid-removal keeps the line about no answer",
         { ok: false, code: "offline", message: "connection lost" },
         [WORDS[lang].noAnswer],
         WORDS[lang].refused,
+        false,
       ],
     ] as const) {
       test(`${lang}: ${what}`, async () => {
@@ -145,6 +151,9 @@ describe("a removal the host refused is a refusal, not silence (#4670)", () => {
         );
         expect(await settleMaybe(() => said.every((line) => region().includes(line)))).toBe(true);
         expect(region().includes(notSaid)).toBe(false);
+        // A refusal changed nothing: the ticks stay, so the same removal can be tried again.
+        const box = screen.queryByRole("checkbox") as HTMLInputElement | null;
+        expect(box?.checked).toBe(ticked);
       });
     }
   }
