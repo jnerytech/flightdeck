@@ -211,6 +211,8 @@ export function NotificationCenter(
     /** What the row is when it is a request that can be answered here, else null. */
     request(entry: InboxEntry): RowRequest | null;
     onPick(row: InboxRow): void;
+    /** The panel is done closing: the event's default puts the focus back on the bell. */
+    onCloseFocus(event: Event): void;
     onApprove(row: InboxRow, held: boolean): void;
     onDeny(row: InboxRow): void;
     onMarkRead(row: InboxRow): void;
@@ -323,6 +325,7 @@ export function NotificationCenter(
       align="end"
       aria-labelledby={titleId}
       className="inbox-panel w-[min(26rem,90vw)]"
+      onCloseAutoFocus={props.onCloseFocus}
     >
       <div className="inbox-head">
         <h2

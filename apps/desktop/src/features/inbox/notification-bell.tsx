@@ -1,5 +1,5 @@
 import { Bell } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverTrigger } from "@/components/ui/popover";
 import { sessionKey } from "@/features/sessions/index.ts";
@@ -40,6 +40,8 @@ export function NotificationBell(
 ) {
   const { store, t } = props;
   const [open, setOpen] = useState(false);
+  /** The panel is closing to open a page: the focus goes to that page, not back to the bell (#4888). */
+  const opening = useRef(false);
   /** The gone row whose click found nothing to open (#4200). */
   const [noted, setNoted] = useState<string | null>(null);
   /** The requests an answer is on its way for, by `host/request`. */
@@ -124,8 +126,9 @@ export function NotificationBell(
       return;
     }
     store.inbox.markRead(row.ids);
-    setOpen(false);
     const target = inboxTarget(row.entry, cardExists, requestOpen);
+    opening.current = target?.kind === "route" || target?.kind === "link";
+    setOpen(false);
     if (target?.kind === "link") store.permissions.openLink(target.link);
     else if (target?.kind === "url") store.openLink(target.url);
     else if (target?.kind === "route") props.go(target.route);
@@ -163,7 +166,13 @@ export function NotificationBell(
         onMarkRead={(row) => store.inbox.markRead(row.ids)}
         onMarkUnread={(row) => store.inbox.markUnread(row.ids)}
         onDismiss={(row) => store.inbox.dismiss(row.ids)}
+        onCloseFocus={(event) => {
+          if (!opening.current) return;
+          opening.current = false;
+          event.preventDefault();
+        }}
         onOpenSettings={() => {
+          opening.current = true;
           setOpen(false);
           props.go({ name: "settings", section: "notifications" });
         }}
