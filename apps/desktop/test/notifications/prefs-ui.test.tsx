@@ -345,7 +345,11 @@ describe("notify-prefs-ui: the sound (issue #149)", () => {
         file: [true, 'Choose "A file" to pick one.'],
       },
       { volume: [false, null], file: [true, 'Choose "A file" to pick one.'] },
-      { volume: [false, null], file: [false, null] },
+      // No file kept yet: the chooser is live and its hint says the default tone plays (#4915).
+      {
+        volume: [false, null],
+        file: [false, "No file chosen yet: the default tone plays until you choose one."],
+      },
     ]);
   });
 
