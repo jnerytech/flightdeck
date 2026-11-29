@@ -68,7 +68,13 @@ async function open(lang: "en" | "pt-BR", name: string) {
 /** The body of one `@utility` block. */
 function utility(name: string): string {
   const start = css.indexOf(`@utility ${name} {`);
-  return start < 0 ? "" : css.slice(start, css.indexOf("\n}", start));
+  if (start < 0) return "";
+  let depth = 0;
+  for (let at = css.indexOf("{", start); at < css.length; at++) {
+    if (css[at] === "{") depth++;
+    if (css[at] === "}" && --depth === 0) return css.slice(start, at + 1);
+  }
+  return "";
 }
 
 describe("a long session name wraps inside its tile (#4907)", () => {
@@ -78,6 +84,14 @@ describe("a long session name wraps inside its tile (#4907)", () => {
     expect(rules).toMatch(/white-space: normal/);
     expect(rules).toMatch(/overflow-wrap: anywhere/);
     expect(rules).toMatch(/min-width: 0/);
+    expect(rules).toMatch(/flex-shrink: 1/);
+    expect(rules).toMatch(/height: auto/);
+  });
+
+  test("the status beside the title keeps its width while the title wraps", () => {
+    expect(utility("session-tile-head")).toMatch(
+      /& > :not\(\.session-tile-title\) \{[^}]*flex-shrink: 0/,
+    );
   });
 
   for (const lang of ["en", "pt-BR"] as const) {
