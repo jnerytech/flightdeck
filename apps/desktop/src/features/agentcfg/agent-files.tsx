@@ -432,8 +432,8 @@ export function AgentFiles(
 
   const dirty = opened ? opened.hash === null || text !== opened.saved : false;
   /** What the editor holds right now: a read that answers later looks here, not at what the click saw (#4984). */
-  const live = useRef({ text, dirty });
-  live.current = { text, dirty };
+  const live = useRef({ text, dirty, asking: false });
+  live.current = { text, dirty, asking: discarding !== null };
 
   useEffect(() => {
     if (saves === 0) return;
@@ -487,6 +487,8 @@ export function AgentFiles(
     if (result && mine > settled.current) {
       // Heard now: an older answer that comes later must not take its place, not even its discard question.
       settled.current = mine;
+      // A question is open for something the person asked after this read: it is theirs to answer, not ours to replace.
+      if (live.current.asking) return;
       const apply = () => {
         if (mine !== settled.current) return;
         show(
