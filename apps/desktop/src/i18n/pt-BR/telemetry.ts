@@ -32,7 +32,7 @@ export const telemetry = {
     optinConflictTitle: "Conflito",
     optinFailed: "Não foi possível ler o estado da telemetria deste host.",
     retry: "Tentar de novo",
-    loadFailed: "Não foi possível ler o tempo desta sessão.",
+    loadFailed: "Não foi possível ler o tempo desta sessão: {reason}",
     optinInstallOff: {
       installed: "Já instalada.",
       conflict: "Não é possível com um exportador seu no settings.json.",

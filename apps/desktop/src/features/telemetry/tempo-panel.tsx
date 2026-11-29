@@ -11,13 +11,16 @@ import {
   Panel,
   Stack,
 } from "@/shared/layout/index.ts";
+import { refusalText } from "../../i18n/errors.ts";
 import { formatDuration } from "../../i18n/format.ts";
 import type { AppStore } from "../../lib/app-store.ts";
+import type { HostResult } from "../../lib/kernel.ts";
 import { usd } from "../costs/index.ts";
 import { stepKeys } from "./domain/step-keys.ts";
 import { label } from "./domain/tempo-label.ts";
 
 type T = ReturnType<typeof useT>;
+type Refusal = Extract<HostResult<unknown>, { ok: false }>;
 
 function Step(props: Readonly<{ item: TelemetryItem; longest: number; t: T }>) {
   const { item, longest, t } = props;
@@ -77,16 +80,18 @@ export function TempoPanel(
 ) {
   const t = useT();
   const { store, hostId, claudeSessionId } = props;
-  // `null` while loading, `"failed"` when the host did not answer: that is not "no data".
-  const [prompts, setPrompts] = useState<TelemetryPrompt[] | "failed" | null>(null);
+  // `null` while loading, the refusal when the host did not answer: that is not "no data". The
+  // refusal stays in the panel and is written at render, so a language change rewrites it.
+  const [prompts, setPrompts] = useState<TelemetryPrompt[] | Refusal | null>(null);
 
   // A retry keeps the error and its button until the host answers, so the focus is not dropped.
   // The latest request wins: a slow answer for the session just left must not show on the new one.
   const latest = useRef(0);
   const load = useCallback(() => {
     const mine = ++latest.current;
-    void store.hostCommand(hostId, "telemetry.session", { claudeSessionId }).then((result) => {
-      if (mine === latest.current) setPrompts(result ? result.prompts : "failed");
+    void store.hostRequest(hostId, "telemetry.session", { claudeSessionId }).then((result) => {
+      if (mine !== latest.current) return;
+      setPrompts(result.ok ? result.data.prompts : result);
     });
   }, [store, hostId, claudeSessionId]);
   useEffect(() => {
@@ -95,10 +100,12 @@ export function TempoPanel(
   }, [load]);
 
   if (prompts === null) return <LoadingState label={t("states.loading")} />;
-  if (prompts === "failed") {
+  if (!Array.isArray(prompts)) {
     return (
       <ErrorState
-        message={t("telemetry.loadFailed")}
+        message={t("telemetry.loadFailed", {
+          reason: refusalText(prompts.code, prompts.message, t, prompts),
+        })}
         retryLabel={t("telemetry.retry")}
         onRetry={load}
       />

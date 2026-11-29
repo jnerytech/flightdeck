@@ -33,10 +33,15 @@ const prompt = (items: TelemetryItem[]): TelemetryPrompt => ({
   items,
 });
 
-/** A host that answers `telemetry.session` from a queue; the last answer repeats. */
+const REFUSED = { ok: false, code: "not_found", message: "no such session" } as const;
+const answered = (data: { prompts: TelemetryPrompt[] } | null) =>
+  data ? { ok: true, data } : REFUSED;
+
+/** A host that answers `telemetry.session` from a queue (null: a refusal); the last answer repeats. */
 function host(answers: Array<{ prompts: TelemetryPrompt[] } | null>) {
   return {
-    hostCommand: async () => (answers.length > 1 ? answers.shift() : answers[0]),
+    hostRequest: async () =>
+      answered(answers.length > 1 ? (answers.shift() ?? null) : (answers[0] ?? null)),
   } as never;
 }
 
@@ -52,14 +57,16 @@ const LANGS = [
   {
     lang: "en",
     empty: "No timing data for this session.",
-    failed: "Could not read the timing of this session.",
+    failed: "Could not read the timing of this session:",
     retry: "Try again",
+    notFound: "Not found on the host.",
   },
   {
     lang: "pt-BR",
     empty: "Sem dados de tempo para esta sessão.",
-    failed: "Não foi possível ler o tempo desta sessão.",
+    failed: "Não foi possível ler o tempo desta sessão:",
     retry: "Tentar de novo",
+    notFound: "Não encontrado no host.",
   },
 ] as const;
 
@@ -79,16 +86,33 @@ for (const w of LANGS) {
       expect(screen.queryByRole("alert")).toBeNull();
     });
 
+    test("a refused read says why in the panel and sends nothing to the app banner (#4745)", async () => {
+      let banner = 0;
+      const store = {
+        hostCommand: async () => {
+          banner += 1;
+          return null;
+        },
+        hostRequest: async () => ({ ok: false, code: "not_found", message: "no such session" }),
+      } as never;
+      show(store, w.lang);
+      await settle(() => screen.queryByRole("alert") !== null);
+      expect(screen.queryAllByRole("alert")).toHaveLength(1);
+      expect(screen.queryByRole("alert")?.textContent).toContain(w.failed);
+      expect(screen.queryByRole("alert")?.textContent).toContain(w.notFound);
+      expect(banner).toBe(0);
+    });
+
     test("a retry keeps the error and its button until the host answers, so the focus stays", async () => {
       let answer: (value: { prompts: TelemetryPrompt[] }) => void = () => {};
       let calls = 0;
       const store = {
-        hostCommand: () => {
+        hostRequest: () => {
           calls += 1;
           return calls === 1
-            ? Promise.resolve(null)
+            ? Promise.resolve(REFUSED)
             : new Promise((resolve) => {
-                answer = resolve;
+                answer = (data) => resolve({ ok: true, data });
               });
         },
       } as never;
@@ -106,9 +130,9 @@ for (const w of LANGS) {
     test("a slow answer for the session just left does not show on the new one", async () => {
       const waiting: Array<(value: { prompts: TelemetryPrompt[] }) => void> = [];
       const store = {
-        hostCommand: () =>
+        hostRequest: () =>
           new Promise((resolve) => {
-            waiting.push(resolve);
+            waiting.push((data) => resolve({ ok: true, data }));
           }),
       } as never;
       const ui = (id: string) => (

@@ -203,6 +203,39 @@ describe("linha-do-tempo-falhas", () => {
     expect(alerts()).toEqual([]);
   });
 
+  test("once Try again reads the files, the focus is on the turn's Hide files button, where the person was", async () => {
+    let tries = 0;
+    await timeline("en", {
+      "snapshots.list": async () => SNAPSHOTS,
+      "snapshots.files": async () => (++tries === 1 ? null : PREVIEW),
+    });
+    await click("Show files of turn 1");
+    const retry = screen.queryByRole("button", { name: "Try again" });
+    expect(retry).not.toBeNull();
+    (retry as HTMLElement).focus();
+    await click("Try again");
+    const hide = screen.queryByRole("button", { name: "Hide files of turn 1" });
+    expect(hide).not.toBeNull();
+    expect(document.activeElement === hide).toBe(true); // NOSONAR: a failed toBe on a DOM node prints its whole happy-dom graph
+  });
+
+  test("a person who moved the focus on while Try again was reading keeps it there", async () => {
+    let tries = 0;
+    const retryRead = pending();
+    await timeline("en", {
+      "snapshots.list": async () => SNAPSHOTS,
+      "snapshots.files": () => (++tries === 1 ? Promise.resolve(null) : retryRead.promise),
+    });
+    await click("Show files of turn 1");
+    await click("Try again");
+    const elsewhere = screen.queryByRole("button", { name: "Fork from here (turn 1)" });
+    expect(elsewhere).not.toBeNull();
+    (elsewhere as HTMLElement).focus();
+    await act(async () => retryRead.settle(PREVIEW));
+    expect(screen.queryByRole("button", { name: "Hide files of turn 1" })).not.toBeNull();
+    expect(document.activeElement === elsewhere).toBe(true); // NOSONAR: a failed toBe on a DOM node prints its whole happy-dom graph
+  });
+
   test("Try again stays in sight and busy while the new read goes on", async () => {
     const again = pending();
     let tries = 0;
