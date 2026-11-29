@@ -54,10 +54,9 @@ export function ConfirmDialog(
           props.onRestoreFocus();
         }}
       >
-        <AlertDialogHeader>
+        <AlertDialogHeader className="min-w-0">
           <AlertDialogTitle>{props.confirmLabel}</AlertDialogTitle>
-          {/* A name with no space (a workflow, a host) breaks inside the dialog at 360 px (#4728). */}
-          <AlertDialogDescription className="min-w-0 wrap-anywhere">
+          <AlertDialogDescription className="min-w-0 break-words">
             {props.message}
           </AlertDialogDescription>
           {props.warning && (

@@ -26,6 +26,8 @@ export const personas = {
       project: "Só as do projeto",
       none: "Nenhuma",
       hint: "As sessões do projeto ganham as personas como agentes persona-<id>, para o Claude delegar.",
+      loadFailed: "Não foi possível ler os subagentes deste projeto.",
+      retry: "Tentar de novo",
     },
     picker: {
       label: "Persona",

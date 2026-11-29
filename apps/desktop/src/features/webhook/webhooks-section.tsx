@@ -294,7 +294,9 @@ export function WebhooksSection(props: Readonly<{ store: AppStore }>) {
                           ]
                             .filter((part): part is string => part !== null)
                             .map((part) => (
-                              <span key={part}>{part}</span>
+                              <span key={part} className="min-w-0 break-words">
+                                {part}
+                              </span>
                             ))}
                         </Inline>
                       }
@@ -359,7 +361,7 @@ export function WebhooksSection(props: Readonly<{ store: AppStore }>) {
           )}
           <output className="sr-only">{said}</output>
           {problem && <InlineNotice tone="error">{problem}</InlineNotice>}
-          <h4 className="font-medium text-sm">
+          <h4 className="min-w-0 break-words font-medium text-sm">
             {editing ? t("webhooks.edit", { name: editing.name }) : t("webhooks.add")}
           </h4>
           <Form

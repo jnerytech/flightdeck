@@ -344,7 +344,7 @@ describe("agente-ui", () => {
     await openTab("CLAUDE.md");
     await settle(() => screen.queryByRole("button", { name: "CLAUDE.md (Do projeto)" }) !== null);
     expect(screen.queryByRole("button", { name: "CLAUDE.local.md (Do projeto)" })).not.toBeNull();
-    await click("~/.claude/CLAUDE.md (Do usuário (~/.claude))");
+    await click("~/.claude/CLAUDE.md (Do usuário (~/.claude), só leitura)");
     await settle(() => screen.queryByLabelText("Conteúdo de CLAUDE.md") !== null);
     const editor = screen.queryByLabelText("Conteúdo de CLAUDE.md") as HTMLTextAreaElement;
     expect(editor.value).toBe("# Meu usuário\n");
@@ -420,7 +420,7 @@ describe("agente-ui", () => {
     await openTab("Agentes");
     await settle(() => screen.queryByRole("button", { name: "revisor (Do projeto)" }) !== null);
     expect(
-      screen.queryByRole("button", { name: "pessoal (Do usuário (~/.claude))" }),
+      screen.queryByRole("button", { name: "pessoal (Do usuário (~/.claude), só leitura)" }),
     ).not.toBeNull();
     await click("revisor (Do projeto)");
     await settle(() => screen.queryByLabelText("Descrição") !== null);
@@ -448,7 +448,7 @@ describe("agente-ui", () => {
     expect(screen.queryByText("O nome e a descrição são obrigatórios.")).not.toBeNull();
     expect(screen.queryByRole("button", { name: "Salvar" })?.hasAttribute("disabled")).toBe(true);
 
-    await click("pessoal (Do usuário (~/.claude))");
+    await click("pessoal (Do usuário (~/.claude), só leitura)");
     await click("Descartar");
     await settle(
       () => (screen.queryByLabelText("Nome") as HTMLInputElement | null)?.value === "pessoal",

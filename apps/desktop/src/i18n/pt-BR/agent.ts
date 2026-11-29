@@ -147,6 +147,7 @@ export const agent = {
     files: {
       list: "Arquivos",
       open: "{name} ({origin})",
+      openReadOnly: "{name} ({origin}, só leitura)",
       emptyClaudemd: "Nenhum CLAUDE.md neste projeto.",
       emptyAgent: "Nenhum agente neste projeto.",
       emptySkill: "Nenhuma skill neste projeto.",
