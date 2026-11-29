@@ -170,6 +170,8 @@ export function composeHosts(kernel: AppKernel<AppState>, deps: HostsDeps): Host
       persist: deps.persistHosts,
       connect: (config, token) => deps.link.connect(config, token),
       stop: (hostId) => deps.link.stop(hostId),
+      markUnauthorized: (hostId) =>
+        deps.updateHost(hostId, (h) => ({ ...h, status: "unauthorized" })),
       detach: deps.detach,
       forget: (hostId) => {
         const state = kernel.state();
