@@ -116,8 +116,15 @@ export class SessionListsSlice {
       history: history ? history.sessions : (before?.history ?? []),
     };
     const standardNames = standard ? standard.names : (state.names[host.id] ?? []);
-    if (!sameJson(state.hub[host.id], lists)) {
+    // Both lists refused with none held: the host is unread, which is not the same as empty (#5062).
+    const unread = !before && !managed && !history;
+    if (!unread && !sameJson(state.hub[host.id], lists)) {
       patch.hub = { ...state.hub, [host.id]: lists };
+    }
+    if (unread !== (state.hubFailed[host.id] === true)) {
+      patch.hubFailed = unread
+        ? { ...state.hubFailed, [host.id]: true }
+        : Object.fromEntries(Object.entries(state.hubFailed).filter(([id]) => id !== host.id));
     }
     if (!sameJson(state.names[host.id], standardNames)) {
       patch.names = { ...state.names, [host.id]: standardNames };

@@ -1,12 +1,12 @@
 import { MessagesSquare, SearchX, Server, X } from "lucide-react";
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { HostsBanner } from "@/features/hosts/ui.ts";
 import { WorktreeChip } from "@/features/projects/ui.ts";
 import type { Density } from "@/features/shell/index.ts";
 import { TeleportMove } from "@/features/teleport/ui.ts";
-import { focusPageTitle } from "@/shared/hooks/index.ts";
-import { EmptyState, Inline, LoadingState, Page } from "@/shared/layout/index.ts";
+import { focusLost, focusPageTitle } from "@/shared/hooks/index.ts";
+import { EmptyState, ErrorState, Inline, LoadingState, Page } from "@/shared/layout/index.ts";
 import type { AppState, AppStore } from "../../lib/app-store.ts";
 import { InlineNotice } from "../../shared/feedback/index.ts";
 import { ALL_SCOPE, awayKey } from "../costs/index.ts";
@@ -130,7 +130,24 @@ export function SessionsHub(
   /** Nothing is listed, though the host is there: no session yet, or the filters left none. */
   const nothingListed = !hostless && groups.length === 0;
   /** A host whose list has not arrived yet has not said it has no session. */
-  const listsArrived = state.hosts.every((h) => h.status !== "online" || state.hub[h.id]);
+  const listsArrived = state.hosts.every(
+    (h) => h.status !== "online" || state.hub[h.id] || state.hubFailed[h.id],
+  );
+  /** Online hosts that refused their lists with none held: said, not shown as empty (#5062). */
+  const unread = state.hosts.filter((h) => h.status === "online" && state.hubFailed[h.id]);
+  /** The page title, kept from the press of Try again: the notice leaves with its button when the lists arrive. */
+  const titleAtRetry = useRef<HTMLElement | null>(null);
+  const hadUnread = useRef(false);
+  useEffect(() => {
+    if (unread.length > 0) {
+      hadUnread.current = true;
+      return;
+    }
+    if (!hadUnread.current) return;
+    hadUnread.current = false;
+    const title = titleAtRetry.current;
+    if (title?.isConnected && focusLost()) title.focus();
+  }, [unread.length]);
   const narrowed = Boolean(scoped) || Boolean(only) || Boolean(picked);
   /** The empty state goes with its button once the list fills: the focus moves to the page title, not to the body (#5038). */
   const leaveEmpty = (fill: () => void) => {
@@ -270,21 +287,38 @@ export function SessionsHub(
             />
           )}
         </div>
-        {nothingListed && rows.length === 0 && listsArrived && !scopedProject && (
-          <EmptyState
-            icon={narrowed ? SearchX : MessagesSquare}
-            title={narrowed ? t("hub.noneHere") : t("hub.noSessions")}
-            action={
-              narrowed ? (
-                <Button variant="outline" onClick={showAll}>
-                  {t("scope.showAll")}
-                </Button>
-              ) : (
-                starter && <Button onClick={newSession}>{t("sidebar.newSession")}</Button>
-              )
-            }
+        {unread.length > 0 && (
+          <ErrorState
+            message={t("hub.unread", { hosts: unread.map((h) => h.name).join(", ") })}
+            retryLabel={t("hub.retry")}
+            onRetry={() => {
+              titleAtRetry.current =
+                document.activeElement
+                  ?.closest("[data-slot=page]")
+                  ?.querySelector<HTMLElement>("[data-slot=page-title]") ?? null;
+              void store.sessionLists.refresh();
+            }}
           />
         )}
+        {nothingListed &&
+          rows.length === 0 &&
+          listsArrived &&
+          unread.length === 0 &&
+          !scopedProject && (
+            <EmptyState
+              icon={narrowed ? SearchX : MessagesSquare}
+              title={narrowed ? t("hub.noneHere") : t("hub.noSessions")}
+              action={
+                narrowed ? (
+                  <Button variant="outline" onClick={showAll}>
+                    {t("scope.showAll")}
+                  </Button>
+                ) : (
+                  starter && <Button onClick={newSession}>{t("sidebar.newSession")}</Button>
+                )
+              }
+            />
+          )}
         {nothingListed && rows.length === 0 && !listsArrived && !scopedProject && (
           <LoadingState label={t("hub.loading")} />
         )}
