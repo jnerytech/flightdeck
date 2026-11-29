@@ -116,6 +116,8 @@ function SessionTile(
     if (!value) return undefined;
     setText("");
     setRefused(false);
+    // The send icon goes with the text: the focus stays in the box (#4908).
+    box.current?.focus();
     return store.commands.sendTo(hostId, sessionId, value).then((taken) => {
       if (taken) return;
       // The host did not take it (the banner says why): the text comes back, before what was typed since (#4903).
