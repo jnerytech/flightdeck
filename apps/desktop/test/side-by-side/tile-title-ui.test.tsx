@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { join } from "node:path";
+import { readStyles } from "../../../../scripts/lib/styles/styles-source.ts";
 import { registerDom } from "../dom.ts";
 import { daemon as makeDaemon, memoryPlatform, TOKEN, waitFor } from "../fixtures.ts";
 
@@ -9,6 +11,8 @@ const { hubRows } = await import("../../src/features/sessions/domain/hub.ts");
 const { useStoreState } = await import("../../src/lib/use-store.ts");
 const { SessionTiles } = await import("../../src/features/projects/session-tiles.tsx");
 const { TContext } = await import("../../src/i18n/context.tsx");
+
+const css = readStyles(join(import.meta.dir, "../../src/styles.css"));
 
 setDefaultTimeout(30_000);
 const cleanups: Array<() => unknown> = [];
@@ -61,17 +65,27 @@ async function open(lang: "en" | "pt-BR", name: string) {
   await waitFor(() => document.querySelector("[data-slot='session-tile']") !== null);
 }
 
+/** The body of one `@utility` block. */
+function utility(name: string): string {
+  const start = css.indexOf(`@utility ${name} {`);
+  return start < 0 ? "" : css.slice(start, css.indexOf("\n}", start));
+}
+
 describe("a long session name wraps inside its tile (#4907)", () => {
+  test("the title utility lets the button shrink and break, and beats the Button's one-line rule", () => {
+    const rules = utility("session-tile-title");
+    expect(rules).toMatch(/&:is\(button\)/);
+    expect(rules).toMatch(/white-space: normal/);
+    expect(rules).toMatch(/overflow-wrap: anywhere/);
+    expect(rules).toMatch(/min-width: 0/);
+  });
+
   for (const lang of ["en", "pt-BR"] as const) {
-    test(`${lang}: the title button may shrink and break, and is not forced onto one line`, async () => {
+    test(`${lang}: the title button wears the title utility`, async () => {
       await open(lang, LONG);
       const title = screen.queryByRole("button", { name: new RegExp(LONG) });
       expect(title).not.toBeNull();
-      const classes = (title?.className ?? "").split(/\s+/);
-      expect(classes).toContain("whitespace-normal");
-      expect(classes).toContain("wrap-anywhere");
-      expect(classes).toContain("min-w-0");
-      expect(classes).not.toContain("whitespace-nowrap");
+      expect((title?.className ?? "").split(/\s+/)).toContain("session-tile-title");
     });
   }
 });
