@@ -76,7 +76,8 @@ export const HarnessSetup = memo(function HarnessSetup(props: Readonly<HarnessSe
   /** Reads the host's templates again; a chosen one that is no longer there is dropped from the choice. */
   const readTemplates = useCallback(async () => {
     if (!props.canTemplates) return;
-    const got = await store.hostCommand(hostId, "harness.templates.list", {});
+    // A refused read leaves the choice as it was; the banner's Try again would drop the answer (#5052).
+    const got = await store.hostCommand(hostId, "harness.templates.list", {}, { retry: false });
     if (!got) return;
     setTemplates(got.templates);
     setTemplate((chosen) => (got.templates.some((item) => item.id === chosen) ? chosen : ""));

@@ -31,7 +31,8 @@ export function HarnessTemplatesSection(props: Readonly<{ store: AppStore; hostI
     order: [],
   });
   const refresh = useCallback(async () => {
-    const next = await store.hostCommand(hostId, "harness.templates.list", {});
+    // The section has its own Try again (it moves the focus to a row): the banner's would drop the answer (#5052).
+    const next = await store.hostCommand(hostId, "harness.templates.list", {}, { retry: false });
     setFailed(next === null);
     if (next) setTemplates(next.templates);
     return next?.templates ?? null;
