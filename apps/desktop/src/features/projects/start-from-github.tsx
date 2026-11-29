@@ -14,7 +14,8 @@ import { useT } from "@/i18n/context";
 import { refusalText } from "@/i18n/errors";
 import type { AppStore } from "@/lib/app-store";
 import { ActionButton, AppDialogContent, InlineNotice } from "@/shared/feedback/index.ts";
-import { FieldRow, NativeSelect } from "@/shared/layout/index.ts";
+import { useBusy } from "@/shared/hooks/index.ts";
+import { FieldRow, Form, NativeSelect } from "@/shared/layout/index.ts";
 
 /**
  * "Start from GitHub" (phase 37): pick a repository, optionally one of its issues, and the host
@@ -28,6 +29,7 @@ export function StartFromGithub(
   const t = useT();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const searching = useBusy();
   const [repos, setRepos] = useState<GithubRepoItem[] | null>(null);
   const [repo, setRepo] = useState<string | null>(null);
   /** The issues of `repo`: `loading` while they are read, `failed` when the host refused. */
@@ -154,16 +156,18 @@ export function StartFromGithub(
             </DialogHeader>
             {error && <InlineNotice tone="error">{error}</InlineNotice>}
             <section className="find-block">
-              <div className="flex gap-2">
-                <Input
-                  aria-label={t("githubStart.search")}
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                />
-                <ActionButton variant="outline" size="sm" onClick={() => load(query)}>
-                  {t("githubStart.searchButton")}
-                </ActionButton>
-              </div>
+              <Form variant="inline" onSubmit={() => searching.run(() => load(query))}>
+                <div className="flex gap-2">
+                  <Input
+                    aria-label={t("githubStart.search")}
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                  />
+                  <ActionButton type="submit" variant="outline" size="sm" pending={searching.busy}>
+                    {t("githubStart.searchButton")}
+                  </ActionButton>
+                </div>
+              </Form>
               {repos?.length === 0 && (
                 <p className="text-muted-foreground text-sm">{t("githubStart.noRepos")}</p>
               )}
