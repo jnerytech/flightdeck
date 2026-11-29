@@ -53,6 +53,12 @@ describe("Start from GitHub on a host with no allowed folder (#5068)", () => {
       const start = screen.queryByRole("button", { name: d.githubStart.start });
       expect(start).not.toBeNull();
       expect((start as HTMLButtonElement).disabled).toBe(true);
+      // The button says why it is off to a screen reader too, not only the note next to it.
+      const reason = (start?.getAttribute("aria-describedby") ?? "")
+        .split(" ")
+        .map((id) => document.getElementById(id)?.textContent ?? "")
+        .join(" ");
+      expect(reason).toContain(d.githubStart.noRoots);
     });
   }
 });
