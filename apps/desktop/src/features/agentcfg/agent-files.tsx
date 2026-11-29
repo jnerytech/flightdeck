@@ -68,7 +68,10 @@ function FileRow(
       <button
         type="button"
         aria-current={current ? "true" : undefined}
-        aria-label={t("agent.files.open", { name, origin: props.originLabel })}
+        aria-label={t(item.readOnly ? "agent.files.openReadOnly" : "agent.files.open", {
+          name,
+          origin: props.originLabel,
+        })}
         onClick={props.onOpen}
         className={cn(
           "flex w-full flex-col items-start gap-1 rounded-md border px-3 py-2 text-left text-sm hover:bg-accent",
