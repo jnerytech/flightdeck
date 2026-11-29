@@ -27,7 +27,7 @@ const WORDS = {
     remove: "Remove deploy-tools",
     removePlugin: "Remove plugin",
     update: "Update deploy-tools",
-    updateWhy: "Pinned at 1.2.0: unpin the version to update it.",
+    updateWhy: "This version is pinned: use Unpin version first to update it.",
     offline:
       "The host is offline: check that the daemon runs there (flightdeckd start) and that the network reaches its address.",
   },
@@ -43,7 +43,7 @@ const WORDS = {
     remove: "Remover deploy-tools",
     removePlugin: "Remover plugin",
     update: "Atualizar deploy-tools",
-    updateWhy: "Fixado em 1.2.0: solte a versão para atualizá-lo.",
+    updateWhy: "Esta versão está fixada: use Soltar versão antes de atualizar.",
     offline:
       "O host está offline: confira se o daemon roda lá (flightdeckd start) e se a rede alcança o endereço.",
   },
@@ -244,6 +244,10 @@ describe.each(["en", "pt-BR"] as const)(
       expect([button.getAttribute("aria-disabled"), button.disabled]).toEqual(["true", false]);
       const why = button.getAttribute("aria-describedby");
       expect(document.getElementById(why ?? "")?.textContent).toBe(w.updateWhy);
+      // The keyboard reaches it, and the mouse reads the reason on hover.
+      button.focus();
+      expect(document.activeElement === button).toBe(true);
+      expect(button.title).toBe(w.updateWhy);
       await click(button);
       expect(screen.queryByRole("dialog") === null).toBe(true);
       expect(asked.filter((a) => a.type === "plugins.preview").length).toBe(0);
