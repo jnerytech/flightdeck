@@ -250,7 +250,7 @@ describe("adding a device: the new device's side (#3478)", () => {
     await press("Check again");
     await settleMaybe(() => screen.queryByText("This device is not listed yet.") !== null);
     const held = document.activeElement;
-    expect(held?.closest("[data-add-box]") !== null).toBe(true);
+    expect(held?.textContent?.includes("This device is not listed yet.")).toBe(true);
   });
 
   test("the not-listed-yet line is Portuguese in Portuguese", async () => {
