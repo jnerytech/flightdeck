@@ -88,11 +88,15 @@ describe.each(["en", "pt-BR"] as const)("prompt library long text (%s)", (lang) 
       fireEvent.change(input, { target: { files: [new File(["x"], "s.yaml")] } });
     });
     await settle(() => document.querySelectorAll("li").length >= 2);
-    const items = Array.from(document.querySelectorAll("li"));
-    const name = items.find((li) => li.closest("ul")?.className.includes("font-mono"));
-    const left = items.find((li) => li.closest("ul")?.className.includes("text-destructive"));
+    const t = store.i18n.t;
+    const name = within(screen.getByRole("list", { name: t("snippets.file.found") })).getByRole(
+      "listitem",
+    );
+    const left = within(screen.getByRole("list", { name: t("snippets.file.errors") })).getByRole(
+      "listitem",
+    );
     await act(async () => {
-      fireEvent.click(screen.getAllByRole("button").at(-1) as HTMLElement);
+      fireEvent.click(screen.getByRole("button", { name: t("snippets.file.import") }));
     });
     await settle(() => document.querySelector("[role=status] p") !== null);
     const lines = Array.from(document.querySelectorAll("[role=status] p"));
