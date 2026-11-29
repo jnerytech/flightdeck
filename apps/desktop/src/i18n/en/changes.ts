@@ -56,6 +56,9 @@ export const changes = {
     retry: "Try again",
     refreshFailed: "Could not refresh the changes: {reason}",
     staleHint: "The diff below is the last one read. Press Refresh to try again.",
+    /** The host dropped after the diff was read: what is on screen is the last state read (#4771). */
+    hostOffline:
+      "{host} is offline. The diff below is the last one read. Press Refresh once it is back.",
     loading: "Reading the changes…",
     empty: "Nothing changed.",
     unavailable: "Cannot show the changes: {reason}",

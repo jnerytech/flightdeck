@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useT } from "@/i18n/context";
 import { refusalText } from "@/i18n/errors";
+import { useStoreSlice } from "@/lib/use-store";
 import { cn } from "@/lib/utils";
 import { ActionButton, ConfirmDialog, InlineNotice } from "@/shared/feedback/index.ts";
 import { useBreakpoint } from "@/shared/hooks/index.ts";
@@ -29,6 +30,9 @@ import { ReviewList } from "./review-list.tsx";
 
 // CodeMirror is ~800 KB of source and only opens with a file: it loads when an editor is opened.
 const FileEditor = lazy(() => import("./file-editor.tsx").then((m) => ({ default: m.FileEditor })));
+
+/** What the panel reads of the app's state: the host's status, for the line that says it dropped. */
+const PANEL_KEYS = ["hosts"] as const;
 
 /** How long the status line about a comment stays: 6 s, by the store's clock. */
 const NOTICE_MS = 6000;
@@ -83,6 +87,9 @@ export function ChangesPanel(
 ) {
   const t = useT();
   const { store, hostId, target } = props;
+  const { hosts } = useStoreSlice(store, PANEL_KEYS);
+  /** The host while it is offline: the diff on screen is the last one read (#4771). */
+  const offlineHost = hosts.find((h) => h.id === hostId && h.status === "offline");
   const [changes, setChanges] = useState<ChangesResult | null>(null);
   const [unavailable, setUnavailable] = useState<string | null>(null);
   const [comments, setComments] = useState<ReviewComment[]>([]);
@@ -212,16 +219,28 @@ export function ChangesPanel(
     setSelection((current) => select(current, path, side, line, extend));
   };
 
+  // A ref too: Ctrl+Enter twice in one event sees the first before React renders it (#4770).
+  const adding = useRef(false);
+  const [addPending, setAddPending] = useState(false);
   const addComment = async () => {
-    if (!selection || !body.trim()) return;
-    const added = await store.hostCommand(hostId, "review.add", {
-      target,
-      path: selection.path,
-      side: selection.side,
-      lineStart: selection.start,
-      lineEnd: selection.end,
-      body: body.trim(),
-    });
+    if (!selection || !body.trim() || adding.current) return;
+    adding.current = true;
+    setAddPending(true);
+    let added: unknown;
+    try {
+      added = await store.hostCommand(hostId, "review.add", {
+        target,
+        path: selection.path,
+        side: selection.side,
+        lineStart: selection.start,
+        lineEnd: selection.end,
+        body: body.trim(),
+      });
+    } finally {
+      // Free before the list reloads: the next comment must not wait for a slow list.
+      adding.current = false;
+      setAddPending(false);
+    }
     if (!added) return;
     closeComposer();
     say(t("changes.commentAdded"));
@@ -306,15 +325,16 @@ export function ChangesPanel(
         {blank ? t("changes.commentBlank") : t("changes.commentShortcut")}
       </p>
       <div className="flex gap-2">
-        <Button
+        <ActionButton
           type="button"
           size="sm"
           disabled={blank}
+          pending={addPending}
           aria-describedby={hintId}
           onClick={() => void addComment()}
         >
           {t("changes.addComment")}
-        </Button>
+        </ActionButton>
         <Button type="button" variant="outline" size="sm" onClick={closeComposer}>
           {t("common.cancel")}
         </Button>
@@ -418,6 +438,9 @@ export function ChangesPanel(
           {t("changes.refreshFailed", { reason: unavailable })} {t("changes.staleHint")}
         </InlineNotice>
       )}
+      {offlineHost && (
+        <InlineNotice>{t("changes.hostOffline", { host: offlineHost.name })}</InlineNotice>
+      )}
       {props.extra?.(changes, refresh, goToDrafts)}
       <div className="flex flex-wrap items-center gap-2">
         <ActionButton variant="outline" size="sm" onClick={() => refresh()}>
@@ -462,14 +485,14 @@ export function ChangesPanel(
             `${t("changes.reverted", { path: undo.path })} ${t("changes.undoFor", { n: undo.seconds })}`}
         </output>
         {undo && (
-          <Button
+          <ActionButton
             ref={undoButton}
             variant="outline"
             size="sm"
-            onClick={() => void undoRevert(undo.path)}
+            onClick={() => undoRevert(undo.path)}
           >
             {t("changes.undo")}
-          </Button>
+          </ActionButton>
         )}
       </div>
       {changes.files.length === 0 ? (
@@ -500,7 +523,7 @@ export function ChangesPanel(
           comments={comments}
           onUpdate={updateComment}
           onRemove={(id) => void removeComment(id)}
-          onSend={() => void send()}
+          onSend={send}
           {...(props.onCompose
             ? {
                 onCompose: () =>

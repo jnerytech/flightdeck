@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import type { ChangesResult, ReviewComment } from "@flightdeck/protocol";
 import { translator } from "../../src/i18n/index.ts";
 import { registerDom } from "../dom.ts";
+import { hostlessState } from "../fake-host.ts";
 
 registerDom();
 const { act, cleanup, fireEvent, render, screen } = await import("@testing-library/react");
@@ -96,6 +97,7 @@ async function show(language: "en" | "pt-BR", anchored = 1, comments = COMMENTS)
         : { ok: true, data: CHANGES },
     hostCommand: async (_host: string, type: string) =>
       type === "review.list" ? { comments } : null,
+    ...hostlessState,
     watchChanges: () => () => {},
     system: { canOpenPaths: () => false, copyText: async () => {} },
     later: () => () => {},

@@ -3,6 +3,7 @@ import type { ChangesResult, ReviewComment } from "@flightdeck/protocol";
 import { reviewMessage } from "@flightdeck/protocol";
 import { translator } from "../../src/i18n/index.ts";
 import { registerDom } from "../dom.ts";
+import { hostlessState } from "../fake-host.ts";
 
 registerDom();
 const { act, cleanup, fireEvent, render, screen } = await import("@testing-library/react");
@@ -82,6 +83,7 @@ function fakeStore(comments: ReviewComment[] = []) {
       }
       return null;
     },
+    ...hostlessState,
     watchChanges: () => () => {},
     system: { canOpenPaths: () => false, copyText: async () => {} },
     later: () => () => {},

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { liveScreen, registerDom } from "../dom.ts";
+import { hostlessState } from "../fake-host.ts";
 import { uiIdle } from "../wait.ts";
 
 registerDom();
@@ -36,6 +37,7 @@ const panel = async (language: "en" | "pt-BR") => {
       data: { target: "session:abc", root: "/repo", base: null, files: [secret, file("a.txt")] },
     }),
     hostCommand: async () => null,
+    ...hostlessState,
     watchChanges: () => () => {},
     system: { canOpenPaths: () => false },
     i18n: { t: translator(language) },

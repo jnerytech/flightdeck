@@ -87,6 +87,15 @@ export function onWire(call: (payload: unknown) => Promise<unknown>): HostHandle
   };
 }
 
+/** The state a hand-built store hands a screen that reads the hosts: none, so the same object every time. */
+const NO_HOSTS = { hosts: [] };
+
+/**
+ * The two seams a screen reading `useStoreSlice` needs of a hand-built store (a stub that is not
+ * `fakeHostStore`): no host, and nothing ever changes. Spread it into the stub.
+ */
+export const hostlessState = { subscribe: () => () => {}, getState: () => NO_HOSTS };
+
 /**
  * Puts a test between a real store and its real host (#1870): every command goes through
  * `intercept`, which answers it, makes it fail or waits, and calls `next()` for the host's own
