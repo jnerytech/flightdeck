@@ -15,7 +15,7 @@ import { Switch } from "@/components/ui/switch";
 import { useT } from "@/i18n/context";
 import { cn } from "@/lib/utils";
 import { Spinner, WaitAnnouncement } from "@/shared/feedback/index.ts";
-import { useInFlight } from "@/shared/hooks/index.ts";
+import { useInFlight, useReportBusy } from "@/shared/hooks/index.ts";
 import { FieldRowContext } from "./field-row-context.ts";
 
 /** What a form is laid out for: a page, a dialog's body, a bordered panel, or a part of a panel. */
@@ -160,6 +160,8 @@ export function FormActions(
     disabled?: boolean;
     /** The form is working (a command is running): the primary shows a spinner and does nothing. */
     busy?: boolean;
+    /** Cancel stops the work that is running (an abort): it stays on while `busy`, and the dialog around may close (#4939). */
+    cancelsWork?: boolean;
     /** Why the primary button is disabled: shown under the buttons, never silent. */
     disabledReason?: ReactNode;
     /** The secondary button's label; the button only exists with `onCancel`. */
@@ -174,7 +176,11 @@ export function FormActions(
   const variant = useContext(VariantContext);
   const id = useId();
   const stage = useInFlight(Boolean(props.busy));
+  // A dialog around the form stays open while it works: Esc and × would close it with the save still out (#4939).
+  const holdsClose = Boolean(props.busy) && !props.cancelsWork;
+  useReportBusy(holdsClose);
   const t = useT();
+  const cancelReason = useId();
   const primary = useRef<HTMLButtonElement>(null);
   const pressed = useRef(false);
   const holdsFocus = useRef(false);
@@ -207,7 +213,14 @@ export function FormActions(
         )}
       >
         {props.onCancel && (
-          <Button type="button" variant="ghost" onClick={props.onCancel}>
+          // Off while the save is out: a Cancel then would close the form and the save would still land (#4939).
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={holdsClose}
+            {...(holdsClose ? { "aria-describedby": cancelReason } : {})}
+            onClick={props.onCancel}
+          >
             {props.cancel}
           </Button>
         )}
@@ -232,6 +245,11 @@ export function FormActions(
           )}
         </Button>
         <WaitAnnouncement stage={stage} />
+        {holdsClose && props.onCancel && (
+          <span id={cancelReason} className="sr-only">
+            {t("inFlight.cancelWaits")}
+          </span>
+        )}
       </div>
       {reason && (
         <p

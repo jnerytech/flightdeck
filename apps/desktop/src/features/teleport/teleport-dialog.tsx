@@ -204,6 +204,7 @@ export const TeleportDialog = memo(function TeleportDialog(props: TeleportDialog
               disabled={!target || !repo.trim()}
               disabledReason={t(target ? "teleportUi.repoReason" : "teleportUi.pickHostReason")}
               busy={phase.at === "preparing"}
+              cancelsWork
               cancel={t("teleportUi.cancel")}
               onCancel={leave}
             />
@@ -257,6 +258,7 @@ export const TeleportDialog = memo(function TeleportDialog(props: TeleportDialog
             <FormActions
               submit={t("teleportUi.move")}
               busy
+              cancelsWork
               {...(phase.finishing
                 ? { cancel: t("teleportUi.close"), onCancel: close }
                 : { cancel: t("teleportUi.cancel"), onCancel: () => stop.current?.abort() })}
