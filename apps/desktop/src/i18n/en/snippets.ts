@@ -25,6 +25,8 @@ export const snippets = {
     favorite: "Favorite {name}",
     unfavorite: "Unfavorite {name}",
     picker: "Command snippets",
+    pickerEmpty: "No command snippet yet. Create one on the Snippets screen.",
+    pickerFailed: "Could not read this host's snippets.",
     useSnippet: "Use",
     useFor: "Use {name}",
     newSnippet: "New snippet",
