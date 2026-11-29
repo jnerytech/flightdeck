@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n/context";
 import { workflowIssueText } from "@/i18n/errors";
 import { ConfirmDialog, InlineNotice } from "@/shared/feedback/index.ts";
+import { focusPageTitle } from "@/shared/hooks/index.ts";
 import { EmptyState, ErrorState, LoadingState, Page, Stack } from "@/shared/layout/index.ts";
 import type { T } from "../../i18n/index.ts";
 import type { AppStore } from "../../lib/app-store.ts";
@@ -143,7 +144,10 @@ export function WorkflowsPage(
         <ErrorState
           message={t("workflowsUi.failed")}
           retryLabel={t("workflowsUi.retry")}
-          onRetry={() => void reload()}
+          onRetry={() => {
+            focusPageTitle();
+            void reload();
+          }}
         />
       )}
       {!failed && workflows === null && <LoadingState label={t("workflowsUi.loading")} />}

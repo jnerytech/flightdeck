@@ -101,6 +101,20 @@ describe.each(["en", "pt-BR"] as const)("the Workflows page, a refused load (%s)
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  // #4784: Try again leaves the page while the list is read again, so the focus must go to the title, not the body.
+  test("after Try again the focus is on the page title", async () => {
+    await page(lang, (type, nth) => {
+      if (type === "workflow.list") return nth === 1 ? null : { workflows: [WORKFLOW] };
+      return null;
+    });
+    (screen.queryByRole("button", { name: w.retry }) as HTMLElement).focus();
+    await click(w.retry);
+    await settle(() => screen.queryByRole("listitem", { name: w.item }) !== null);
+    const title = document.querySelector("[data-slot=page-title]");
+    expect(title).not.toBeNull();
+    expect(document.activeElement === title).toBe(true);
+  });
+
   test("a refused refresh after Trust keeps the list, shows the alert and Try again reloads it", async () => {
     const { asked } = await page(lang, (type, nth) => {
       if (type === "workflow.list") return nth === 2 ? null : { workflows: [WORKFLOW] };

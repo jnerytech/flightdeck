@@ -65,6 +65,20 @@ describe("list-load-error", () => {
     expect(retry()).toBeNull();
   });
 
+  // #4782: Try again leaves the page while the list is read again, so the focus must go to the title, not the body.
+  test("after Try again the focus is on the page title", async () => {
+    await openActions(["fail", "ok"]);
+    await settleMaybe(() => retry() !== null, 3000);
+    await act(async () => {
+      (retry() as HTMLElement).focus();
+      fireEvent.click(retry() as HTMLElement);
+    });
+    await settleMaybe(() => empty() !== null, 3000);
+    const title = document.querySelector("[data-slot=page-title]");
+    expect(title).not.toBeNull();
+    expect(document.activeElement === title).toBe(true);
+  });
+
   test("a retry that fails again keeps the error", async () => {
     await openActions(["fail", "fail"]);
     await settleMaybe(() => retry() !== null, 3000);
