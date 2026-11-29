@@ -101,6 +101,11 @@ export function HostWorktrees(props: Readonly<{ store: AppStore; host: HostView 
   // Only the latest read speaks: a slow older answer must not undo a newer one.
   const latest = useRef(0);
   const retryFocus = useRetryFocus();
+  // After a confirmed removal the Remove button is off (the ticks are gone): the focus goes to Scan again,
+  // which stays in the panel, and a cancel gives it back to Remove (#4879).
+  const removeButton = useRef<HTMLButtonElement>(null);
+  const scanButton = useRef<HTMLButtonElement>(null);
+  const confirmed = useRef(false);
   const read = useCallback(async () => {
     const mine = ++latest.current;
     setFailed(false);
@@ -231,6 +236,7 @@ export function HostWorktrees(props: Readonly<{ store: AppStore; host: HostView 
                   {count === 1 ? t("worktrees.countOne") : t("worktrees.count", { n: count })}
                 </span>
                 <ActionButton
+                  ref={scanButton}
                   size="sm"
                   variant="outline"
                   onClick={() => {
@@ -322,12 +328,16 @@ export function HostWorktrees(props: Readonly<{ store: AppStore; host: HostView 
                       {/* The reason is a line of the panel, not ActionButton's box hung off the button: at 390 px
                       that box covered the next group (#3999, as #3862 for the host overview). */}
                       <ActionButton
+                        ref={removeButton}
                         variant="destructive"
                         size="sm"
                         className="self-start"
                         disabled={chosen.length === 0 || removing}
                         aria-describedby={chosen.length === 0 ? reasonId : undefined}
-                        onClick={() => setConfirming(true)}
+                        onClick={() => {
+                          confirmed.current = false;
+                          setConfirming(true);
+                        }}
                       >
                         {removeLabel}
                       </ActionButton>
@@ -362,8 +372,12 @@ export function HostWorktrees(props: Readonly<{ store: AppStore; host: HostView 
               })}
               confirmLabel={t("worktrees.removeConfirm")}
               destructive
+              onRestoreFocus={() =>
+                (confirmed.current ? scanButton : removeButton).current?.focus()
+              }
               onCancel={() => setConfirming(false)}
               onConfirm={() => {
+                confirmed.current = true;
                 setConfirming(false);
                 void remove();
               }}
