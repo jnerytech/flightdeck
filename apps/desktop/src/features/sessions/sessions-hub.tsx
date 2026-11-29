@@ -130,6 +130,11 @@ export function SessionsHub(
   /** A host whose list has not arrived yet has not said it has no session. */
   const listsArrived = state.hosts.every((h) => h.status !== "online" || state.hub[h.id]);
   const narrowed = Boolean(scoped) || Boolean(only) || Boolean(picked);
+  /** The empty state goes with its button once the list fills: the focus moves to the page title, not to the body (#5038). */
+  const leaveEmpty = (fill: () => void) => {
+    focusPageTitle();
+    fill();
+  };
   const showAll = () => {
     clearOnly();
     store.setWorktreeFilter(null);
@@ -245,11 +250,17 @@ export function SessionsHub(
               title={t("hub.noMatch")}
               action={
                 active > 0 || applied.text.trim() !== "" ? (
-                  <Button variant="outline" onClick={() => set(DEFAULT_HUB_FILTER)}>
+                  <Button
+                    variant="outline"
+                    onClick={() => leaveEmpty(() => set(DEFAULT_HUB_FILTER))}
+                  >
                     {t("hub.clearFilters")}
                   </Button>
                 ) : (
-                  <Button variant="outline" onClick={() => set({ showArchived: true })}>
+                  <Button
+                    variant="outline"
+                    onClick={() => leaveEmpty(() => set({ showArchived: true }))}
+                  >
                     {t("hub.showArchived")}
                   </Button>
                 )
@@ -343,7 +354,15 @@ export function SessionsHub(
           );
         })}
         {hidden > 0 && (
-          <Button variant="outline" className="self-center" onClick={showMore}>
+          <Button
+            variant="outline"
+            className="self-center"
+            onClick={() => {
+              // The last batch takes the button away: the focus goes to the page title, not to the body (#5039).
+              if (hidden <= HUB_ROW_CAP) focusPageTitle();
+              showMore();
+            }}
+          >
             {t("hub.showMore", { n: Math.min(hidden, HUB_ROW_CAP) })}
           </Button>
         )}
