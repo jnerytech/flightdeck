@@ -226,8 +226,17 @@ export function FileViewer(
         )}
         {phase.name === "refused" && (
           <Inline gap={2}>
-            <InlineNotice>{phase.message}</InlineNotice>
-            <Button type="button" variant="outline" size="sm" onClick={read}>
+            <InlineNotice tone="error">{phase.message}</InlineNotice>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                read();
+                // The pressed button leaves with the refusal: the viewer keeps the focus.
+                region.current?.focus({ preventScroll: true });
+              }}
+            >
               {t("files.readRetry")}
             </Button>
           </Inline>
