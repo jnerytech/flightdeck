@@ -1,6 +1,6 @@
 import type { GithubRepoItem, Issue } from "@flightdeck/protocol";
 import { GitBranch } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -28,6 +28,7 @@ export function StartFromGithub(
   const { store, hostId } = props;
   const t = useT();
   const [open, setOpen] = useState(false);
+  const noRootsId = useId();
   const [query, setQuery] = useState("");
   const searching = useBusy();
   const [repos, setRepos] = useState<GithubRepoItem[] | null>(null);
@@ -254,7 +255,7 @@ export function StartFromGithub(
             )}
             <section className="find-block">
               {roots.length === 0 ? (
-                <InlineNotice>{t("githubStart.noRoots")}</InlineNotice>
+                <InlineNotice id={noRootsId}>{t("githubStart.noRoots")}</InlineNotice>
               ) : (
                 <NativeSelect
                   aria-label={t("githubStart.folder")}
@@ -293,6 +294,7 @@ export function StartFromGithub(
               <ActionButton
                 disabled={!repo || !root}
                 {...(repo ? {} : { disabledReason: t("githubStart.pickRepo") })}
+                {...(repo && roots.length === 0 ? { "aria-describedby": noRootsId } : {})}
                 onClick={start}
               >
                 {t("githubStart.start")}
