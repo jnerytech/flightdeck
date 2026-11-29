@@ -22,8 +22,16 @@ afterEach(async () => {
 // Issue #4903: a message the host refuses, or sent to a host that is offline, left the tile's box empty.
 // It comes back to the box with the line the session's own box shows (#4466).
 const WORDS = {
-  en: { line: "Not sent: the message is back in the box.", box: "Message to solo" },
-  "pt-BR": { line: "Não enviada: a mensagem voltou para a caixa.", box: "Mensagem para solo" },
+  en: {
+    line: "Not sent: the message is back in the box.",
+    box: "Message to solo",
+    send: "Send",
+  },
+  "pt-BR": {
+    line: "Não enviada: a mensagem voltou para a caixa.",
+    box: "Mensagem para solo",
+    send: "Enviar",
+  },
 } as const;
 
 function Live(props: { store: InstanceType<typeof AppStore>; hostId: string; projectKey: string }) {
@@ -44,7 +52,7 @@ function Live(props: { store: InstanceType<typeof AppStore>; hostId: string; pro
 type Connections = Map<string, { request(type: string, payload: unknown): Promise<unknown> }>;
 
 /** One tile of a live session; `how` says what the host does with the next message. */
-async function open(lang: "en" | "pt-BR", how: "refuse" | "offline") {
+async function open(lang: "en" | "pt-BR", how: "refuse" | "offline" | "take") {
   const d = makeDaemon(cleanups);
   const server = d.listen();
   const store = new AppStore(memoryPlatform(false, lang).platform, {
@@ -107,5 +115,27 @@ describe("a tile's message the host did not take comes back (#4903)", () => {
         );
       });
     }
+  }
+});
+
+// Issue #4908: the send icon exists only while the box holds text; pressed from the keyboard it unmounts
+// with the text and the focus fell to the page. It goes to the box.
+describe("the focus after Send on a tile (#4908)", () => {
+  for (const lang of ["en", "pt-BR"] as const) {
+    test(`${lang}: the send icon pressed from the keyboard leaves the focus in the box`, async () => {
+      await open(lang, "take");
+      const w = WORDS[lang];
+      const tile = screen.getByRole("region", { name: "solo" });
+      const box = within(tile).getByLabelText(w.box) as HTMLTextAreaElement;
+      await act(async () => {
+        fireEvent.change(box, { target: { value: "a message" } });
+      });
+      const send = within(tile).getByRole("button", { name: w.send });
+      send.focus();
+      await act(async () => {
+        fireEvent.click(send);
+      });
+      expect(await settleMaybe(() => document.activeElement === box, 2000)).toBe(true);
+    });
   }
 });
