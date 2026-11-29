@@ -7,6 +7,8 @@ registerDom();
 const { act, cleanup, fireEvent, render, within } = await import("@testing-library/react");
 const screen = liveScreen(within);
 const { ArenaView } = await import("../../src/features/board/arena-view.tsx");
+const { TContext } = await import("../../src/i18n/context.tsx");
+const { translator } = await import("../../src/i18n/index.ts");
 
 afterEach(cleanup);
 
@@ -58,6 +60,33 @@ const diff: CardDiff = {
 };
 
 describe("ArenaView", () => {
+  // Issue #5022: a check's status is worded in the app language, as the run timeline words it.
+  test.each([
+    ["en", "Variant a", ["verify: completed", "lint: failed", "odd: paused-by-host"]],
+    ["pt-BR", "Variante a", ["verify: concluída", "lint: falhou", "odd: paused-by-host"]],
+  ] as const)("a variant's check statuses read in %s (#5022)", (language, name, lines) => {
+    const arena: Arena = {
+      cardId: "c1",
+      variants: [
+        variant({
+          checks: [
+            { stepId: "verify", status: "completed" },
+            { stepId: "lint", status: "failed" },
+            { stepId: "odd", status: "paused-by-host" },
+          ],
+        }),
+      ],
+    };
+    render(
+      <TContext.Provider value={translator(language)}>
+        <ArenaView arena={arena} loadDiff={async () => null} onChoose={() => {}} />
+      </TContext.Provider>,
+    );
+    const region = screen.queryByRole("region", { name }) as HTMLElement;
+    expect(region).not.toBeNull();
+    for (const line of lines) expect(region.textContent).toContain(line);
+  });
+
   test("a variant with changes and checks lists their totals and states", () => {
     const arena: Arena = {
       cardId: "c1",
@@ -78,8 +107,8 @@ describe("ArenaView", () => {
     render(<ArenaView arena={arena} loadDiff={async () => null} onChoose={() => {}} />);
     const region = screen.queryByRole("region", { name: "Variante a" }) as HTMLElement;
     expect(region.textContent).toContain("2 · +5 −1");
-    expect(region.textContent).toContain("verify: completed");
-    expect(region.textContent).toContain("lint: failed");
+    expect(region.textContent).toContain("verify: concluída");
+    expect(region.textContent).toContain("lint: falhou");
     expect(region.textContent).toContain("worktree gone");
     expect(region.textContent).toContain("2 min");
   });
