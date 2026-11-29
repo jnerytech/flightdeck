@@ -117,6 +117,8 @@ export interface AppState
   setupProbes: Record<string, SetupProbe>;
   /** Phase 16: the vault's list, metadata only (a value is only read to be delivered). */
   secrets: SecretMeta[];
+  /** The hosts that did not take the saved rules of each secret, by secret id: not in force there (#4634). */
+  vaultRulesRefused: Record<string, string[]>;
   /** Phase 16: the vault's usage log, newest first; never holds a value. */
   vaultUsage: UsageEntry[];
   /** Phase 17: the daemon's requests for a secret, waiting for the user; they join the queue. */
@@ -407,6 +409,7 @@ export function initialAppState(
     watches: {},
     names: {},
     secrets: new Vault(platform).list(),
+    vaultRulesRefused: {},
     vaultUsage: held.vaultUsage,
     vaultApprovals: [],
     externals: {},

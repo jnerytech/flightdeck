@@ -72,6 +72,9 @@ describe("regras-armazenamento: the app keeps each secret's rules and hands them
     await store.vaultRules.set(here.id, ALLOW);
     store.dispose();
     daemon.refuse.set("vault.rules.set", "regra inválida");
+    // The daemon still holds the saved rules from the first save, and a host that holds them is not out of force
+    // (#4634): this one cannot say what it holds, so the refusal is the notice.
+    daemon.refuse.set("vault.rules.get", "sem leitura");
     const again = new AppStore(platform, { baseDelayMs: 60_000 });
     cleanups.push(() => again.dispose());
     await again.init();

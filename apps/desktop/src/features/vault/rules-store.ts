@@ -5,7 +5,7 @@ import type {
   RuleIssue,
   VaultVerdict,
 } from "@flightdeck/protocol";
-import { inSequence, ruleLoosens } from "@flightdeck/protocol";
+import { canonicalJson, inSequence, ruleLoosens } from "@flightdeck/protocol";
 import {
   type Client,
   effectiveRules,
@@ -79,6 +79,8 @@ export interface VaultRulesCore {
   projectKeysOf(clientId: string): string[];
   /** Tells the screens that read the secrets (the clients' check) to read them again. */
   secretsChanged(): void;
+  /** Tells the screens which hosts did not take the rules of each secret (#4634), by secret id. */
+  refusedChanged(refused: Readonly<Record<string, readonly string[]>>): void;
   /** A command to a host; a refusal comes back as a value instead of the banner. */
   request<C extends RulesCommand>(
     hostId: string,
@@ -103,6 +105,8 @@ export interface VaultRulesCore {
 export class VaultRulesSlice {
   /** What was last sent of each secret to each host (`hostId/secretId`), as text. */
   private readonly sent = new Map<string, string>();
+  /** The hosts that did not take the saved rules of each secret (#4634): what the editor shows as not applied. */
+  private readonly refused = new Map<string, Set<string>>();
   private timer: ReturnType<typeof setTimeout> | null = null;
   /** The send going on, or the last one: the next look waits for it, so two never overlap. */
   private run: Promise<void> = Promise.resolve();
@@ -164,14 +168,64 @@ export class VaultRulesSlice {
     }
     this.core.rules.set(secretId, rules);
     for (const hostId of accepted) {
-      this.sent.set(
-        `${hostId}/${secretId}`,
-        JSON.stringify(this.effective(secret as SecretMeta, rules)),
-      );
+      this.took(hostId, secretId, JSON.stringify(this.effective(secret as SecretMeta, rules)));
     }
     // The screens that judge the rules (the clients' check) read them again.
     this.core.secretsChanged();
     return { ok: true };
+  }
+
+  /** The hosts that did not take the saved rules of a secret, so they are not in force there (#4634). */
+  refusedHosts(secretId: string): string[] {
+    const allowed = this.core.secrets().find((s) => s.id === secretId)?.allowedHosts ?? [];
+    const known = new Set(this.core.hosts().map((h) => h.id));
+    return [...(this.refused.get(secretId) ?? [])].filter(
+      (hostId) => known.has(hostId) && allowed.includes(hostId),
+    );
+  }
+
+  /**
+   * Sends the saved rules again to the online hosts that did not take them (#4634). The rules that allow carry
+   * the device's signature, asked here because the person pressed the button. The first refusal comes back; a
+   * host that takes the rules loses its mark either way.
+   */
+  async resend(secretId: string): Promise<{ ok: true } | RulesRefusal> {
+    const secret = this.core.secrets().find((s) => s.id === secretId);
+    if (!secret) return { ok: true };
+    const rules = this.effective(secret, this.core.rules.get(secretId));
+    const hosts = this.core.hosts();
+    const marked = this.refusedHosts(secretId);
+    const online = marked.filter((id) => hosts.find((h) => h.id === id)?.status === "online");
+    let refusal: RulesRefusal | null = null;
+    await inSequence(online, async (hostId) => {
+      const result = await this.put(hostId, { secretId, tags: secret.tags, rules });
+      if (result.ok) this.took(hostId, secretId, JSON.stringify(rules));
+      else refusal ??= result;
+    });
+    // A marked host that is offline is named, not left as a note that stays with no word why.
+    const skipped = marked.filter((id) => !online.includes(id));
+    const names = skipped.map((id) => hosts.find((h) => h.id === id)?.name ?? id).join(", ");
+    if (refusal) return refusal;
+    return skipped.length > 0 ? { ok: false, code: "offline", message: names } : { ok: true };
+  }
+
+  /** A host took the rules of a secret: what the app last sent it, and no mark of not applied. */
+  private took(hostId: string, secretId: string, text: string): void {
+    this.sent.set(`${hostId}/${secretId}`, text);
+    this.mark(secretId, hostId, false);
+  }
+
+  /** Records that a host took the rules of a secret (`false`) or did not (`true`), and tells the screens when it changes. */
+  private mark(secretId: string, hostId: string, refused: boolean): void {
+    const hosts = this.refused.get(secretId) ?? new Set<string>();
+    if (hosts.has(hostId) === refused) return;
+    if (refused) hosts.add(hostId);
+    else hosts.delete(hostId);
+    if (hosts.size > 0) this.refused.set(secretId, hosts);
+    else this.refused.delete(secretId);
+    this.core.refusedChanged(
+      Object.fromEntries([...this.refused].map(([id, set]) => [id, [...set]])),
+    );
   }
 
   /** A secret's rules as a host holds them, without the ones a client generated; null when it does not answer. */
@@ -203,19 +257,32 @@ export class VaultRulesSlice {
       const own = all[secret.id];
       if (!own || !secret.allowedHosts.includes(hostId)) continue;
       const rules = this.effective(secret, own);
-      this.sent.set(`${hostId}/${secret.id}`, JSON.stringify(rules));
       // No signature is asked here: nobody pressed Save. A host that wants one for rules that allow refuses, and
       // that is said (#3754); the rules are signed when the person saves them again.
-      void this.sendScoped(hostId, conn, secret, rules).catch((error: unknown) =>
-        this.core.fail(
-          error,
-          this.core.t()("vaultRulesUi.notResent", {
-            host: this.core.hosts().find((h) => h.id === hostId)?.name ?? hostId,
-            secret: secret.name,
-            message: error instanceof Error ? error.message : String(error),
-          }),
-        ),
-      );
+      this.busy++;
+      void this.sendScoped(hostId, conn, secret, rules)
+        .catch(async (error: unknown) => {
+          // A host that holds the very rules refused only the missing signature: nothing is out of force.
+          const held = await conn
+            .request("vault.rules.get", { secretId: secret.id })
+            .then((answer) => canonicalJson(answer.rules))
+            .catch(() => null);
+          if (held === canonicalJson(rules))
+            return this.took(hostId, secret.id, JSON.stringify(rules));
+          // What the host answered is what the app records: it does not hold them, and the editor says so.
+          this.mark(secret.id, hostId, true);
+          this.core.fail(
+            error,
+            this.core.t()("vaultRulesUi.notResent", {
+              host: this.core.hosts().find((h) => h.id === hostId)?.name ?? hostId,
+              secret: secret.name,
+              message: error instanceof Error ? error.message : String(error),
+            }),
+          );
+        })
+        .finally(() => {
+          this.busy--;
+        });
     }
   }
 
@@ -307,9 +374,10 @@ export class VaultRulesSlice {
           message: result.message,
         }),
       );
+      this.mark(secret.id, host.id, true);
       return null;
     }
-    this.sent.set(key, text);
+    this.took(host.id, secret.id, text);
     if (!scoped || !before?.includes(SCOPE_RULE_PREFIX)) return null;
     const client = this.core.clients().find((c) => text.includes(`${SCOPE_RULE_PREFIX}${c.id}:`));
     return client?.name ?? null;
@@ -366,5 +434,6 @@ export class VaultRulesSlice {
       }
     }
     await conn.request("vault.rules.set", { secretId: secret.id, tags: secret.tags, rules });
+    this.took(hostId, secret.id, JSON.stringify(rules));
   }
 }

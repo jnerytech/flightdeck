@@ -24,6 +24,8 @@ const NO_SESSIONS = {
   background: {},
   personas: {},
 };
+/** One object, as the store's state is: a slice read of a fresh one each time would never settle. */
+const RULES_STATE = { clientList: [], vaultRulesRefused: {}, hosts: [] };
 const REFUSED = { ok: false, code: "invalid_state", message: "sessão em uso" };
 const TEXT = "Não dá para fazer isso agora.";
 
@@ -42,7 +44,9 @@ describe("erros-com-solucao: refusals shown by forms", () => {
   test("the vault rules editor says what the code means, then the daemon's message", async () => {
     const store = {
       vaultRules: { get: () => [], set: async () => REFUSED },
-      getState: () => ({ clientList: [] }),
+      // The editor also reads which hosts did not take the saved rules (#4634): none here.
+      subscribe: () => () => {},
+      getState: () => RULES_STATE,
     } as unknown as AppStore;
     const secret = { id: "s1", name: "token", rules: [] } as never;
     const view = render(<RulesEditor store={store} secret={secret} onClose={() => {}} />);
