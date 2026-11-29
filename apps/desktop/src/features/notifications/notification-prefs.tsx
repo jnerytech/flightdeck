@@ -32,8 +32,6 @@ export function NotificationPrefs(
   const hintId = useId();
   const usesVolume = prefs.sound.mode !== "off";
   const usesFile = prefs.sound.mode === "file";
-  // The sound is "A file" but none is kept: the default tone plays (#4915).
-  const noFile = usesFile && !prefs.sound.fileName;
   // #4513: after an Unmute the button is gone: the focus goes to the next one (or the group), and the change is said.
   const [said, setSaid] = useState("");
   const group = useRef<HTMLFieldSetElement>(null);
@@ -54,6 +52,8 @@ export function NotificationPrefs(
   const [test, setTest] = useState<"delivered" | "blocked" | null>(null);
   // With the master switch off there is no system notification and no sound: what only feeds them waits.
   const off = !prefs.enabled;
+  // The sound is "A file" but none is kept: the default tone plays, unless the switch is off (#4915).
+  const noFile = usesFile && !off && !prefs.sound.fileName;
   // The last answer says nothing about a switch that is now off, nor after it is on again (#4891).
   useEffect(() => {
     if (off) setTest(null);
