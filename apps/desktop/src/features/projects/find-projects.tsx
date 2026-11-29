@@ -14,7 +14,8 @@ import { Input } from "@/components/ui/input";
 import { useT } from "@/i18n/context";
 import type { AppStore } from "@/lib/app-store";
 import { ActionButton, AppDialogContent, InlineNotice } from "@/shared/feedback/index.ts";
-import { NativeSelect } from "@/shared/layout/index.ts";
+import { useBusy } from "@/shared/hooks/index.ts";
+import { Form, FormActions, NativeSelect } from "@/shared/layout/index.ts";
 
 /** An example address, not a word to translate (the text sweep of #1597 reads literals in the markup). */
 const CLONE_URL_EXAMPLE = "https://github.com/owner/repo.git";
@@ -63,7 +64,9 @@ export function FindProjects(
     setScan((now) => now && { ...now, repos: now.repos.filter((r) => !added.includes(r.path)) });
     setPicked((now) => now.filter((path) => !added.includes(path)));
   };
+  const cloning = useBusy();
   const clone = async () => {
+    if (!url.trim() || !root) return;
     const cloned = await store.hostCommand(hostId, "projects.clone", {
       url: url.trim(),
       root,
@@ -113,7 +116,7 @@ export function FindProjects(
                               )
                             }
                           />
-                          <span className="font-mono text-xs">{repo.path}</span>
+                          <span className="check-path font-mono text-xs">{repo.path}</span>
                         </label>
                       </li>
                     ))}
@@ -131,36 +134,36 @@ export function FindProjects(
             </section>
             <section aria-label={t("findProjects.cloneTitle")} className="find-block">
               <p className="font-medium text-sm">{t("findProjects.cloneTitle")}</p>
-              <Input
-                aria-label={t("findProjects.url")}
-                placeholder={CLONE_URL_EXAMPLE}
-                value={url}
-                onChange={(e) => setUrl(e.target.value)}
-              />
-              <NativeSelect
-                aria-label={t("findProjects.root")}
-                value={root}
-                onChange={(e) => setRoot(e.target.value)}
-              >
-                {roots.map((folder) => (
-                  <option key={folder} value={folder}>
-                    {folder}
-                  </option>
-                ))}
-              </NativeSelect>
-              <Input
-                aria-label={t("findProjects.name")}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-              />
-              <ActionButton
-                size="sm"
-                disabled={!url.trim() || !root}
-                disabledReason={t("findProjects.urlHint")}
-                onClick={clone}
-              >
-                {t("findProjects.clone")}
-              </ActionButton>
+              <Form variant="dialog" onSubmit={() => cloning.run(clone)}>
+                <Input
+                  aria-label={t("findProjects.url")}
+                  placeholder={CLONE_URL_EXAMPLE}
+                  value={url}
+                  onChange={(e) => setUrl(e.target.value)}
+                />
+                <NativeSelect
+                  aria-label={t("findProjects.root")}
+                  value={root}
+                  onChange={(e) => setRoot(e.target.value)}
+                >
+                  {roots.map((folder) => (
+                    <option key={folder} value={folder}>
+                      {folder}
+                    </option>
+                  ))}
+                </NativeSelect>
+                <Input
+                  aria-label={t("findProjects.name")}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                />
+                <FormActions
+                  submit={t("findProjects.clone")}
+                  busy={cloning.busy}
+                  disabled={!url.trim() || !root}
+                  disabledReason={t("findProjects.urlHint")}
+                />
+              </Form>
             </section>
             <DialogFooter>
               <Button variant="ghost" onClick={() => setOpen(false)}>

@@ -206,6 +206,12 @@
   gap: 0.5rem;
 }
 
+/* A path in a row of such a list: it breaks inside the dialog, however long (#4947). */
+@utility check-path {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 /* A form block of the "find my projects" dialog. */
 @utility find-block {
   display: flex;
