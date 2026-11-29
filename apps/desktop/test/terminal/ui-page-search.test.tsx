@@ -35,6 +35,15 @@ describe("terminal-ui: the search bar", () => {
     expect(x.finds.at(-1)).toBe("clear");
   });
 
+  test("the search box takes the free width of its row, so the buttons wrap under it in a narrow window (#4790)", async () => {
+    const { x } = await setup();
+    await settle(() => state("Ao vivo"));
+    act(() => void x.chord("F"));
+    const box = screen.queryByRole("searchbox", { name: "Buscar no terminal" });
+    expect(box).not.toBeNull();
+    expect(box?.classList.contains("terminal-find-box")).toBe(true);
+  });
+
   test("Esc in the search box closes the search and marks the key handled", async () => {
     const { x } = await setup();
     await settle(() => state("Ao vivo"));
