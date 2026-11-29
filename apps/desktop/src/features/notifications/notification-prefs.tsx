@@ -254,7 +254,11 @@ export function NotificationPrefs(
             accept="audio/*,.mp3,.wav,.ogg,.m4a,.aac,.flac"
             disabled={!usesFile || off}
             aria-describedby={describe(!usesFile && `${hintId}-file`, off && offId)}
-            onChange={(e) => chooseFile(e.target.files?.[0])}
+            onChange={(e) => {
+              chooseFile(e.target.files?.[0]);
+              // A browser fires no change for the file already selected: emptied, the same file can be picked again after a failure (#4742).
+              e.target.value = "";
+            }}
           />
           {prefs.sound.fileName && (
             <span className="min-w-0 wrap-anywhere">{prefs.sound.fileName}</span>
