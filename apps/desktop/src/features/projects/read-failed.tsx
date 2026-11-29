@@ -11,8 +11,13 @@ import type { AppStore } from "../../lib/app-store.ts";
 export function ReadFailed(props: Readonly<{ store: AppStore; onRetry(): Promise<unknown> }>) {
   const { t } = props.store.i18n;
   const button = useRef<HTMLButtonElement>(null);
-  // The page title of the press, kept for when the notice is gone.
+  // The page title, kept from the moment the button holds the focus, for when the notice is gone.
   const title = useRef<HTMLElement | null>(null);
+  const keepTitle = (from: HTMLElement) => {
+    title.current =
+      from.closest("[data-slot=page]")?.querySelector<HTMLElement>("[data-slot=page-title]") ??
+      null;
+  };
   const [finished, setFinished] = useState(0);
   useEffect(() => {
     if (finished === 0) return;
@@ -22,7 +27,7 @@ export function ReadFailed(props: Readonly<{ store: AppStore; onRetry(): Promise
   }, [finished]);
   useEffect(
     () => () => {
-      // The notice left after a press: the focus fell to the body, so the page title takes it.
+      // The notice left while its button held the focus (a press, or the host's return): the focus fell to the body, so the page title takes it.
       const focus = document.activeElement;
       if (title.current?.isConnected && (!focus || focus === document.body)) title.current.focus();
     },
@@ -36,11 +41,9 @@ export function ReadFailed(props: Readonly<{ store: AppStore; onRetry(): Promise
           ref={button}
           variant="outline"
           size="sm"
+          onFocus={(event) => keepTitle(event.currentTarget)}
           onClick={(event) => {
-            title.current =
-              event.currentTarget
-                .closest("[data-slot=page]")
-                ?.querySelector<HTMLElement>("[data-slot=page-title]") ?? null;
+            keepTitle(event.currentTarget);
             const read = props.onRetry();
             // Before the button's own busy state ends, so both land in one render: the button is enabled when it takes the focus.
             const done = () => setFinished((n) => n + 1);
