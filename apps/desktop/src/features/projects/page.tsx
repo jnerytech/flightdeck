@@ -77,6 +77,13 @@ export function ProjectsPage(
   useEffect(() => {
     void reload();
   }, [reload]);
+  // The host was offline and is back: what the page holds is old, or its read was refused (#4941).
+  const offline = host?.status === "offline";
+  const wasOffline = useRef(false);
+  useEffect(() => {
+    if (wasOffline.current && !offline) void reload();
+    wasOffline.current = offline;
+  }, [offline, reload]);
   /** What a project added or started from here does: the list is read again. */
   const reloaded = () => void reload();
 
@@ -101,7 +108,7 @@ export function ProjectsPage(
   return (
     <Page title={t("projectsUi.title", { host: props.hostName })}>
       <div className="flex max-w-3xl flex-col gap-6">
-        {host?.status === "offline" && (
+        {offline && (
           <InlineNotice>{t("projectsUi.hostOffline", { host: props.hostName })}</InlineNotice>
         )}
         {loading && <LoadingState label={t("states.loadingProjects")} />}
