@@ -517,7 +517,9 @@ describe("worktrees-seguranca-ui: what is removed is what is on the screen (F7)"
       within(screen.getByRole("alertdialog")).getByRole("button", { name: "Remove worktrees" }),
     );
     const region = () => screen.getByRole("region", { name: "Worktrees" }).textContent ?? "";
-    await settle(() => region().includes("Removed 1 worktree") && !region().includes("Removed 1 worktrees"));
+    await settle(
+      () => region().includes("Removed 1 worktree") && !region().includes("Removed 1 worktrees"),
+    );
     expect(region()).toContain("git said no");
   });
 });
