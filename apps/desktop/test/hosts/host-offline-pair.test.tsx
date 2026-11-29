@@ -71,4 +71,26 @@ describe("host-offline-pair: Pair again on the banner of a host that refused its
     await pair(field as HTMLInputElement, "tok");
     expect(screen.queryByRole("alert")?.textContent).toBe("socket closed");
   });
+
+  test("a refused try puts the focus back on the field and ties the error to it (#4829)", async () => {
+    const field = banner(async () => "The host refused this token.") as HTMLInputElement;
+    expect(field).not.toBeNull();
+    await act(async () => {
+      fireEvent.change(field, { target: { value: "tok-1" } });
+    });
+    const button = screen.queryByRole("button", { name: "Pair again" }) as HTMLElement;
+    await act(async () => {
+      button.focus();
+      fireEvent.click(button);
+    });
+    const alert = screen.queryByRole("alert");
+    expect(alert?.textContent).toBe("The host refused this token.");
+    expect(document.activeElement === field).toBe(true);
+    expect(field.getAttribute("aria-invalid")).toBe("true");
+    expect(alert?.id !== "" && field.getAttribute("aria-describedby") === alert?.id).toBe(true);
+    await act(async () => {
+      fireEvent.change(field, { target: { value: "tok-2" } });
+    });
+    expect(field.getAttribute("aria-invalid")).not.toBe("true");
+  });
 });
