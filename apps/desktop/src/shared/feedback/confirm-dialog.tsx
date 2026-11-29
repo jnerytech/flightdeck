@@ -56,7 +56,10 @@ export function ConfirmDialog(
       >
         <AlertDialogHeader>
           <AlertDialogTitle>{props.confirmLabel}</AlertDialogTitle>
-          <AlertDialogDescription>{props.message}</AlertDialogDescription>
+          {/* A name with no space (a workflow, a host) breaks inside the dialog at 360 px (#4728). */}
+          <AlertDialogDescription className="min-w-0 wrap-anywhere">
+            {props.message}
+          </AlertDialogDescription>
           {props.warning && <p className="text-sm text-status-needs-you">{props.warning}</p>}
         </AlertDialogHeader>
         {props.children}
