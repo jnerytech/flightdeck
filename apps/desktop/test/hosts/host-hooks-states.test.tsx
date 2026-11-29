@@ -84,11 +84,18 @@ function mount(lang: "en" | "pt-BR", answers: Record<string, Answer>) {
     daemonUpdate: null,
     sessions: [],
   };
-  render(
+  const view = render(
     <TContext.Provider value={store.i18n.t}>
       <Harness store={store} host={host} />
     </TContext.Provider>,
   );
+  /** The same host with another connection status, as the app shows it when the connection drops. */
+  return (status: string) =>
+    view.rerender(
+      <TContext.Provider value={store.i18n.t}>
+        <Harness store={store} host={{ ...host, status }} />
+      </TContext.Provider>,
+    );
 }
 
 const section = (lang: "en" | "pt-BR") => screen.queryByRole("region", { name: WORDS[lang].panel });
@@ -226,6 +233,26 @@ describe.each(["en", "pt-BR"] as const)("the hooks panel of a host (%s)", (lang)
     await uiIdle();
     expect(document.activeElement === button(lang, WORDS[lang].uninstall)).toBe(true);
   });
+
+  test("Cancel after the host went offline puts the focus in the panel, not on the page (#4997)", () =>
+    withBrowserFocus(async () => {
+      const setStatus = mount(lang, { "hooks.status": async () => ABSENT });
+      await settleMaybe(() => inPanel(lang, WORDS[lang].absent));
+      button(lang, WORDS[lang].install)?.focus();
+      const opener = button(lang, WORDS[lang].install);
+      expect(opener).not.toBeNull();
+      fireEvent.click(opener as HTMLElement);
+      await act(async () => setStatus("offline"));
+      const dialog = screen.queryByRole("alertdialog");
+      const cancel =
+        dialog && within(dialog).queryByRole("button", { name: /^(Cancel|Cancelar)$/ });
+      expect(cancel).not.toBeNull();
+      await act(async () => {
+        if (cancel) fireEvent.click(cancel);
+      });
+      await uiIdle();
+      expect(section(lang)?.contains(document.activeElement) ?? false).toBe(true);
+    }));
 
   /** A status read that waits until the test answers it; the next ones answer at once with `later`. */
   function slowFirst(later: unknown) {
