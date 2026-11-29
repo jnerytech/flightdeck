@@ -110,6 +110,8 @@ function PreviewState(
   const { t } = props.store.i18n;
   // Try again removes its own button when the files come: the focus goes to the dialog's next control, not to its frame (#4958).
   const retryFocus = useRetryFocus();
+  // The error keeps its button while the read goes on, so a second press must not start a second read.
+  const reading = useRef(false);
   const holder = (node: ReactNode) => (
     <div ref={retryFocus.holder} tabIndex={-1}>
       {node}
@@ -131,7 +133,13 @@ function PreviewState(
     <ErrorState
       message={t(props.failed, { reason: refusalText(refused.code, refused.message, t, refused) })}
       retryLabel={t("timeline.retry")}
-      onRetry={() => void retryFocus.retry(props.onRetry)}
+      onRetry={() => {
+        if (reading.current) return;
+        reading.current = true;
+        void retryFocus.retry(props.onRetry).finally(() => {
+          reading.current = false;
+        });
+      }}
     />,
   );
 }
