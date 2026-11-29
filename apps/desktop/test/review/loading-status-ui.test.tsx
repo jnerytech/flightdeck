@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { translator } from "../../src/i18n/index.ts";
 import { liveScreen, registerDom } from "../dom.ts";
-import { fakeHostStore, onWire } from "../fake-host.ts";
+import { fakeHostStore, hostlessState, onWire } from "../fake-host.ts";
 import { settleMaybe } from "../wait.ts";
 
 registerDom();
@@ -31,6 +31,7 @@ describe("the first read of the Review screen is a status the page announces (#4
       const store = {
         hostRequest: () => new Promise(() => {}),
         hostCommand: async () => ({ comments: [] }),
+        ...hostlessState,
         watchChanges: () => () => {},
         system: { canOpenPaths: () => false, copyText: async () => {} },
         later: () => () => {},

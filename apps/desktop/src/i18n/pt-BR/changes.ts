@@ -56,6 +56,8 @@ export const changes = {
     retry: "Tentar de novo",
     refreshFailed: "Não deu para atualizar as mudanças: {reason}",
     staleHint: "O diff abaixo é o último que foi lido. Use Atualizar para tentar de novo.",
+    hostOffline:
+      "{host} está offline. O diff abaixo é o último lido. Use Atualizar quando ele voltar.",
     loading: "Lendo as mudanças…",
     empty: "Nada mudou.",
     unavailable: "Não dá para ver as mudanças: {reason}",

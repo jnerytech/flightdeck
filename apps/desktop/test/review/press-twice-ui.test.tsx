@@ -2,6 +2,7 @@ import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import type { ChangesResult } from "@flightdeck/protocol";
 import { translator } from "../../src/i18n/index.ts";
 import { liveScreen, registerDom } from "../dom.ts";
+import { hostlessState } from "../fake-host.ts";
 import { settleMaybe } from "../wait.ts";
 
 registerDom();
@@ -96,6 +97,7 @@ function opened(lang: Lang, drafts: boolean) {
       }
       return new Promise((resolve) => waiting.push({ type, resolve }));
     },
+    ...hostlessState,
     watchChanges: () => () => {},
     system: { canOpenPaths: () => false, copyText: async () => {} },
     later: () => () => {},

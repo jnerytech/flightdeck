@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import type { ChangesResult } from "@flightdeck/protocol";
 import { translator } from "../../src/i18n/index.ts";
 import { registerDom } from "../dom.ts";
+import { hostlessState } from "../fake-host.ts";
 
 registerDom();
 const { act, cleanup, fireEvent, render, screen } = await import("@testing-library/react");
@@ -56,6 +57,7 @@ function fakeStore(answers: Answer[]) {
     },
     hostCommand: async (_host: string, type: string) =>
       type === "review.list" ? { comments: [] } : null,
+    ...hostlessState,
     watchChanges: (_host: string, _target: string, onUpdate: (update: ChangesResult) => void) => {
       emit = onUpdate;
       return () => {};

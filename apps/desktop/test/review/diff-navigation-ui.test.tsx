@@ -2,6 +2,7 @@ import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import type { ChangesResult } from "@flightdeck/protocol";
 import { translator } from "../../src/i18n/index.ts";
 import { liveScreen, registerDom } from "../dom.ts";
+import { hostlessState } from "../fake-host.ts";
 import { settleMaybe } from "../wait.ts";
 
 registerDom();
@@ -124,6 +125,7 @@ const panelStore = () =>
     hostRequest: async () => ({ ok: true, data: CHANGES }),
     hostCommand: async (_host: string, type: string) =>
       type === "review.list" ? { comments: [] } : null,
+    ...hostlessState,
     watchChanges: () => () => {},
     system: { canOpenPaths: () => false, copyText: async () => {} },
     later: () => () => {},

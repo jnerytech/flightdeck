@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { registerDom } from "../dom.ts";
+import { hostlessState } from "../fake-host.ts";
 import { uiIdle } from "../wait.ts";
 
 registerDom();
@@ -114,6 +115,7 @@ describe("erros-com-solucao: refusals shown by forms", () => {
       const store = {
         hostRequest: async () => ({ ok: false, code, message: "sem mudanças" }),
         hostCommand: async () => null,
+        ...hostlessState,
         watchChanges: () => () => {},
         i18n: { t: translator("pt-BR") },
       } as unknown as AppStore;
