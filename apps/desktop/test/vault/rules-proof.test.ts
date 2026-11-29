@@ -359,9 +359,39 @@ describe("vault rules proof: rules a host did not take are shown as not applied 
     s.offline.add("a");
     const result = await s.rules.resend("s1");
     expect({ result, asked: s.asked, marked: s.rules.refusedHosts("s1") }).toEqual({
-      result: { ok: false, code: "offline", message: "host-a is offline" },
+      result: { ok: false, code: "offline", message: "host-a" },
       asked: [],
       marked: ["a"],
+    });
+  });
+
+  test("signing again with one marked host offline sends to the other and names the one it skipped", async () => {
+    const s = slice({ saved: ALLOW, answers: { a: { kind: "proof", proof: PROOF } } });
+    s.rules.onConnect("a", REFUSING as never);
+    s.rules.onConnect("b", REFUSING as never);
+    await flush();
+    s.offline.add("b");
+    const result = await s.rules.resend("s1");
+    expect({ result, sent: s.sent, marked: s.rules.refusedHosts("s1") }).toEqual({
+      result: { ok: false, code: "offline", message: "host-b" },
+      sent: ["a r1 proof"],
+      marked: ["b"],
+    });
+  });
+
+  test("a host that holds the rules with its keys in another order is not marked", async () => {
+    const s = slice({ saved: ALLOW });
+    const holding = {
+      request: async (type: string) => {
+        if (type === "vault.rules.get") return { rules: [{ decision: "allow", id: "r1" }] };
+        throw new Error("approval_proof_required");
+      },
+    };
+    s.rules.onConnect("a", holding as never);
+    await flush();
+    expect({ marked: s.rules.refusedHosts("s1"), events: s.events }).toEqual({
+      marked: [],
+      events: [],
     });
   });
 });
