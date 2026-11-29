@@ -104,21 +104,21 @@ export function AutomationsPage(
   const removalConfirmed = useRef(false);
   /** The switches and History buttons by their request key, to give one the focus back (#4628). */
   const controls = useRef(new Map<string, HTMLElement | null>());
-  const refocus = useRef<string | null>(null);
+  const refocus = useRef(new Set<string>());
   const control = (key: string) => (el: HTMLElement | null) => {
     if (el) controls.current.set(key, el);
     else controls.current.delete(key);
   };
   /** Where the form was opened from: when that control is gone once the form closes, the focus goes to New (#4630). */
   const opener = useRef<Element | null>(null);
-  const openForm = (what: Automation | "new") => {
-    opener.current = document.activeElement;
+  const openForm = (what: Automation | "new", from: Element) => {
+    opener.current = from;
     setEditing(what);
   };
   const guarded = async (key: string, work: () => Promise<void>) => {
     if (inFlight.current.has(key)) return;
     inFlight.current.add(key);
-    if (!key.startsWith("remove:")) refocus.current = key;
+    if (!key.startsWith("remove:")) refocus.current.add(key);
     setBusy(new Set(inFlight.current));
     try {
       await work();
@@ -157,10 +157,11 @@ export function AutomationsPage(
   // The pressed switch or History is off while its request runs and takes the focus with it: once the
   // answer is in (or refused) it gets the focus back. A person who moved on keeps theirs (#4628).
   useEffect(() => {
-    const key = refocus.current;
-    if (!key || busy.has(key)) return;
-    refocus.current = null;
-    if (focusIsLost()) controls.current.get(key)?.focus();
+    for (const key of refocus.current) {
+      if (busy.has(key)) continue;
+      refocus.current.delete(key);
+      if (focusIsLost()) controls.current.get(key)?.focus();
+    }
   }, [busy]);
 
   const replace = (automation: Automation) =>
@@ -222,7 +223,7 @@ export function AutomationsPage(
     <Page
       title={t("automationsUi.title", { project: props.projectName })}
       actions={
-        <Button ref={newButton} size="sm" onClick={() => openForm("new")}>
+        <Button ref={newButton} size="sm" onClick={(e) => openForm("new", e.currentTarget)}>
           <Plus aria-hidden="true" />
           {t("automationsUi.new")}
         </Button>
@@ -244,7 +245,9 @@ export function AutomationsPage(
             icon={Workflow}
             title={t("automationsUi.empty")}
             action={
-              <Button onClick={() => openForm("new")}>{t("automationsUi.emptyAction")}</Button>
+              <Button onClick={(e) => openForm("new", e.currentTarget)}>
+                {t("automationsUi.emptyAction")}
+              </Button>
             }
           />
         )}
@@ -317,7 +320,7 @@ export function AutomationsPage(
                     variant="ghost"
                     size="sm"
                     aria-label={t("automationsUi.editOf", { name: automation.name })}
-                    onClick={() => openForm(automation)}
+                    onClick={(e) => openForm(automation, e.currentTarget)}
                   >
                     {t("automationsUi.edit")}
                   </Button>

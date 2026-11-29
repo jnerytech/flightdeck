@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { liveScreen, registerDom } from "../dom.ts";
 import { memoryPlatform, seedHosts } from "../fixtures.ts";
-import { settle, settleMaybe } from "../wait.ts";
+import { settle, settleMaybe, stays } from "../wait.ts";
 
 registerDom();
 const { act, cleanup, fireEvent, render, within } = await import("@testing-library/react");
@@ -135,6 +135,10 @@ describe.each(["en", "pt-BR"] as const)("the Automations page, the keyboard focu
       fireEvent.click(buttonOf(w.turnOn) as HTMLElement);
     });
     (document.activeElement as HTMLElement | null)?.blur();
+    expect(
+      document.activeElement === document.body,
+      "the focus did not leave the dialog's button",
+    ).toBe(true);
     await act(async () => {
       gate.release(AUTOMATION);
     });
@@ -211,16 +215,19 @@ describe.each(["en", "pt-BR"] as const)("the Automations page, the keyboard focu
     });
     await settle(() => screen.queryByRole("list", { name: w.runs("nightly") }) !== null);
     const item = screen.queryByRole("list", { name: w.runs("nightly") })?.querySelector("li");
+    // happy-dom has no layout, so the utility class is the only thing to read.
     expect(
       item?.className.split(/\s+/).includes("wrap-anywhere"),
       "a long word in a firing would keep its whole width and scroll the list sideways",
     ).toBe(true);
   });
 
-  test("a first automation saved from the empty list leaves the focus on the New button", async () => {
+  /** Opens the form from the empty list's button and saves a first automation. */
+  const saveFirstFrom = async (focusOpener: boolean) => {
     await page(lang, (type) => (type === "automation.list" ? { automations: [] } : lists(type)));
     await settle(() => buttonOf(w.first) !== null);
-    (buttonOf(w.first) as HTMLElement).focus();
+    // Safari does not focus a button on a mouse click: the form is then opened with the focus on the page body.
+    if (focusOpener) (buttonOf(w.first) as HTMLElement).focus();
     await act(async () => {
       fireEvent.click(buttonOf(w.first) as HTMLElement);
     });
@@ -237,11 +244,48 @@ describe.each(["en", "pt-BR"] as const)("the Automations page, the keyboard focu
       fireEvent.click(buttonOf(w.save) as HTMLElement);
     });
     await settle(() => screen.queryByRole("listitem", { name: w.row("first") }) !== null);
-    await settleMaybe(() => isOn(buttonOf(w.newOne)), 3000);
+    await settleMaybe(() => isOn(buttonOf(w.newOne)), 1500);
+  };
+
+  test("a first automation saved from the empty list leaves the focus on the New button", async () => {
+    await saveFirstFrom(true);
     expect(
       isOn(buttonOf(w.newOne)),
       "the empty list's button went away with the form and the focus fell to the page body",
     ).toBe(true);
+  });
+
+  test("the same when the click never focused the empty list's button", async () => {
+    await saveFirstFrom(false);
+    expect(
+      isOn(buttonOf(w.newOne)),
+      "the form was opened with the focus on the body, which stays on the page, so the focus fell",
+    ).toBe(true);
+  });
+
+  test("a switch still gets its focus back when another control was pressed meanwhile", async () => {
+    const toggle = pending<unknown>();
+    const runs = pending<unknown>();
+    await page(lang, (type) => {
+      if (type === "automation.toggle") return toggle.answer;
+      return type === "automation.runs" ? runs.answer : lists(type);
+    });
+    await settle(() => switchOf() !== null);
+    await pressFocused(switchOf());
+    await act(async () => {
+      fireEvent.click(buttonOf(w.history("nightly")) as HTMLElement);
+    });
+    await act(async () => {
+      toggle.release({ ...AUTOMATION, enabled: false });
+    });
+    await settle(() => switchOf()?.hasAttribute("disabled") === false);
+    expect(
+      isOn(switchOf()),
+      "a second request in flight made the first one forget to give its focus back",
+    ).toBe(true);
+    await act(async () => {
+      runs.release({ runs: [] });
+    });
   });
 
   // happy-dom's Radix does not return the focus to the opener, so the test only checks that the page does not take it from the opener.
@@ -255,10 +299,11 @@ describe.each(["en", "pt-BR"] as const)("the Automations page, the keyboard focu
     await act(async () => {
       fireEvent.click(buttonOf(w.cancel) as HTMLElement);
     });
-    await settleMaybe(() => isOn(buttonOf(w.newOne)), 300);
-    expect(
-      isOn(buttonOf(w.newOne)),
-      "Cancel took the focus from the button that opened the form, which is still on the page",
-    ).toBe(false);
+    await settle(() => buttonOf(w.cancel) === null);
+    await stays(
+      () => !isOn(buttonOf(w.newOne)),
+      300,
+      "Cancel took the focus from the button that opened the form",
+    );
   });
 });
