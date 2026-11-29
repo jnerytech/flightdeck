@@ -20,6 +20,8 @@ function validKeep(text: string): number | null {
 
 type Scheduler = AppStore["backupScheduler"];
 type Busy = ReturnType<typeof useBusy>;
+/** What went wrong on the last press of a target's button, shown next to it until the next press. */
+type Trouble = "folder" | "drive" | null;
 
 /** Where the backup goes when the target is Drive: the sign-in state and its button. */
 function DriveTarget(
@@ -29,9 +31,11 @@ function DriveTarget(
     signing: Busy;
     refused: boolean;
     setRefused(refused: boolean): void;
+    trouble: Trouble;
+    setTrouble(trouble: Trouble): void;
   }>,
 ) {
-  const { scheduler, signing, refused, setRefused } = props;
+  const { scheduler, signing, refused, setRefused, trouble, setTrouble } = props;
   const t = useT();
   const toggleSignIn = async () => {
     if (scheduler.driveSignedIn) {
@@ -39,7 +43,14 @@ function DriveTarget(
       await scheduler.signOutDrive();
       return;
     }
-    setRefused((await scheduler.signInDrive()) === "refused");
+    setTrouble(null);
+    try {
+      setRefused((await scheduler.signInDrive()) === "refused");
+    } catch {
+      // #4735: no browser, no local port, no network or a locked vault: say so, never stay silent.
+      setRefused(false);
+      setTrouble("drive");
+    }
   };
   return (
     <Stack gap={1}>
@@ -50,6 +61,9 @@ function DriveTarget(
           : t("backupSchedule.driveSignedOut")}
       </p>
       {refused && <InlineNotice tone="warn">{t("backupSchedule.driveRefused")}</InlineNotice>}
+      {trouble === "drive" && (
+        <InlineNotice tone="error">{t("backupSchedule.driveFailed")}</InlineNotice>
+      )}
       <div>
         <Button
           type="button"
@@ -67,8 +81,24 @@ function DriveTarget(
 }
 
 /** Where the backup goes when the target is a folder: its path and the button that chooses it. */
-function FolderTarget(props: Readonly<{ scheduler: Scheduler; choosing: Busy }>) {
-  const { scheduler, choosing } = props;
+function FolderTarget(
+  props: Readonly<{
+    scheduler: Scheduler;
+    choosing: Busy;
+    trouble: Trouble;
+    setTrouble(trouble: Trouble): void;
+  }>,
+) {
+  const { scheduler, choosing, trouble, setTrouble } = props;
+  const choose = async () => {
+    setTrouble(null);
+    try {
+      await scheduler.chooseFolder();
+    } catch {
+      // #4735: the shell refused to open the dialog.
+      setTrouble("folder");
+    }
+  };
   const t = useT();
   return (
     <Stack gap={1}>
@@ -76,12 +106,15 @@ function FolderTarget(props: Readonly<{ scheduler: Scheduler; choosing: Busy }>)
         <span className="font-medium">{t("backupSchedule.folder")}: </span>
         {scheduler.folder ?? t("backupSchedule.noFolder")}
       </p>
+      {trouble === "folder" && (
+        <InlineNotice tone="error">{t("backupSchedule.folderFailed")}</InlineNotice>
+      )}
       <div>
         <Button
           type="button"
           variant="outline"
           disabled={choosing.busy}
-          onClick={() => choosing.run(() => scheduler.chooseFolder())}
+          onClick={() => choosing.run(choose)}
         >
           {t("backupSchedule.chooseFolder")}
         </Button>
@@ -136,6 +169,7 @@ export function BackupSchedulePanel(props: Readonly<{ store: AppStore }>) {
   const signing = useBusy();
   const choosing = useBusy();
   const [refused, setRefused] = useState(false);
+  const [trouble, setTrouble] = useState<Trouble>(null);
   // #2654: the form is waiting for the passphrase, or the passphrase was just set and the form left.
   const cadenceOn = scheduler.supported && scheduler.schedule().cadence !== "off";
   const waitingNow = cadenceOn && !scheduler.hasPassphrase;
@@ -202,7 +236,10 @@ export function BackupSchedulePanel(props: Readonly<{ store: AppStore }>) {
                     className="hit-control"
                     name={`${id}-target`}
                     checked={schedule.target === target}
-                    onChange={() => scheduler.setTarget(target)}
+                    onChange={() => {
+                      setTrouble(null);
+                      scheduler.setTarget(target);
+                    }}
                   />
                   {t(`backupSchedule.target.${target}`)}
                 </label>
@@ -216,9 +253,16 @@ export function BackupSchedulePanel(props: Readonly<{ store: AppStore }>) {
             signing={signing}
             refused={refused}
             setRefused={setRefused}
+            trouble={trouble}
+            setTrouble={setTrouble}
           />
         ) : (
-          <FolderTarget scheduler={scheduler} choosing={choosing} />
+          <FolderTarget
+            scheduler={scheduler}
+            choosing={choosing}
+            trouble={trouble}
+            setTrouble={setTrouble}
+          />
         )}
         <Form variant="inline" onSubmit={() => {}}>
           <Field

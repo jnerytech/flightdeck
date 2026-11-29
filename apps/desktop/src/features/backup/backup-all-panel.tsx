@@ -49,6 +49,7 @@ export function BackupAllPanel(props: Readonly<{ store: AppStore }>) {
   const exportField = useRef<HTMLInputElement>(null);
   const importField = useRef<HTMLInputElement>(null);
   const previewBox = useRef<HTMLElement>(null);
+  const restartButton = useRef<HTMLButtonElement>(null);
   const exporting = useBusy();
   const reading = useBusy();
   const restoring = useBusy();
@@ -111,11 +112,16 @@ export function BackupAllPanel(props: Readonly<{ store: AppStore }>) {
     // A preview applies once: it is gone either way, and the passphrase with it.
     setPreview(null);
     setFilePassphrase("");
-    importField.current?.focus();
+    // A finished restore that offers Restart now sends the focus there once it is on screen (#4736).
+    if (!(outcome.ok && store.backup.canRestart)) importField.current?.focus();
   };
 
   // #2653: the passphrase field is empty now and the preview mounts below it; take the person there.
   const previewShown = preview !== null;
+  const restartOffered = importNote?.restart === true;
+  useEffect(() => {
+    if (restartOffered) restartButton.current?.focus();
+  }, [restartOffered]);
   useEffect(() => {
     if (previewShown) previewBox.current?.focus();
   }, [previewShown]);
@@ -376,6 +382,7 @@ export function BackupAllPanel(props: Readonly<{ store: AppStore }>) {
             {importNote && <InlineNotice tone={importNote.tone}>{importNote.text}</InlineNotice>}
             {importNote?.restart && (
               <Button
+                ref={restartButton}
                 type="button"
                 disabled={restarting.busy}
                 onClick={() => restarting.run(() => store.backup.restart())}

@@ -3,6 +3,7 @@ import { createBackup } from "../../src/features/backup/backup-bundle.ts";
 import { registerDom } from "../dom.ts";
 import { fakeGoogle } from "../fake-google.ts";
 import { memoryPlatform, waitFor } from "../fixtures.ts";
+import { settleMaybe } from "../wait.ts";
 
 registerDom();
 const { act, cleanup, fireEvent, render, screen } = await import("@testing-library/react");
@@ -137,6 +138,18 @@ describe("backup-drive-restore-ui: restart after a restore (#4347)", () => {
     const busy = (control("Restart now") as HTMLButtonElement | null)?.disabled;
     await act(async () => release?.());
     expect({ restarts, busy }).toEqual({ restarts: 1, busy: true });
+  });
+
+  // #4736: the focus went back to the passphrase field, and the one control the person needs next was a Tab away.
+  test("where the app can restart, the focus lands on Restart now after a restore", async () => {
+    await open({ restart: async () => {} });
+    await restoreFromDrive();
+    const restart = control("Restart now");
+    const focused = await settleMaybe(
+      () => restart !== null && document.activeElement === restart,
+      2000,
+    );
+    expect(focused).toBe(true);
   });
 
   test("where the app cannot restart, the result offers no Restart now", async () => {
