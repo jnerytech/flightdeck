@@ -86,7 +86,9 @@ describe.each(["en", "pt-BR"] as const)(
           (screen.queryByLabelText(words.label) as HTMLSelectElement | null)?.options.length === 2,
       );
       await act(async () => {
-        fireEvent.change(screen.getByLabelText(words.label), { target: { value: "host:qa" } });
+        fireEvent.change(screen.queryByLabelText(words.label) as HTMLElement, {
+          target: { value: "host:qa" },
+        });
       });
       await press(words.apply);
       await press(words.apply);
