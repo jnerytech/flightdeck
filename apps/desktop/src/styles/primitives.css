@@ -141,8 +141,8 @@
   padding-inline: 0.75rem;
 }
 
-/* A name button (a file or a folder of the Files tree): it wraps and grows taller, so a long name stays inside a 360 px panel (#4676). */
-.name-button {
+/* A name button (data-name-button: a file or a folder of the Files tree): it wraps and grows taller, so a long name stays inside a 360 px panel (#4676). */
+[data-slot="button"][data-name-button] {
   height: auto;
   min-width: 0;
   flex-shrink: 1;

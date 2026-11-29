@@ -82,7 +82,7 @@ const press = async (name: string) => {
 
 test("the name button the tree uses wraps and grows taller in the stylesheet", () => {
   const css = readFileSync(resolve(import.meta.dir, "../../src/styles/primitives.css"), "utf8");
-  const rule = /\.name-button\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+  const rule = /\[data-name-button\]\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
   expect({
     wraps: /white-space:\s*normal/.test(rule),
     taller: /height:\s*auto/.test(rule),
@@ -147,9 +147,9 @@ describe.each(["en", "pt-BR"] as const)("the Files explorer edges (%s)", (lang) 
     const folder = button(LONG_DIR);
     expect({
       fileName: BREAKS.test(file?.querySelector("[data-name]")?.getAttribute("class") ?? ""),
-      fileButton: /\bname-button\b/.test(file?.getAttribute("class") ?? ""),
+      fileButton: file?.hasAttribute("data-name-button") === true,
       folderName: BREAKS.test(folder?.querySelector("[data-name]")?.getAttribute("class") ?? ""),
-      folderButton: /\bname-button\b/.test(folder?.getAttribute("class") ?? ""),
+      folderButton: folder?.hasAttribute("data-name-button") === true,
     }).toEqual({ fileName: true, fileButton: true, folderName: true, folderButton: true });
   });
 

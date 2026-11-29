@@ -17,8 +17,8 @@ type Folder = "loading" | FileListing | { refused: string };
 
 const pathOf = (dir: string, name: string) => (dir === "" ? name : `${dir}/${name}`);
 
-/** The class of a name button: it wraps and grows taller, so a long name stays inside a 360 px panel (#4676). */
-const NAME_BUTTON = "name-button";
+/** The mark of a name button: the stylesheet makes it wrap and grow taller, so a long name stays inside a 360 px panel (#4676). */
+const NAME_BUTTON = { "data-name-button": "" } as const;
 
 /**
  * The files of a session's repository as a tree (issue #506): folders open on click and are asked
@@ -151,7 +151,7 @@ export function FileExplorer(
                 type="button"
                 variant="ghost"
                 size="sm"
-                className={NAME_BUTTON}
+                {...NAME_BUTTON}
                 aria-expanded={open.has(path)}
                 onClick={() => toggle(path)}
               >
@@ -295,7 +295,7 @@ function FileName(props: Readonly<{ entry: FileEntry; onOpen(from: HTMLElement):
       type="button"
       variant="ghost"
       size="sm"
-      className={NAME_BUTTON}
+      {...NAME_BUTTON}
       onClick={(event) => props.onOpen(event.currentTarget)}
     >
       {name}
