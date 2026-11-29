@@ -192,10 +192,38 @@ describe.each(["en", "pt-BR"] as const)("needs-you-keyboard (%s)", (lang) => {
   test("a focus the person dropped on the page body stays there when a row goes", async () => {
     const { update } = await mount(lang, { hosts: [hostWith(["r1", "r2"])] });
     const own = rowOf("echo r1") as HTMLElement;
-    own.focus();
+    await act(async () => own.focus());
     await act(async () => own.blur());
     await update({ hosts: [hostWith(["r2"])] });
     await stays(() => document.activeElement === document.body, 300, "the focus stays on the body");
+  });
+
+  test("Enter on a focused row opens that row after the rows above it went", async () => {
+    const { update } = await mount(lang, { hosts: [hostWith(["r1", "r2", "r3", "r4"])] });
+    const own = rowOf("echo r3") as HTMLElement;
+    await act(async () => own.focus());
+    await update({ hosts: [hostWith(["r2", "r3", "r4"])] });
+    await act(async () => {
+      fireEvent.keyDown(rowOf("echo r3") as HTMLElement, { key: "Enter" });
+    });
+    expect(rowOf("echo r3")?.getAttribute("aria-pressed")).toBe("true");
+  });
+
+  test("Enter on a tab, switch or option of the detail pane is that control's", async () => {
+    await mount(lang, { hosts: [hostWith(["r1"])] });
+    await press("j");
+    const other = document.createElement("div");
+    other.setAttribute("role", "switch");
+    other.tabIndex = 0;
+    document.body.append(other);
+    try {
+      await act(async () => {
+        fireEvent.keyDown(other, { key: "Enter" });
+      });
+      expect(rowOf("echo r1")?.getAttribute("aria-pressed")).toBe("false");
+    } finally {
+      other.remove();
+    }
   });
 
   test("a focus the person moved off the list stays where it is when a row goes", async () => {
