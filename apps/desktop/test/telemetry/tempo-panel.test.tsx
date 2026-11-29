@@ -54,12 +54,14 @@ const LANGS = [
     empty: "No timing data for this session.",
     failed: "Could not read the timing of this session.",
     retry: "Try again",
+    notFound: "Not found on the host.",
   },
   {
     lang: "pt-BR",
     empty: "Sem dados de tempo para esta sessão.",
     failed: "Não foi possível ler o tempo desta sessão.",
     retry: "Tentar de novo",
+    notFound: "Não encontrado no host.",
   },
 ] as const;
 
@@ -77,6 +79,23 @@ for (const w of LANGS) {
       });
       await settle(() => screen.queryByText(w.empty, { exact: false }) !== null);
       expect(screen.queryByRole("alert")).toBeNull();
+    });
+
+    test("a refused read says why in the panel and sends nothing to the app banner (#4745)", async () => {
+      let banner = 0;
+      const store = {
+        hostCommand: async () => {
+          banner += 1;
+          return null;
+        },
+        hostRequest: async () => ({ ok: false, code: "not_found", message: "no such session" }),
+      } as never;
+      show(store, w.lang);
+      await settle(() => screen.queryByRole("alert") !== null);
+      expect(screen.queryAllByRole("alert")).toHaveLength(1);
+      expect(screen.queryByRole("alert")?.textContent).toContain(w.failed.replace(/\.$/, ""));
+      expect(screen.queryByRole("alert")?.textContent).toContain(w.notFound);
+      expect(banner).toBe(0);
     });
 
     test("a retry keeps the error and its button until the host answers, so the focus stays", async () => {
