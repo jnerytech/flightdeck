@@ -119,11 +119,13 @@ export function NeedsYou(
   if (chosen) lastAt.current = requests.findIndex((e) => e.key === selected);
   // The chosen entry went (answered, released) and no request takes its place: its buttons took the
   // focus with them, and the page body has it. It goes to the heading, from where Tab starts the list.
-  const hadChosen = useRef(false);
+  // An entry the person closed (Esc, Back) is still in the list: that is not the entry going.
+  const chosenKey = useRef<string | null>(null);
   useEffect(() => {
     const replaced = lastAt.current >= 0 && requests.length > 0;
-    if (hadChosen.current && !chosen && !replaced && focusLost()) titleRef.current?.focus();
-    hadChosen.current = chosen !== undefined;
+    const gone = chosenKey.current !== null && !entries.some((e) => e.key === chosenKey.current);
+    if (gone && !chosen && !replaced && focusLost()) titleRef.current?.focus();
+    chosenKey.current = chosen?.key ?? null;
   });
   useEffect(() => {
     if (selected === null || chosen) return;
