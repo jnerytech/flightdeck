@@ -58,7 +58,8 @@ export function SecretRow(
     wasRevealed.current = revealedNow;
   }, [revealedNow]);
   return (
-    <li className="flex flex-col gap-1 rounded-lg border p-3">
+    // A long name, tag or variable name breaks inside the row at 360 px (#4989); `overflow-wrap` is inherited.
+    <li className="wrap-anywhere flex flex-col gap-1 rounded-lg border p-3">
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-medium">{secret.name}</span>
         <span className="text-muted-foreground text-sm">{t(`vault.type.${secret.type}`)}</span>
