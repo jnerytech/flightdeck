@@ -1119,12 +1119,7 @@ describe("linha-do-tempo-falhas: where the keyboard starts (#4641)", () => {
     /** The dialog on top: the sheet is a dialog too, and stays under it. */
     const topDialog = () => screen.queryAllByRole("dialog").at(-1) ?? null;
     const tryAgain = { en: "Try again", "pt-BR": "Tentar de novo" } as const;
-    const cases = [
-      { lang: "en", rewind: "Rewind files to here (turn 1)" },
-      { lang: "pt-BR", rewind: "Voltar arquivos até aqui (turno 1)" },
-    ] as const;
-
-    for (const { lang } of cases) {
+    for (const lang of ["en", "pt-BR"] as const) {
       test(`the Rewind dialog keeps the focus inside after Try again, on a new refusal and on the files (${lang})`, async () => {
         let tries = 0;
         const { names } = await timeline(lang, {
@@ -1156,6 +1151,27 @@ describe("linha-do-tempo-falhas: where the keyboard starts (#4641)", () => {
         expect(document.activeElement === document.body).toBe(false);
       });
     }
+
+    test("a second press of Try again while the read goes on sends nothing", async () => {
+      const second = pending();
+      let reads = 0;
+      const { sent, names } = await timeline("en", {
+        "snapshots.list": async () => SNAPSHOTS,
+        "rewind.preview": async () => (++reads === 1 ? null : second.promise),
+      });
+      await click(names.rewind);
+      for (let press = 0; press < 2; press++) {
+        const retry = screen.queryByRole("button", { name: "Try again" });
+        expect(retry).not.toBeNull();
+        (retry as HTMLElement).focus();
+        await act(async () => {
+          fireEvent.click(retry as HTMLElement);
+        });
+      }
+      expect(sent.filter((type) => type === "rewind.preview")).toHaveLength(2);
+      await act(async () => second.settle(PREVIEW));
+      await settle(() => screen.queryByText("README.md") !== null);
+    });
 
     test("the Undo and the Fork dialogs keep the focus inside after Try again too", async () => {
       // The undo preview is read once when the sheet loads, then when its dialog opens.
