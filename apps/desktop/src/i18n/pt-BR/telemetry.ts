@@ -31,6 +31,11 @@ export const telemetry = {
     optinOutdated: "Desatualizada: instale de novo",
     optinConflictTitle: "Conflito",
     optinFailed: "Não foi possível ler o estado da telemetria deste host.",
+    optinInstalling: "Instalando…",
+    optinRemoving: "Removendo…",
+    refresh: "Atualizar",
+    refreshFailed: "Não foi possível atualizar o tempo desta sessão: {reason}",
+    lastReading: "Os prompts abaixo são a última leitura.",
     retry: "Tentar de novo",
     loadFailed: "Não foi possível ler o tempo desta sessão: {reason}",
     optinInstallOff: {

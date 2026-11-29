@@ -31,6 +31,11 @@ export const telemetry = {
     optinOutdated: "Out of date: install again",
     optinConflictTitle: "Conflict",
     optinFailed: "Could not read the telemetry status of this host.",
+    optinInstalling: "Installing…",
+    optinRemoving: "Removing…",
+    refresh: "Refresh",
+    refreshFailed: "Could not refresh the timing of this session: {reason}",
+    lastReading: "The prompts below are the last reading.",
     retry: "Try again",
     loadFailed: "Could not read the timing of this session: {reason}",
     optinInstallOff: {
