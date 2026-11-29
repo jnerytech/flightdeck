@@ -104,6 +104,56 @@ describe("isolation: what a file leaves in the globals is put back before the ne
   });
 });
 
+describe("isolation: a DOM method a file patched is put back before the next file, and named (#4864)", () => {
+  const PROTO_NAMES = (names: string[]) => names.filter((name) => name.includes(".prototype."));
+
+  test("a file that patched no DOM method leaves no prototype name", () => {
+    expect(PROTO_NAMES(restoreGlobals(captureGlobals()))).toEqual([]);
+  });
+
+  test("a method assigned on HTMLElement.prototype, which Element owns, is named and no longer shadows Element's", () => {
+    const snapshot = captureGlobals();
+    HTMLElement.prototype.getBoundingClientRect = () => ({ width: 7 }) as DOMRect;
+    let named: string[] = [];
+    try {
+      named = restoreGlobals(snapshot);
+    } finally {
+      Reflect.deleteProperty(HTMLElement.prototype, "getBoundingClientRect");
+    }
+    expect(named).toContain("HTMLElement.prototype.getBoundingClientRect");
+    expect(Object.hasOwn(HTMLElement.prototype, "getBoundingClientRect")).toBe(false);
+  });
+
+  test("a member named like an Object.prototype one (toString) that a file added is named and removed", () => {
+    const snapshot = captureGlobals();
+    HTMLElement.prototype.toString = () => "patched";
+    let named: string[] = [];
+    try {
+      named = restoreGlobals(snapshot);
+    } finally {
+      Reflect.deleteProperty(HTMLElement.prototype, "toString");
+    }
+    expect(named).toContain("HTMLElement.prototype.toString");
+    expect(Object.hasOwn(HTMLElement.prototype, "toString")).toBe(false);
+  });
+
+  test("a getter replaced on Element.prototype is the original getter again, and is named", () => {
+    const before = Object.getOwnPropertyDescriptor(Element.prototype, "scrollWidth");
+    const snapshot = captureGlobals();
+    Object.defineProperty(Element.prototype, "scrollWidth", { configurable: true, get: () => 5 });
+    let named: string[] = [];
+    try {
+      named = restoreGlobals(snapshot);
+    } finally {
+      if (before) Object.defineProperty(Element.prototype, "scrollWidth", before);
+    }
+    expect(named).toContain("Element.prototype.scrollWidth");
+    expect(Object.getOwnPropertyDescriptor(Element.prototype, "scrollWidth")?.get).toBe(
+      before?.get,
+    );
+  });
+});
+
 describe("isolation: a leak fails the run unless the mode is warn (#301)", () => {
   test("it throws the line, and in warn mode only prints it", () => {
     const before = process.env.FLIGHTDECK_ISOLATION;

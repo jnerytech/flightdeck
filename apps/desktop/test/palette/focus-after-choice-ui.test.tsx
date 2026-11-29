@@ -34,6 +34,7 @@ function mount(lang: Lang) {
   store.palette.recents = () => [];
   const state = store.getState();
   const went: string[] = [];
+  const closed: string[] = [];
   const page = (palette: boolean) => (
     <div>
       <button type="button">Opener</button>
@@ -43,7 +44,7 @@ function mount(lang: Lang) {
           store={store}
           costs={false}
           onSearch={() => {}}
-          onClose={() => {}}
+          onClose={() => void closed.push("close")}
           onOpenHit={() => {}}
           onGo={(target) => {
             went.push(target.kind);
@@ -57,7 +58,7 @@ function mount(lang: Lang) {
   const opener = screen.queryByRole("button", { name: "Opener" }) as HTMLButtonElement;
   opener.focus();
   view.rerender(page(true));
-  return { opener, went };
+  return { opener, went, closed };
 }
 
 /** Types the name of a row in the field, arrows down onto that row and presses Enter. */
@@ -97,5 +98,39 @@ describe.each(["en", "pt-BR"] as const)("the focus after a palette choice (%s)",
       went,
       onOpener: document.activeElement === opener, // NOSONAR: the boolean keeps a DOM node out of the failure diff
     }).toEqual({ went: ["settings"], onOpener: false });
+  });
+});
+
+describe.each(["en", "pt-BR"] as const)("leaving the palette without a choice (%s)", (lang) => {
+  test("Escape in the field closes it and the focus goes back to what opened it", async () => {
+    const { opener, closed } = mount(lang);
+    const field = screen.queryByLabelText(WORDS[lang].input) as HTMLInputElement;
+    await act(async () => {
+      fireEvent.keyDown(field, { key: "Escape" });
+    });
+    expect({
+      closed,
+      onOpener: document.activeElement === opener, // NOSONAR: the boolean keeps a DOM node out of the failure diff
+    }).toEqual({ closed: ["close"], onOpener: true });
+  });
+
+  test("a click on the page behind closes it and the focus goes back to what opened it", async () => {
+    const { opener, closed } = mount(lang);
+    await act(async () => {
+      fireEvent.pointerDown(document.body);
+    });
+    expect({
+      closed,
+      onOpener: document.activeElement === opener, // NOSONAR: the boolean keeps a DOM node out of the failure diff
+    }).toEqual({ closed: ["close"], onOpener: true });
+  });
+
+  test("a click inside the palette does not close it", async () => {
+    const { closed } = mount(lang);
+    const field = screen.queryByLabelText(WORDS[lang].input) as HTMLInputElement;
+    await act(async () => {
+      fireEvent.pointerDown(field);
+    });
+    expect(closed).toEqual([]);
   });
 });

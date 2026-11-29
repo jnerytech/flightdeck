@@ -14,6 +14,9 @@ const { TContext } = await import("../../src/i18n/context.tsx");
 afterEach(cleanup);
 const settle = waiter(3000);
 
+/** The text of the element that has the focus: a button of the list's empty state, never the page body. */
+const focusAt = () => document.activeElement?.textContent ?? "(none)";
+
 /** The history of a host whose list holds no session; `automated` runs are hidden by the filter. */
 async function emptyHistory(automated: number, initial?: { projectKey?: string }) {
   const store = new AppStore(memoryPlatform(false, "en").platform);
@@ -95,6 +98,64 @@ describe("history-filters: the filters say what they are, and an empty list says
       fireEvent.click(clear as HTMLElement);
     });
     expect((screen.queryByLabelText(en.historyUi.folder) as HTMLInputElement).value).toBe("");
+  });
+});
+
+// A button of an empty state that goes away when it is pressed must not drop the focus on the page body.
+describe("history-filters: the focus stays on the page after an empty state's button is pressed", () => {
+  test("Clear the filters", async () => {
+    const { asked } = await emptyHistory(0);
+    await act(async () => {
+      fireEvent.change(screen.queryByLabelText(en.historyUi.folder) as HTMLElement, {
+        target: { value: "web" },
+      });
+    });
+    await act(async () => {
+      fireEvent.click(screen.queryByRole("button", { name: en.historyUi.filter }) as HTMLElement);
+    });
+    await settle(() => (document.body.textContent ?? "").includes(en.historyUi.emptyFiltered));
+    const reads = asked.length;
+    const clear = screen.getByRole("button", { name: en.historyUi.clearFilters });
+    clear.focus();
+    await act(async () => {
+      fireEvent.click(clear);
+    });
+    await settle(() => asked.length > reads);
+    await settle(() => (document.body.textContent ?? "").includes(en.states.emptyHistory));
+    expect(focusAt()).toBe(en.states.emptyHistoryLink);
+  });
+
+  test("Show them", async () => {
+    const { asked } = await emptyHistory(95);
+    const sentence = en.historyUi.emptyAutomated.replace("{count}", "95");
+    await settle(() => (document.body.textContent ?? "").includes(sentence));
+    const show = screen
+      .getAllByRole("button", { name: en.historyUi.showAutomated })
+      .at(-1) as HTMLElement;
+    show.focus();
+    await act(async () => {
+      fireEvent.click(show);
+    });
+    await settle(() =>
+      asked.some((filter) => (filter as { hideAutomated?: boolean }).hideAutomated === false),
+    );
+    await settle(() => (document.body.textContent ?? "").includes(en.states.emptyHistory));
+    expect(focusAt()).toBe(en.states.emptyHistoryLink);
+  });
+});
+
+describe("history-filters: Clear project gives the focus back too", () => {
+  test("after the project chip is cleared and the list is read", async () => {
+    const { asked } = await emptyHistory(0, { projectKey: "web" });
+    const clear = await screen.findByRole("button", { name: en.historyUi.clearProject });
+    const reads = asked.length;
+    clear.focus();
+    await act(async () => {
+      fireEvent.click(clear);
+    });
+    await settle(() => asked.length > reads);
+    await settle(() => (document.body.textContent ?? "").includes(en.states.emptyHistory));
+    expect(focusAt()).toBe(en.states.emptyHistoryLink);
   });
 });
 

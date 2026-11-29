@@ -147,6 +147,27 @@ describe("palette-keyboard: the history hits are in the arrow walk (#3887)", () 
     }).toEqual({ box: true, count: 2, selected: ["false", "false"], listItems: 0 });
   });
 
+  test("the chosen hit is scrolled into view, so a long list never hides it", async () => {
+    const proto = globalThis.Element.prototype as { scrollIntoView?: (arg?: unknown) => void };
+    const before = proto.scrollIntoView;
+    const scrolled: string[] = [];
+    proto.scrollIntoView = function (this: Element) {
+      scrolled.push(this.id);
+    };
+    try {
+      open({ search: search("u1", "u2") });
+      await toHit(2);
+      const results = within(screen.getByRole("listbox", { name: "Search results" }));
+      const second = results.getAllByRole("option")[1] as HTMLElement;
+      expect({ lastScrolled: scrolled.at(-1) === second.id, named: second.id !== "" }).toEqual({
+        lastScrolled: true,
+        named: true,
+      });
+    } finally {
+      proto.scrollIntoView = before;
+    }
+  });
+
   test("a hit is chosen with the arrows, not by Tab: it is out of the tab order", () => {
     open({ search: search("u1") });
     const results = within(screen.getByRole("listbox", { name: "Search results" }));
