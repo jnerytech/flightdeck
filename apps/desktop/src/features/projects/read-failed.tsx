@@ -43,10 +43,8 @@ export function ReadFailed(props: Readonly<{ store: AppStore; onRetry(): Promise
                 ?.querySelector<HTMLElement>("[data-slot=page-title]") ?? null;
             const read = props.onRetry();
             // Before the button's own busy state ends, so both land in one render: the button is enabled when it takes the focus.
-            read.then(
-              () => setFinished((n) => n + 1),
-              () => setFinished((n) => n + 1),
-            );
+            const done = () => setFinished((n) => n + 1);
+            read.then(done, done);
             return read;
           }}
         >
