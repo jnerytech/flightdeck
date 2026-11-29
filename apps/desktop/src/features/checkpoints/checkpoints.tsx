@@ -57,7 +57,7 @@ function TurnRow(
       aria-labelledby={turnId}
       // The newest turn takes the focus when the turns first load (#4641), so Tab goes on from it.
       tabIndex={-1}
-      className="flex flex-col gap-2 rounded-lg border bg-card p-3 text-sm focus-visible:outline-2 focus-visible:outline-ring"
+      className="flex flex-col gap-2 rounded-lg border bg-card p-3 text-sm focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
     >
       <div className="flex flex-wrap items-center gap-2">
         <Badge id={turnId} variant="outline">
