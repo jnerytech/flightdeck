@@ -102,6 +102,7 @@ export function Team(
               <Button
                 variant="ghost"
                 size="icon"
+                data-action="menu"
                 aria-label={t("teamsUi.menu", { name: team.name })}
               >
                 <MoreHorizontal aria-hidden="true" />
@@ -271,6 +272,12 @@ export function Team(
             void runConfirmed(confirm);
           }}
           onCancel={() => setConfirm(null)}
+          // The menu item that opened Delete is gone with the menu: the focus goes to its button.
+          onRestoreFocus={
+            confirm.kind === "delete"
+              ? () => rowRef.current?.querySelector<HTMLElement>('[data-action="menu"]')?.focus()
+              : undefined
+          }
         />
       )}
     </li>
