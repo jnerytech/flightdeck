@@ -1,6 +1,7 @@
 import type { QuotaHistory } from "@flightdeck/protocol";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useT } from "@/i18n/context";
+import { useRetryFocus } from "@/shared/hooks/index.ts";
 import { ErrorState, LoadingState, Panel } from "@/shared/layout/index.ts";
 import type { Key } from "../../i18n/index.ts";
 import type { AppStore } from "../../lib/app-store.ts";
@@ -133,33 +134,36 @@ export function QuotaCharts(props: Readonly<{ store: AppStore; hostId: string }>
   const { store, hostId } = props;
   // `null` is a refused read (the daemon answers a window with no readings with an empty history).
   const [slots, setSlots] = useState<Array<QuotaHistory | null> | null>(null);
-  const [attempt, setAttempt] = useState(0);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `attempt` only asks for another read (Try again)
-  useEffect(() => {
+  const retryFocus = useRetryFocus();
+  // The newest read wins: an answer that arrives after a host change or a newer read is dropped.
+  const latest = useRef(0);
+  const read = useCallback(async () => {
+    const mine = ++latest.current;
     // Another host, or another try, starts from loading: its charts never show the previous ones.
     setSlots(null);
-    let current = true;
-    void Promise.all(
+    const all = await Promise.all(
       SHOWN.map((window) =>
         store.hostCommand(hostId, "quota.history", {
           window,
           hours: HISTORY_HOURS[window] as number,
         }),
       ),
-    ).then((all) => {
-      if (current) setSlots(all);
-    });
+    );
+    if (mine === latest.current) setSlots(all);
+  }, [store, hostId]);
+  useEffect(() => {
+    void read();
     return () => {
-      current = false;
+      latest.current++;
     };
-  }, [store, hostId, attempt]);
+  }, [read]);
   const nothing = slots?.every((slot) => slot !== null && slot.samples.length === 0) === true;
   return (
     <section aria-label={t("quotaCharts.title")}>
       <Panel title={t("quotaCharts.title")}>
         {slots === null && <LoadingState label={t("quotaCharts.loading")} />}
         {nothing && <p className="text-muted-foreground text-sm">{t("quotaCharts.empty")}</p>}
-        <div className="flex flex-wrap gap-6">
+        <div ref={retryFocus.holder} className="flex flex-wrap gap-6">
           {!nothing &&
             slots?.map((history, i) => {
               const window = SHOWN[i] as string;
@@ -170,7 +174,7 @@ export function QuotaCharts(props: Readonly<{ store: AppStore; hostId: string }>
                   <ErrorState
                     message={t("quotaCharts.failed", { label })}
                     retryLabel={t("quotaCharts.retry")}
-                    onRetry={() => setAttempt((n) => n + 1)}
+                    onRetry={() => void retryFocus.retry(read)}
                   />
                 </WindowCard>
               );
