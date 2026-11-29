@@ -91,9 +91,12 @@ describe.each(["en", "pt-BR"] as const)("approval-long-text (%s)", (lang) => {
 
   test("a question's header, text, option label and option description break inside the card (#4904)", () => {
     const word = (name: string) => `${name}_${"w".repeat(80)}`;
-    const [header, question, label, description] = ["header", "question", "label", "desc"].map(
-      word,
-    );
+    const [header, question, label, description] = [
+      word("header"),
+      word("question"),
+      word("label"),
+      word("desc"),
+    ] as [string, string, string, string];
     card(
       lang,
       {},
