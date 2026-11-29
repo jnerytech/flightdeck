@@ -38,7 +38,8 @@ export function InstallDialog(
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    void store.hostCommand(hostId, "plugins.preview", source).then(setPreview);
+    // The dialog says a refusal itself: a toast's retry would run the preview and drop its answer.
+    void store.hostCommand(hostId, "plugins.preview", source, { retry: false }).then(setPreview);
   }, [store, hostId, source]);
 
   const name = preview?.plugin ?? ("plugin" in source ? source.plugin : source.dir);
