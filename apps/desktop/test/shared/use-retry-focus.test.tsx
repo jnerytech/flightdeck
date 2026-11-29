@@ -144,3 +144,34 @@ describe("useRetryFocus: a read that throws", () => {
     expect(caught).toEqual(["host is down"]);
   });
 });
+
+/** A Retry whose read ends while the person has moved to a field outside the panel. */
+function TypingPanel() {
+  const retryFocus = useRetryFocus();
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={() =>
+          void retryFocus.retry(async () => {
+            (document.querySelector("input") as HTMLInputElement).focus();
+          })
+        }
+      >
+        Retry
+      </button>
+      <input aria-label="Folder" />
+      <div ref={retryFocus.holder} tabIndex={-1}>
+        <button type="button">First</button>
+      </div>
+    </div>
+  );
+}
+
+describe("useRetryFocus: the person moved on before the read ended", () => {
+  test("a field the person is typing in outside the panel keeps the focus", async () => {
+    render(<TypingPanel />);
+    await retry();
+    expect(document.activeElement === screen.getByLabelText("Folder")).toBe(true);
+  });
+});
