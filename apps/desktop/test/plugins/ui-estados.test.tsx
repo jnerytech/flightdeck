@@ -156,6 +156,11 @@ describe.each(["en", "pt-BR"] as const)("the Plugins page states (%s)", (lang) =
     await click(w.removePlugin);
     const off = (screen.queryByRole("button", { name: w.remove }) as HTMLButtonElement).disabled;
     expect(off).toBe(true);
+    // A click on the off button opens no second confirmation and sends nothing.
+    await act(async () => {
+      fireEvent.click(screen.queryByRole("button", { name: w.remove }) as HTMLElement);
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(asked.filter((a) => a.type === "plugins.uninstall").length).toBe(1);
     running.resolve({ outcome: "ok", message: "" });
     await settle(
