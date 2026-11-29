@@ -17,3 +17,17 @@
     text-align: left;
   }
 }
+
+/* A variable or parameter row of the form: its fields wrap onto a second line when the dialog is narrow,
+   instead of each shrinking to about 70 px at 360 px (#4993). */
+@utility action-form-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  & > input,
+  & > select {
+    flex: 1 1 8rem;
+    min-width: 0;
+  }
+}
