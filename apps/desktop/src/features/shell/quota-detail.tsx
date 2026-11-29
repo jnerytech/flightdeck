@@ -33,7 +33,7 @@ export const QuotaDetail = memo(function QuotaDetail(
         const noPlan = noPlanReason(quota, state.account[host.id], t);
         return (
           <Stack key={host.id} gap={2} label={t("quota.region", { host: host.name })}>
-            <h3 className="font-semibold text-sm">{host.name}</h3>
+            <h3 className="wrap-anywhere font-semibold text-sm">{host.name}</h3>
             {!noPlan && state.account[host.id]?.stale === true && (
               <p className="text-sm text-status-needs-you">{t("account.stale")}</p>
             )}
