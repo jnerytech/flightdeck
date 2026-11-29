@@ -84,6 +84,21 @@ describe("custos-ui: leitura recusada e valores antigos (#4191)", () => {
     expect(text().includes("Não foi possível ler os custos.")).toBe(false);
   });
 
+  test("ao tentar de novo, o foco vai para o título da tela, não para o corpo", async () => {
+    const gate = { refuse: true, hold: null };
+    await setup(gate);
+    expect(await settleMaybe(() => retry() !== null)).toBe(true);
+    const button = retry() as HTMLElement;
+    gate.refuse = false;
+    await act(async () => {
+      button.focus();
+      fireEvent.click(button);
+    });
+    await uiIdle();
+    const title = within(main()).getByRole("heading", { level: 1, name: "Custos" });
+    expect(document.activeElement === title).toBe(true);
+  });
+
   test("ao mudar o período, os valores antigos ficam com o aviso de que estão sendo atualizados, até a resposta chegar", async () => {
     const gate: { refuse: boolean; hold: Promise<void> | null } = { refuse: false, hold: null };
     await setup(gate);

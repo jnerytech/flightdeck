@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { liveScreen, registerDom } from "../dom.ts";
 import { daemon as makeDaemon, memoryPlatform, TOKEN } from "../fixtures.ts";
-import { waiter } from "../wait.ts";
+import { settleMaybe, waiter } from "../wait.ts";
 
 registerDom();
 // Loaded after the DOM exists: react-dom and Testing Library read it on import.
@@ -72,6 +72,19 @@ describe("custos-ui: a tela nunca fica em branco", () => {
     ).toBe("true");
   });
 
+  // Issue #4686 follow-up: the pressed button leaves the page, so the focus must not fall to the body.
+  test("ao ver os 30 dias, o foco vai para o título da tela, não para o corpo", async () => {
+    await setup({ costs: true });
+    await settle(() => text().includes("Nenhum custo neste período"));
+    const more = within(main()).getByRole("button", { name: "Ver os últimos 30 dias" });
+    await act(async () => {
+      more.focus();
+      fireEvent.click(more);
+    });
+    const title = within(main()).getByRole("heading", { level: 1, name: "Custos" });
+    expect(document.activeElement === title).toBe(true);
+  });
+
   test("aberta antes de o host conectar, a tela carrega quando ele conecta", async () => {
     await setup({ costs: true, routeFirst: true });
     await settle(() => text().includes("Nenhum custo neste período"));
@@ -89,6 +102,24 @@ describe("custos-ui: a tela nunca fica em branco", () => {
       fireEvent.click(link as HTMLElement);
     });
     expect(store.router.current).toEqual({ name: "add-host" });
+  });
+
+  // #4723: a configured host that is offline is not "no host": the cause is named and Add a host is not offered.
+  test("com o único host desligado, diz que nenhum host está online e não pede para adicionar um", async () => {
+    const store = new AppStore(memoryPlatform().platform, { baseDelayMs: 60_000 });
+    cleanups.push(() => store.dispose());
+    render(<App store={store} />);
+    await act(async () => {
+      await store.roster.add({ name: "alfa", url: "ws://127.0.0.1:1", token: TOKEN });
+    });
+    await settle(() => store.getState().hosts[0]?.status === "offline");
+    await act(async () => {
+      store.router.push({ name: "costs" });
+    });
+    expect(await settleMaybe(() => text().includes("Nenhum host está online"))).toBe(true);
+    expect(text()).toContain("Nenhum host está online. Os custos voltam quando um reconectar.");
+    expect(text().includes("Nenhum host informa custos ainda.")).toBe(false);
+    expect(within(main()).queryByRole("button", { name: "Adicionar host" })).toBeNull();
   });
 
   test("o projeto de um custo aparece pelo nome da pasta, sem o host nem o caminho", () => {

@@ -273,6 +273,7 @@ export const costs = {
     emptyAction: "See the last 30 days",
     noHost: "No host reports costs yet.",
     noHostLink: "Add a host",
+    allOffline: "No host is online. The costs come back when one reconnects.",
     estimated: "Estimated cost",
     tokens: "Tokens",
     topModel: "Top model",
