@@ -280,9 +280,10 @@ export function BudgetsSection(
                   >
                     <Stack gap={1}>
                       <ListRow
+                        wrap
                         title={
                           <span
-                            className="whitespace-normal break-words"
+                            className="whitespace-normal wrap-anywhere"
                             title={budget.projectKey ?? undefined}
                           >
                             {budgetLine(budget, t)}
