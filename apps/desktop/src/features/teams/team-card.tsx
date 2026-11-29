@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { ActionButton, ConfirmDialog, InlineNotice } from "@/shared/feedback/index.ts";
-import { Field, Form, FormActions } from "@/shared/layout/index.ts";
+import { Field, Form, FormActions, OpenedPanel } from "@/shared/layout/index.ts";
 import type { AppStore } from "../../lib/app-store.ts";
 import { confirmCopy, memberPayload, type TeamConfirm } from "./domain/new-team.ts";
 import { NewMember, type NewMemberChoices } from "./new-member.tsx";
@@ -184,6 +184,7 @@ export function Team(
               variant="outline"
               size="sm"
               data-action="add"
+              data-opener={`add-worker-${team.id}`}
               aria-label={t("teamsUi.addWorker", { name: team.name })}
               onClick={() => setAdding(true)}
             >
@@ -199,23 +200,25 @@ export function Team(
             </Button>
           </div>
           {adding && (
-            <NewMember
-              store={store}
-              hostId={hostId}
-              team={team}
-              initial={draft}
-              onCancel={() => {
-                setAdding(false);
-                setDraft(null);
-              }}
-              onAdd={(member) => {
-                if (member.permission === "bypassPermissions") {
-                  setBypassing(member);
-                  return;
-                }
-                addMember(member);
-              }}
-            />
+            <OpenedPanel opener={`add-worker-${team.id}`}>
+              <NewMember
+                store={store}
+                hostId={hostId}
+                team={team}
+                initial={draft}
+                onCancel={() => {
+                  setAdding(false);
+                  setDraft(null);
+                }}
+                onAdd={(member) => {
+                  if (member.permission === "bypassPermissions") {
+                    setBypassing(member);
+                    return;
+                  }
+                  addMember(member);
+                }}
+              />
+            </OpenedPanel>
           )}
           <Form variant="inline" onSubmit={() => void sendAll()}>
             <Field label={t("teamsUi.messageAll")}>
