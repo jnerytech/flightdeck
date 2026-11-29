@@ -27,8 +27,12 @@ export function SnippetPicker(
 
   useEffect(() => {
     let alive = true;
+    setOffers(null);
     void (async () => {
-      const listed = await store.hostCommand(hostId, "snippets.list", { type: "command" });
+      // A host that does not answer, or whose link drops, is a host whose snippets could not be read.
+      const listed = await store
+        .hostCommand(hostId, "snippets.list", { type: "command" })
+        .catch(() => null);
       if (!alive) return;
       // The use dialog finds a host's snippet in the list the palette keeps: keep it current.
       if (listed) store.snippets.keep(hostId, listed.snippets);
@@ -57,7 +61,7 @@ export function SnippetPicker(
         <DialogHeader>
           <DialogTitle>{t("snippets.picker")}</DialogTitle>
         </DialogHeader>
-        {offers?.length === 0 && (
+        {offers !== null && (unread || offers.length === 0) && (
           <p role="status" className="text-sm">
             {unread ? t("snippets.pickerFailed") : t("snippets.pickerEmpty")}
           </p>
