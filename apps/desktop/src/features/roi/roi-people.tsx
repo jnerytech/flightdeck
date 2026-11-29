@@ -3,6 +3,7 @@ import { useT } from "@/i18n/context";
 import type { Key } from "@/i18n/index";
 import type { AppStore } from "@/lib/app-store";
 import { useStoreSlice } from "@/lib/use-store";
+import { useRetryFocus } from "@/shared/hooks/index.ts";
 import { LoadingState, WideTable } from "@/shared/layout/index.ts";
 import { periodRange, usd } from "../costs/index.ts";
 import { answeredHosts, failedHosts, type RoiAnswer } from "./domain/roi-answers.ts";
@@ -20,6 +21,8 @@ const REFRESH_MS = 30_000;
 export function RoiPeople(props: Readonly<{ store: AppStore }>) {
   const { store } = props;
   const t = useT();
+  /** Try again leaves with the error it answered: the focus stays in the table's region (#4809). */
+  const retryFocus = useRetryFocus();
   // The people are the app's own settings: a person added or removed shows at once.
   useStoreSlice(store, ["roiRevision"]);
   const [answers, setAnswers] = useState<RoiAnswer[] | null>(null);
@@ -73,14 +76,19 @@ export function RoiPeople(props: Readonly<{ store: AppStore }>) {
   };
 
   return (
-    <section aria-label={t("roiUi.people.title")} className="flex flex-col gap-2">
+    <section
+      ref={retryFocus.holder}
+      tabIndex={-1}
+      aria-label={t("roiUi.people.title")}
+      className="flex flex-col gap-2"
+    >
       <h2 className="font-medium text-sm">{t("roiUi.people.title")}</h2>
       {rows.length === 0 && (
         <p className="text-muted-foreground text-sm">{t("roiUi.people.empty")}</p>
       )}
       {rows.length > 0 && answers === null && <LoadingState label={t("roiUi.loading")} />}
       {rows.length > 0 && failed.length > 0 && (
-        <RoiReadFailed store={store} hostIds={failed} onRetry={() => void load()} />
+        <RoiReadFailed store={store} hostIds={failed} onRetry={() => void retryFocus.retry(load)} />
       )}
       {rows.length > 0 && answers !== null && !none && (
         <>
