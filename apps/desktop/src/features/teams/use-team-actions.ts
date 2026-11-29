@@ -68,9 +68,11 @@ export function useTeamActions(
     });
   /** A text a worker took is sent; one every worker refused stays, to be sent again. */
   const sending = useRef(false);
+  const [sendingNow, setSendingNow] = useState(false);
   const sendAll = async () => {
     if (!text.trim() || sending.current) return;
     sending.current = true;
+    setSendingNow(true);
     try {
       const result = await store.hostCommand(hostId, "teams.message", { team: team.id, text });
       if (!result) return;
@@ -78,6 +80,7 @@ export function useTeamActions(
       if (result.delivered >= 1) setText("");
     } finally {
       sending.current = false;
+      setSendingNow(false);
     }
   };
   /** Runs a team command and says what came of it; `focus` is where the focus goes after it. */
@@ -138,5 +141,5 @@ export function useTeamActions(
       },
     ).finally(() => markRemoving(c.member, false));
   };
-  return { rowRef, text, setText, notice, removing, act, sendAll, runConfirmed };
+  return { rowRef, text, setText, notice, removing, sendingNow, act, sendAll, runConfirmed };
 }

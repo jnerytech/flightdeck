@@ -37,13 +37,14 @@ export function Team(
 ) {
   const { store, hostId, team } = props;
   const { t } = store.i18n;
-  const { rowRef, text, setText, notice, removing, act, sendAll, runConfirmed } = useTeamActions({
-    store,
-    hostId,
-    team,
-    onChanged: props.onChanged,
-    onDeleted: props.onDeleted,
-  });
+  const { rowRef, text, setText, notice, removing, sendingNow, act, sendAll, runConfirmed } =
+    useTeamActions({
+      store,
+      hostId,
+      team,
+      onChanged: props.onChanged,
+      onDeleted: props.onDeleted,
+    });
   const [adding, setAdding] = useState(false);
   /** A worker set to Bypass waits here for the person's yes. */
   const [bypassing, setBypassing] = useState<NewMemberChoices | null>(null);
@@ -231,7 +232,7 @@ export function Team(
                 />
               )}
             </Field>
-            <FormActions submit={t("teamsUi.sendAll")} disabled={!text.trim()} />
+            <FormActions submit={t("teamsUi.sendAll")} disabled={!text.trim()} busy={sendingNow} />
           </Form>
         </div>
       )}
