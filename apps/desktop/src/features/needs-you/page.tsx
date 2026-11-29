@@ -3,6 +3,7 @@ import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { sessionProjectKeys } from "@/features/clients/index.ts";
 import { hubRows } from "@/features/sessions/index.ts";
+import { focusLost } from "@/shared/hooks/index.ts";
 import { EmptyState, SplitView } from "@/shared/layout/index.ts";
 import type { AppState, AppStore, PendingItem } from "../../lib/app-store.ts";
 import type { Route } from "../../lib/router.ts";
@@ -116,6 +117,14 @@ export function NeedsYou(
   const requests = entries.filter((e) => e.kind === "request");
   const lastAt = useRef(-1);
   if (chosen) lastAt.current = requests.findIndex((e) => e.key === selected);
+  // The chosen entry went (answered, released) and no request takes its place: its buttons took the
+  // focus with them, and the page body has it. It goes to the heading, from where Tab starts the list.
+  const hadChosen = useRef(false);
+  useEffect(() => {
+    const replaced = lastAt.current >= 0 && requests.length > 0;
+    if (hadChosen.current && !chosen && !replaced && focusLost()) titleRef.current?.focus();
+    hadChosen.current = chosen !== undefined;
+  });
   useEffect(() => {
     if (selected === null || chosen) return;
     const next =
