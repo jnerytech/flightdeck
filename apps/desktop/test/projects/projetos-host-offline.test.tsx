@@ -15,9 +15,9 @@ afterEach(cleanup);
 
 const api = { id: "p1", name: "api", path: "/work/api", baseBranch: "main", projectKey: "k:api" };
 const SAID = {
-  en: "alfa is offline. The projects shown are the last read; registering, editing and saving the limit need it back.",
+  en: "alfa is offline. Any projects shown are the last read; registering, editing and saving the limit need it back.",
   "pt-BR":
-    "alfa está offline. Os projetos mostrados são a última leitura; cadastrar, editar e salvar o limite precisam dele de volta.",
+    "alfa está offline. Os projetos mostrados, se houver, são a última leitura; cadastrar, editar e salvar o limite precisam dele de volta.",
 };
 const OPEN_BOARD = { en: "Open the board of api", "pt-BR": "Abrir board de api" };
 
