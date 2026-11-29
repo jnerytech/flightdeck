@@ -97,7 +97,7 @@ export function ResumeOfferDialog(
                           })
                         }
                       />
-                      <span className="font-medium">{nameOf(session)}</span>
+                      <span className="min-w-0 break-words font-medium">{nameOf(session)}</span>
                       {session.persona && (
                         <span className="text-muted-foreground text-xs">{session.persona}</span>
                       )}
