@@ -157,6 +157,40 @@ describe.each(["en", "pt-BR"] as const)("teams-message-all (%s)", (language) => 
     expect(messages).toHaveLength(1);
   });
 
+  test("while the host answers, Send is busy, and it is ready again after (#4839)", async () => {
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    const { words, field } = await openTeam(language, { delivered: 1, refused: 0 }, held);
+    const send = () => screen.queryByRole("button", { name: words.send });
+    await type(field, "stand up");
+    await submit(field);
+    await settleMaybe(() => send()?.getAttribute("aria-busy") === "true", 1500);
+    expect(
+      send()?.getAttribute("aria-busy") === "true",
+      "Send shows no sign that it is working",
+    ).toBe(true);
+    answer();
+    await settleMaybe(() => send() !== null && send()?.getAttribute("aria-busy") === null, 3000);
+    expect(send()?.getAttribute("aria-busy") === null).toBe(true);
+  });
+
+  test("after a delivered send the focus is in the message field, not on the page (#4839)", async () => {
+    const { words, field } = await openTeam(language, { delivered: 1, refused: 0 });
+    await type(field, "stand up");
+    const send = screen.getByRole("button", { name: words.send }) as HTMLButtonElement;
+    send.focus();
+    await act(async () => {
+      fireEvent.click(send);
+    });
+    await settleMaybe(() => field.value === "" && document.activeElement === field, 3000);
+    expect(
+      field.value === "" && document.activeElement === field,
+      `the focus is on ${document.activeElement?.tagName}`,
+    ).toBe(true);
+  });
+
   test("a text every worker refused is announced as an alert, not as a calm status", async () => {
     const { words } = await openTeam(language, { delivered: 0, refused: 2 });
     await type(screen.getByLabelText(words.field) as HTMLInputElement, "stand up");

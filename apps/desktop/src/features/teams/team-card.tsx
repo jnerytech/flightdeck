@@ -1,6 +1,6 @@
 import type { TeamInfo, TeamStatus } from "@flightdeck/protocol";
 import { MoreHorizontal } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,7 +11,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { ActionButton, ConfirmDialog, InlineNotice } from "@/shared/feedback/index.ts";
-import { Field, Form, FormActions } from "@/shared/layout/index.ts";
+import { focusLost } from "@/shared/hooks/index.ts";
+import { Field, Form, FormActions, OpenedPanel } from "@/shared/layout/index.ts";
 import type { AppStore } from "../../lib/app-store.ts";
 import { confirmCopy, memberPayload, type TeamConfirm } from "./domain/new-team.ts";
 import { NewMember, type NewMemberChoices } from "./new-member.tsx";
@@ -37,13 +38,15 @@ export function Team(
 ) {
   const { store, hostId, team } = props;
   const { t } = store.i18n;
-  const { rowRef, text, setText, notice, removing, act, sendAll, runConfirmed } = useTeamActions({
-    store,
-    hostId,
-    team,
-    onChanged: props.onChanged,
-    onDeleted: props.onDeleted,
-  });
+  const messageField = useRef<HTMLInputElement>(null);
+  const { rowRef, text, setText, notice, removing, sendingNow, act, sendAll, runConfirmed } =
+    useTeamActions({
+      store,
+      hostId,
+      team,
+      onChanged: props.onChanged,
+      onDeleted: props.onDeleted,
+    });
   const [adding, setAdding] = useState(false);
   /** A worker set to Bypass waits here for the person's yes. */
   const [bypassing, setBypassing] = useState<NewMemberChoices | null>(null);
@@ -184,6 +187,7 @@ export function Team(
               variant="outline"
               size="sm"
               data-action="add"
+              data-opener={`add-worker-${team.id}`}
               aria-label={t("teamsUi.addWorker", { name: team.name })}
               onClick={() => setAdding(true)}
             >
@@ -199,36 +203,49 @@ export function Team(
             </Button>
           </div>
           {adding && (
-            <NewMember
-              store={store}
-              hostId={hostId}
-              team={team}
-              initial={draft}
-              onCancel={() => {
-                setAdding(false);
-                setDraft(null);
-              }}
-              onAdd={(member) => {
-                if (member.permission === "bypassPermissions") {
-                  setBypassing(member);
-                  return;
-                }
-                addMember(member);
-              }}
-            />
+            <OpenedPanel opener={`add-worker-${team.id}`}>
+              <NewMember
+                store={store}
+                hostId={hostId}
+                team={team}
+                initial={draft}
+                onCancel={() => {
+                  setAdding(false);
+                  setDraft(null);
+                }}
+                onAdd={(member) => {
+                  if (member.permission === "bypassPermissions") {
+                    setBypassing(member);
+                    return;
+                  }
+                  addMember(member);
+                }}
+              />
+            </OpenedPanel>
           )}
-          <Form variant="inline" onSubmit={() => void sendAll()}>
+          <Form
+            variant="inline"
+            onSubmit={() =>
+              void sendAll().then((sent) => {
+                // The text is gone, so Send turns off under the press: the person goes on typing.
+                const at = document.activeElement;
+                if (sent && (focusLost() || (at instanceof HTMLButtonElement && at.disabled)))
+                  messageField.current?.focus();
+              })
+            }
+          >
             <Field label={t("teamsUi.messageAll")}>
               {(control) => (
                 <Input
                   {...control}
+                  ref={messageField}
                   value={text}
                   onChange={(e) => setText(e.target.value)}
                   className="h-8"
                 />
               )}
             </Field>
-            <FormActions submit={t("teamsUi.sendAll")} disabled={!text.trim()} />
+            <FormActions submit={t("teamsUi.sendAll")} disabled={!text.trim()} busy={sendingNow} />
           </Form>
         </div>
       )}
