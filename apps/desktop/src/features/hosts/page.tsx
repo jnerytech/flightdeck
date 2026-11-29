@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { ProjectCard } from "@/features/projects/index.ts";
@@ -80,6 +80,7 @@ export function HostPage(
   const t = useT();
   const { host } = props;
   const [renaming, setRenaming] = useState(false);
+  const renameButton = useRef<HTMLButtonElement>(null);
   const info = host.hostInfo;
   const { store } = props;
   const hostHooks = useHostHooks(store, host);
@@ -110,7 +111,7 @@ export function HostPage(
         />
       }
       actions={
-        <Button variant="outline" onClick={() => setRenaming(true)}>
+        <Button ref={renameButton} variant="outline" onClick={() => setRenaming(true)}>
           {t("hostPage.rename")}
         </Button>
       }
@@ -211,6 +212,7 @@ export function HostPage(
             name={host.name}
             onRename={props.onRename}
             onClose={() => setRenaming(false)}
+            returnFocus={() => renameButton.current?.focus()}
           />
         )}
       </div>
