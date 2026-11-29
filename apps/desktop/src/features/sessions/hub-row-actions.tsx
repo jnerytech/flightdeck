@@ -28,9 +28,9 @@ export interface RowActionsContext {
   onArchive(row: HubRow): void;
 }
 
-/** Pins, archives or renames a session on its host. */
+/** Pins, archives or renames a session on its host; false when the host refused it. */
 export const setRowMeta = (store: AppStore, row: HubRow, patch: Partial<SessionMeta>) =>
-  void store.sessionLists.setMeta(row.hostId, row.claudeSessionId as string, patch);
+  store.sessionLists.setMeta(row.hostId, row.claudeSessionId as string, patch);
 
 const canTeleport = (hosts: AppState["hosts"], hostId: string) =>
   hasFeature(hosts.find((h) => h.id === hostId)?.hostInfo?.features, "teleport", false);
@@ -93,7 +93,7 @@ export function rowActions(ctx: RowActionsContext, row: HubRow) {
         {offers.teleport && (
           <DropdownMenuItem onSelect={() => onMove(row)}>{t("teleportUi.menu")}</DropdownMenuItem>
         )}
-        <DropdownMenuItem onSelect={() => setRowMeta(store, row, { pinned: !row.pinned })}>
+        <DropdownMenuItem onSelect={() => void setRowMeta(store, row, { pinned: !row.pinned })}>
           {row.pinned ? t("hub.unpin") : t("hub.pin")}
         </DropdownMenuItem>
         <DropdownMenuItem
@@ -111,7 +111,7 @@ export function rowActions(ctx: RowActionsContext, row: HubRow) {
         <DropdownMenuItem
           onSelect={() => {
             if (!row.archived) onArchive(row);
-            setRowMeta(store, row, { archived: !row.archived });
+            void setRowMeta(store, row, { archived: !row.archived });
           }}
         >
           {row.archived ? t("hub.unarchive") : t("hub.archive")}
