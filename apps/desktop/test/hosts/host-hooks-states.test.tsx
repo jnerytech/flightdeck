@@ -52,14 +52,15 @@ type Store = InstanceType<typeof AppStore>;
 function Harness(props: Readonly<{ store: Store; host: object }>) {
   const hooks = useHostHooks(props.store, props.host as never);
   return (
-    <>
+    // The app shell's content region, where a lost focus lands.
+    <main id="app-content" tabIndex={-1}>
       {hooks.section}
       {hooks.dialog}
       {/* The way the Health section asks for a new read. */}
       <button type="button" onClick={hooks.refresh}>
         read again
       </button>
-    </>
+    </main>
   );
 }
 
@@ -110,6 +111,21 @@ async function confirm(lang: "en" | "pt-BR", name: string) {
   await act(async () => {
     if (yes) fireEvent.click(yes);
   });
+}
+
+/** A browser never gives the focus to a disabled button; happy-dom does. This makes it behave like one while `run` goes. */
+async function withBrowserFocus(run: () => Promise<void>) {
+  const proto = window.HTMLElement.prototype;
+  const original = proto.focus;
+  proto.focus = function (this: HTMLElement, ...args: Parameters<typeof original>) {
+    if (this instanceof window.HTMLButtonElement && this.disabled) return;
+    original.apply(this, args);
+  };
+  try {
+    await run();
+  } finally {
+    proto.focus = original;
+  }
 }
 
 describe.each(["en", "pt-BR"] as const)("the hooks panel of a host (%s)", (lang) => {
@@ -173,6 +189,42 @@ describe.each(["en", "pt-BR"] as const)("the hooks panel of a host (%s)", (lang)
       stillAbsent: inPanel(lang, WORDS[lang].absent),
       again: button(lang, WORDS[lang].install)?.hasAttribute("disabled") === false,
     }).toEqual({ said: true, stillAbsent: true, again: true });
+  });
+
+  test("a write that answers after the dialog has closed gives the focus to its button (#4997)", () =>
+    withBrowserFocus(async () => {
+      let finish: (value: unknown) => void = () => {};
+      mount(lang, {
+        "hooks.status": async () => ABSENT,
+        "hooks.install": () => new Promise((resolve) => (finish = resolve)),
+      });
+      await settleMaybe(() => inPanel(lang, WORDS[lang].absent));
+      // A keyboard user: the button holds the focus when the dialog opens.
+      button(lang, WORDS[lang].install)?.focus();
+      await confirm(lang, WORDS[lang].install);
+      // The dialog's own close step runs while the pressed button is still off.
+      await uiIdle();
+      await act(async () => finish(INSTALLED));
+      await settleMaybe(() => inPanel(lang, WORDS[lang].installed));
+      expect(document.activeElement === button(lang, WORDS[lang].install)).toBe(true);
+    }));
+
+  test("Cancel gives the focus back to the button that opened the dialog (#4997)", async () => {
+    mount(lang, { "hooks.status": async () => ABSENT });
+    await settleMaybe(() => inPanel(lang, WORDS[lang].absent));
+    const opener = button(lang, WORDS[lang].uninstall);
+    expect(opener).not.toBeNull();
+    (opener as HTMLElement).focus();
+    fireEvent.click(opener as HTMLElement);
+    const dialog = screen.queryByRole("alertdialog");
+    expect(dialog).not.toBeNull();
+    const cancel = dialog && within(dialog).queryByRole("button", { name: /^(Cancel|Cancelar)$/ });
+    expect(cancel).not.toBeNull();
+    await act(async () => {
+      if (cancel) fireEvent.click(cancel);
+    });
+    await uiIdle();
+    expect(document.activeElement === button(lang, WORDS[lang].uninstall)).toBe(true);
   });
 
   /** A status read that waits until the test answers it; the next ones answer at once with `later`. */
