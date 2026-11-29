@@ -23,6 +23,8 @@ export interface RosterCore {
   connect(config: HostConfig, token: string): void;
   /** Closes the connection of a host. */
   stop(hostId: string): void;
+  /** Shows a host as refused: it has no token to connect with, so the row offers Pair again. */
+  markUnauthorized(hostId: string): void;
   /** Closes a host's tabs and its connection for good. */
   detach(hostId: string): void;
   /** Forgets everything the app holds about a host once its secret is gone. */
