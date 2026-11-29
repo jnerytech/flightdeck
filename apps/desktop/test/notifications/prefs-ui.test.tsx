@@ -621,3 +621,34 @@ describe("notify-prefs-ui: a long muted name stays readable and clearable (#4680
     }).toEqual({ textWraps: true, textNotCut: true, groupShrinks: true });
   });
 });
+
+describe("notify-prefs-ui: a long host or project name in the mute lists wraps (#4680)", () => {
+  test("the host's legend and the mute labels wrap a long name, and each host's group may shrink", () => {
+    const long = "x".repeat(90);
+    const { store } = settings();
+    act(() =>
+      (store as unknown as { update(patch: object): void }).update({
+        hosts: [host("h1", long)],
+        projects: { h1: [{ id: "p1", name: long, path: "/work/p1", baseBranch: "main" }] },
+      }),
+    );
+    const classes = (el: Element | null | undefined) => el?.className ?? "";
+    const hostBox = box(`Mute ${long}`);
+    const projectBox = box(`Mute ${long} (${long})`);
+    const text = (input: HTMLInputElement) => classes(input.nextElementSibling);
+    const group = classes(hostBox.closest("fieldset"));
+    expect({
+      hostTextWraps: text(hostBox).includes("wrap-anywhere"),
+      projectTextWraps: text(projectBox).includes("wrap-anywhere"),
+      legendWraps: classes(hostBox.closest("fieldset")?.querySelector("legend")).includes(
+        "wrap-anywhere",
+      ),
+      groupShrinks: group.split(" ").includes("min-w-0"),
+    }).toEqual({
+      hostTextWraps: true,
+      projectTextWraps: true,
+      legendWraps: true,
+      groupShrinks: true,
+    });
+  });
+});
