@@ -32,7 +32,7 @@ const WORDS = {
 } as const;
 
 /** A form in a dialog; `closed` records every request to close it. */
-function form(lang: Lang, busy: boolean, closed: boolean[], inDialog = true) {
+function form(lang: Lang, busy: boolean, closed: boolean[], inDialog = true, cancelsWork = false) {
   const w = WORDS[lang];
   const actions = (
     <Form onSubmit={() => {}}>
@@ -40,6 +40,7 @@ function form(lang: Lang, busy: boolean, closed: boolean[], inDialog = true) {
         submit={w.save}
         cancel={w.cancel}
         busy={busy}
+        cancelsWork={cancelsWork}
         onCancel={() => closed.push(false)}
       />
     </Form>
@@ -105,6 +106,34 @@ describe.each(["en", "pt-BR"] as const)("a form whose save is in flight (%s)", (
     const view = render(form(lang, true, closed));
     view.rerender(form(lang, false, closed));
     await act(async () => {});
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    const x = screen.queryByRole("button", { name: w.close }) as HTMLButtonElement;
+    expect({ closed, off: x.disabled }).toEqual({ closed: [false], off: false });
+  });
+});
+
+describe.each(["en", "pt-BR"] as const)("a form whose busy work Cancel stops (%s)", (lang) => {
+  const w = WORDS[lang];
+
+  test("Cancel stays on and says nothing: it aborts the work (#4939)", () => {
+    const closed: boolean[] = [];
+    render(form(lang, true, closed, false, true));
+    const cancel = screen.queryByRole("button", { name: w.cancel }) as HTMLButtonElement;
+    fireEvent.click(cancel);
+    expect({
+      off: cancel.disabled,
+      described: cancel.getAttribute("aria-describedby"),
+      closed,
+    }).toEqual({
+      off: false,
+      described: null,
+      closed: [false],
+    });
+  });
+
+  test("Esc and the × still close the dialog while that work runs (#4939)", () => {
+    const closed: boolean[] = [];
+    render(form(lang, true, closed, true, true));
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
     const x = screen.queryByRole("button", { name: w.close }) as HTMLButtonElement;
     expect({ closed, off: x.disabled }).toEqual({ closed: [false], off: false });

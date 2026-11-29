@@ -160,6 +160,8 @@ export function FormActions(
     disabled?: boolean;
     /** The form is working (a command is running): the primary shows a spinner and does nothing. */
     busy?: boolean;
+    /** Cancel stops the work that is running (an abort): it stays on while `busy`, and the dialog around may close (#4939). */
+    cancelsWork?: boolean;
     /** Why the primary button is disabled: shown under the buttons, never silent. */
     disabledReason?: ReactNode;
     /** The secondary button's label; the button only exists with `onCancel`. */
