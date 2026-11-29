@@ -59,6 +59,7 @@ describe.each(["en", "pt-BR"] as const)("the subagent switch of a project (%s)",
   test("Try again reads the project's setting and enables the switch with it", async () => {
     const w = await mount(lang, 1);
     await settleMaybe(() => screen.queryByRole("button", { name: w.retry }) !== null);
+    expect(screen.queryByRole("button", { name: w.retry })).not.toBeNull();
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: w.retry }));
     });
