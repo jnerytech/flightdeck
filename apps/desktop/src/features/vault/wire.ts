@@ -8,6 +8,7 @@ import type { SecretMeta } from "./vault.ts";
 interface VaultState {
   hosts: readonly { id: string; name: string; url: string }[];
   secrets: SecretMeta[];
+  vaultRulesRefused: Record<string, string[]>;
   vaultApprovals: ReturnType<VaultApprovalsCore["pending"]>;
 }
 
@@ -54,11 +55,16 @@ export function wireVaultSecrets(
  */
 export function wireVaultRules(
   kernel: AppKernel<VaultState & { hosts: ReturnType<VaultRulesCore["hosts"]> }>,
-  deps: Omit<VaultRulesCore, "hosts" | "secretsChanged" | "request" | "preview" | "t">,
+  deps: Omit<
+    VaultRulesCore,
+    "hosts" | "secretsChanged" | "refusedChanged" | "request" | "preview" | "t"
+  >,
 ): VaultRulesSlice {
   return new VaultRulesSlice({
     ...deps,
     secretsChanged: () => kernel.update({ secrets: deps.secrets() }),
+    refusedChanged: (refused) =>
+      kernel.update({ vaultRulesRefused: { ...refused } as Record<string, string[]> }),
     hosts: () => kernel.state().hosts,
     request: (hostId, type, payload) => kernel.hostRequest(hostId, type, payload),
     preview: (hostId, payload) => kernel.hostCommand(hostId, "vault.rules.preview", payload),

@@ -6,7 +6,9 @@ import { generatedScopeRules, scopingClient } from "@/features/clients/index.ts"
 import { useT } from "@/i18n/context";
 import { refusalText, ruleIssueText } from "@/i18n/errors";
 import type { AppStore } from "@/lib/app-store";
+import { useStoreSlice } from "@/lib/use-store";
 import { ActionButton } from "@/shared/feedback/index.ts";
+import { Note } from "@/shared/layout/index.ts";
 import {
   DAYS,
   DECISIONS,
@@ -46,6 +48,8 @@ function aim(issue: RuleIssue): { rule: number; field: keyof RuleDraft | null } 
   return { rule: Number(index), field: FIELD_OF[rest.join(".")] ?? null };
 }
 
+const STATE_KEYS = ["vaultRulesRefused", "hosts"] as const;
+
 const SELECT =
   "h-9 rounded-md border border-input bg-background px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
@@ -65,6 +69,10 @@ export function RulesEditor(
   const t = useT();
   const id = useId();
   const { store, secret } = props;
+  const state = useStoreSlice(store, STATE_KEYS);
+  const notApplied = (state.vaultRulesRefused[secret.id] ?? []).map(
+    (hostId) => state.hosts.find((h) => h.id === hostId)?.name ?? hostId,
+  );
   const [drafts, setDrafts] = useState<RuleDraft[]>(() => {
     const saved = store.vaultRules.get(secret.id).map(draftOf);
     return props.seed ? [{ ...newDraft(saved), ...props.seed }, ...saved] : saved;
@@ -92,6 +100,10 @@ export function RulesEditor(
       setError(refusalText(result.code, result.message, t, result));
       setIssues(result.items ?? []);
     }
+  };
+  const signAgain = async () => {
+    const result = await store.vaultRules.resend(secret.id);
+    setError(result.ok ? null : refusalText(result.code, result.message, t, result));
   };
   /** The issues of rule `i`: the ones on a field of its own, and the rest. */
   const issuesOf = (i: number) => {
@@ -290,6 +302,14 @@ export function RulesEditor(
           </fieldset>
         );
       })}
+      {notApplied.length > 0 && (
+        <Note>
+          <span>{t("vaultRulesUi.notApplied", { hosts: notApplied.join(", ") })}</span>
+          <ActionButton type="button" variant="outline" onClick={() => signAgain()}>
+            {t("vaultRulesUi.signAgain")}
+          </ActionButton>
+        </Note>
+      )}
       <RulesPreview store={store} secretId={secret.id} />
       {error && (
         <p role="alert" className="text-status-error">

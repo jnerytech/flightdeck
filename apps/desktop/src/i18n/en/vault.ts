@@ -175,6 +175,9 @@ export const vault = {
     empty: "No rules: the defaults apply",
     notPutBack:
       "The host {host} could not be put back to the saved rules of the secret {secret}: {message}. It still holds the rules it was just given, not the saved ones. Save the rules again to sign them.",
+    notApplied:
+      "Not in force on {hosts}: the host did not take the saved rules of this secret, so it asks for each use. Sign them again to apply them.",
+    signAgain: "Sign and send again",
     notResent:
       "The host {host} did not take the rules of the secret {secret}: {message}. The host keeps the rules it already held, which may be older than yours. If they allow a use and the host asks for your device's signature, save the rules again to sign them.",
     rule: "Rule {n}",
