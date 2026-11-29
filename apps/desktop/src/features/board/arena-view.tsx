@@ -1,10 +1,11 @@
-import type { Arena, ArenaVariant, CardDiff } from "@flightdeck/protocol";
+import { type Arena, type ArenaVariant, type CardDiff, StepStatus } from "@flightdeck/protocol";
 import { useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n/context";
 import { usd } from "../costs/index.ts";
 import { DiffView } from "../review/ui.ts";
+import { stepStatusLabel } from "../runenv/index.ts";
 import { StatusBadge } from "../sessions/ui.ts";
 
 /** A variant that has not stopped working cannot be chosen yet. */
@@ -55,6 +56,11 @@ function VariantColumn(
   }>,
 ) {
   const t = useT();
+  /** A check's status in the app language; one the app does not know stays as the host sent it. */
+  const checkStatus = (status: string) => {
+    const known = StepStatus.safeParse(status);
+    return known.success ? stepStatusLabel(known.data, t) : status;
+  };
   const { variant } = props;
   const [diff, setDiff] = useState<CardDiff | null>(null);
   const [shown, setShown] = useState(false);
@@ -128,7 +134,7 @@ function VariantColumn(
             <ul>
               {variant.checks.map((check) => (
                 <li key={check.stepId} className="wrap-anywhere">
-                  {check.stepId}: {check.status}
+                  {check.stepId}: {checkStatus(check.status)}
                 </li>
               ))}
             </ul>
