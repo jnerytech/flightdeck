@@ -56,7 +56,8 @@ describe.each([
     const description = document.querySelector("[data-slot='persona-row'] p");
     expect({
       shown: name?.textContent === LONG && description?.textContent === LONG,
-      nameBreaks: breaks(name),
+      // A flex item's minimum width is its longest word: only `min-w-0` lets the name shrink below it.
+      nameBreaks: breaks(name) && name?.classList.contains("min-w-0") === true,
       descriptionBreaks: breaks(description),
     }).toEqual({ shown: true, nameBreaks: true, descriptionBreaks: true });
   });
