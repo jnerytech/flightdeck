@@ -22,6 +22,7 @@ const WORDS = {
     add: "Add a host",
     expandAll: "Expand all",
     open: (name: string) => `Open host ${name}`,
+    hint: "Open a host to reconnect it or pair it again.",
   },
   "pt-BR": {
     noHost: "Nenhum host ainda",
@@ -29,6 +30,7 @@ const WORDS = {
     add: "Adicionar um host",
     expandAll: "Expandir tudo",
     open: (name: string) => `Abrir o host ${name}`,
+    hint: "Abra um host para reconectá-lo ou parear de novo.",
   },
 } as const;
 
@@ -116,6 +118,7 @@ for (const lang of ["en", "pt-BR"] as const) {
         screen.queryByRole("button", { name: words.open(name) }) === null ? "missing" : name,
       );
       expect(offered).toEqual(["alfa", "beta"]);
+      expect(screen.queryByText(words.hint)).not.toBeNull();
       expect(addButton()).not.toBeNull();
     });
 
@@ -137,6 +140,7 @@ for (const lang of ["en", "pt-BR"] as const) {
       expect(screen.queryAllByRole("button", { name: /^(Open host|Abrir o host) / }).length).toBe(
         0,
       );
+      expect(screen.queryByText(words.hint) === null).toBe(true); // NOSONAR: toBeNull/toBeUndefined would print the DOM node on failure
       expect(addButton()).not.toBeNull();
     });
 
