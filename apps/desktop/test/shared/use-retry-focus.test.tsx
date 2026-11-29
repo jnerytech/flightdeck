@@ -80,3 +80,67 @@ describe("useRetryFocus: an error still on screen", () => {
     expect(document.activeElement === screen.getByRole("button", { name: "Try again" })).toBe(true);
   });
 });
+
+/** A panel whose Retry runs a read that `throws` or returns; the caller catches the rejection. */
+function ThrowingPanel(props: Readonly<{ throws: boolean }>) {
+  const retryFocus = useRetryFocus();
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={() =>
+          retryFocus
+            .retry(async () => {
+              if (props.throws) throw new Error("host is down");
+            })
+            .catch(() => {})
+        }
+      >
+        Retry
+      </button>
+      <div ref={retryFocus.holder} tabIndex={-1}>
+        <button type="button">First</button>
+      </div>
+    </div>
+  );
+}
+
+/** A Retry whose read always throws; `caught` gets what reaches the caller. */
+function RejectingProbe(props: Readonly<{ caught: string[] }>) {
+  const retryFocus = useRetryFocus();
+  return (
+    <button
+      type="button"
+      onClick={() =>
+        retryFocus
+          .retry(async () => {
+            throw new Error("host is down");
+          })
+          .catch((error: Error) => {
+            props.caught.push(error.message);
+          })
+      }
+    >
+      Retry
+    </button>
+  );
+}
+
+/** #4827: a read that throws still ends the retry, so the pressed button's focus is not lost. */
+describe("useRetryFocus: a read that throws", () => {
+  test.each([false, true])(
+    "with throws=%p the focus goes to the panel's first button",
+    async (throws) => {
+      render(<ThrowingPanel throws={throws} />);
+      await retry();
+      expect(document.activeElement === screen.getByRole("button", { name: "First" })).toBe(true);
+    },
+  );
+
+  test("the rejection still reaches the caller", async () => {
+    const caught: string[] = [];
+    render(<RejectingProbe caught={caught} />);
+    await retry();
+    expect(caught).toEqual(["host is down"]);
+  });
+});

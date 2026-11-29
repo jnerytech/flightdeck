@@ -21,10 +21,13 @@ export function useRetryFocus() {
   }, [finished]);
   return {
     holder,
-    /** Runs the read that Try again asked for and, once it is over, moves the focus. */
+    /** Runs the read that Try again asked for and, once it is over (it threw or not), moves the focus (#4827). */
     retry: async (read: () => Promise<void>) => {
-      await read();
-      setFinished((n) => n + 1);
+      try {
+        await read();
+      } finally {
+        setFinished((n) => n + 1);
+      }
     },
   };
 }
