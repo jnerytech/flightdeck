@@ -208,6 +208,7 @@ export const costs = {
     estimateHelp: "A project's share is an estimate: the plan does not say who used it.",
     action: "When over the limit",
     none: "No budgets yet.",
+    notRead: "This host's budgets have not been read. Reconnect the host to try again.",
     formNew: "New budget on {host}",
     formEdit: "Edit {label} on {host}",
     cancelEdit: "Cancel edit",

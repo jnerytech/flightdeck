@@ -262,8 +262,11 @@ export function BudgetsSection(
                 })}
               </InlineNotice>
             )}
+            {props.budgets === null && <InlineNotice>{t("budgetsUi.notRead")}</InlineNotice>}
             {budgets.length === 0 ? (
-              <p className="text-muted-foreground text-sm">{t("budgetsUi.none")}</p>
+              props.budgets !== null && (
+                <p className="text-muted-foreground text-sm">{t("budgetsUi.none")}</p>
+              )
             ) : (
               <Stack as="ul" gap={2}>
                 {visible.map((budget) => (
