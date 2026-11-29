@@ -114,6 +114,7 @@ export const personas = {
       "Write {name} as .claude/agents/persona-{id}.md in the project? Then it holds for plain claude too.",
     published: "Published {name} at {path}",
     actionFailed: "Could not do that for {name}: {reason}",
+    storeFailed: "the app's storage is full or unavailable.",
   },
   teamsUi: {
     notifyTitle: "Team {name}",

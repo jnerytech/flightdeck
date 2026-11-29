@@ -194,7 +194,15 @@ export const PersonasPage = memo(function PersonasPage(props: {
     setRemoving(null);
     if (p.scope === "app") {
       setNotice(null);
-      store.personas.global.remove(p.id);
+      try {
+        store.personas.global.remove(p.id);
+      } catch {
+        // The app's storage would not take the write (full or blocked): the card stays, and the page says why.
+        return setNotice({
+          tone: "error",
+          text: t("personas.actionFailed", { name: p.name, reason: t("personas.storeFailed") }),
+        });
+      }
       return reload();
     }
     const { scope } = p;
