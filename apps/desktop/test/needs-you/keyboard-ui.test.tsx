@@ -63,7 +63,7 @@ const rowOf = (text: string) =>
   [...document.querySelectorAll<HTMLElement>("main li button")].find((b) =>
     b.textContent?.includes(text),
   );
-const press = (key: string, target: EventTarget = window) =>
+const press = (key: string, target: Element | Window = window) =>
   act(async () => {
     fireEvent.keyDown(target, { key });
   });
