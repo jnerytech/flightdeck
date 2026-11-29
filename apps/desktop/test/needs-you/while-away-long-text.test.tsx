@@ -3,7 +3,7 @@ import { registerDom } from "../dom.ts";
 import { memoryPlatform } from "../fixtures.ts";
 
 registerDom();
-const { act, cleanup, render, screen } = await import("@testing-library/react");
+const { cleanup, render, screen } = await import("@testing-library/react");
 const { AppStore } = await import("../../src/lib/app-store.ts");
 const { NeedsYou } = await import("../../src/features/needs-you/page.tsx");
 
@@ -65,12 +65,7 @@ function open(lang: "en" | "pt-BR") {
     },
   });
   return render(
-    <NeedsYou
-      store={store}
-      state={store.getState()}
-      go={() => {}}
-      onOpenRequest={() => {}}
-    />,
+    <NeedsYou store={store} state={store.getState()} go={() => {}} onOpenRequest={() => {}} />,
   );
 }
 
@@ -81,7 +76,11 @@ const holders = () =>
     ...(screen
       .queryByRole("region", { name: /While you were away|Enquanto você esteve fora/ })
       ?.querySelectorAll("*") ?? []),
-  ].filter((el) => el.textContent?.includes(LONG) && ![...el.children].some((c) => c.textContent?.includes(LONG)));
+  ].filter(
+    (el) =>
+      el.textContent?.includes(LONG) &&
+      ![...el.children].some((c) => c.textContent?.includes(LONG)),
+  );
 
 describe.each(["en", "pt-BR"] as const)("while-away-long-text (%s)", (lang) => {
   test("every line of the summary that holds a name with no space can break inside it", () => {
