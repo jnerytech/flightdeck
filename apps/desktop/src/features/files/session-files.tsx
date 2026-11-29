@@ -83,7 +83,7 @@ function SessionFilesRead(
         <ul aria-label={t("changes.sessionFiles")} className="flex flex-col gap-1 text-sm">
           {files.map((file) => (
             <li key={file.path} className="flex flex-wrap items-baseline gap-2">
-              <span className="font-mono text-xs">{file.path}</span>
+              <span className="break-all font-mono text-xs">{file.path}</span>
               <span className="text-muted-foreground text-xs tabular-nums">
                 {[
                   t("changes.sessionEdits", { n: file.edits }),
