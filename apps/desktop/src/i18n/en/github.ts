@@ -54,6 +54,7 @@ export const github = {
     modeSession: "A session",
     start: "Start",
     pickRepo: "Pick a repository first.",
+    noRoots: "This host allows no folder to clone into yet. Allow one in the host settings.",
     private: "private",
     done: "Started in {path}.",
     reused: "The clone that was already there was used.",
