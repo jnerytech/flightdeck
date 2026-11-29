@@ -282,7 +282,7 @@ export function BudgetsSection(
                       <ListRow
                         title={
                           <span
-                            className="whitespace-normal break-words"
+                            className="whitespace-normal wrap-anywhere"
                             title={budget.projectKey ?? undefined}
                           >
                             {budgetLine(budget, t)}
