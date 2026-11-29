@@ -341,162 +341,165 @@ export function BudgetsSection(
                   : t("clients.budgetsHiddenMany", { count: hidden })}
               </p>
             )}
-            <Form variant="inline" aria-label={formName} onSubmit={() => saving.run(save)}>
-              {editing && <p className="font-medium text-sm">{formName}</p>}
-              <Grid cols={{ base: 1, sm: 2 }} gap={4}>
-                <Field label={t("budgetsUi.scope")}>
-                  {(control) => (
-                    <NativeSelect
-                      {...control}
-                      value={draft.scope}
-                      onChange={(e) => set({ scope: e.target.value as Draft["scope"] })}
+            {/* The form waits for the list: a budget made over an unread list would stand alone in it (#4664). */}
+            {props.budgets !== null && (
+              <Form variant="inline" aria-label={formName} onSubmit={() => saving.run(save)}>
+                {editing && <p className="font-medium text-sm">{formName}</p>}
+                <Grid cols={{ base: 1, sm: 2 }} gap={4}>
+                  <Field label={t("budgetsUi.scope")}>
+                    {(control) => (
+                      <NativeSelect
+                        {...control}
+                        value={draft.scope}
+                        onChange={(e) => set({ scope: e.target.value as Draft["scope"] })}
+                      >
+                        <option value="host">{t("budgetsUi.host")}</option>
+                        <option value="project">{t("budgetsUi.project")}</option>
+                      </NativeSelect>
+                    )}
+                  </Field>
+                  {draft.scope === "project" && (
+                    <Field
+                      label={t("budgetsUi.projectLabel")}
+                      {...(projects.length === 0 ? { help: t("budgetsUi.keyHelp") } : {})}
                     >
-                      <option value="host">{t("budgetsUi.host")}</option>
-                      <option value="project">{t("budgetsUi.project")}</option>
-                    </NativeSelect>
+                      {(control) =>
+                        projects.length === 0 ? (
+                          <Input
+                            {...control}
+                            value={draft.projectKey}
+                            onChange={(e) => set({ projectKey: e.target.value })}
+                          />
+                        ) : (
+                          <NativeSelect
+                            {...control}
+                            value={draft.other ? OTHER : draft.projectKey}
+                            onChange={(e) =>
+                              set(
+                                e.target.value === OTHER
+                                  ? { other: true, projectKey: "" }
+                                  : { other: false, projectKey: e.target.value },
+                              )
+                            }
+                          >
+                            <option value="">{t("budgetsUi.pickProject")}</option>
+                            {projects.map((project) => (
+                              <option key={project.key} value={project.key}>
+                                {project.label}
+                              </option>
+                            ))}
+                            <option value={OTHER}>{t("budgetsUi.otherProject")}</option>
+                          </NativeSelect>
+                        )
+                      }
+                    </Field>
                   )}
-                </Field>
-                {draft.scope === "project" && (
-                  <Field
-                    label={t("budgetsUi.projectLabel")}
-                    {...(projects.length === 0 ? { help: t("budgetsUi.keyHelp") } : {})}
-                  >
-                    {(control) =>
-                      projects.length === 0 ? (
+                  {draft.scope === "project" && draft.other && (
+                    <Field label={t("budgetsUi.keyLabel")} help={t("budgetsUi.keyHelp")}>
+                      {(control) => (
                         <Input
                           {...control}
                           value={draft.projectKey}
                           onChange={(e) => set({ projectKey: e.target.value })}
                         />
-                      ) : (
+                      )}
+                    </Field>
+                  )}
+                  {(byWindow || byShare) && (
+                    <Field label={t("budgetsUi.unit")}>
+                      {(control) => (
                         <NativeSelect
                           {...control}
-                          value={draft.other ? OTHER : draft.projectKey}
-                          onChange={(e) =>
-                            set(
-                              e.target.value === OTHER
-                                ? { other: true, projectKey: "" }
-                                : { other: false, projectKey: e.target.value },
-                            )
-                          }
+                          value={draft.unit}
+                          onChange={(e) => set({ unit: e.target.value as Draft["unit"] })}
                         >
-                          <option value="">{t("budgetsUi.pickProject")}</option>
-                          {projects.map((project) => (
-                            <option key={project.key} value={project.key}>
-                              {project.label}
-                            </option>
-                          ))}
-                          <option value={OTHER}>{t("budgetsUi.otherProject")}</option>
+                          <option value="usd">{t("budgetsUi.unitUsd")}</option>
+                          <option value="five_hour">{t("budgetsUi.unitFiveHour")}</option>
+                          <option value="seven_day">{t("budgetsUi.unitSevenDay")}</option>
                         </NativeSelect>
-                      )
-                    }
-                  </Field>
-                )}
-                {draft.scope === "project" && draft.other && (
-                  <Field label={t("budgetsUi.keyLabel")} help={t("budgetsUi.keyHelp")}>
-                    {(control) => (
-                      <Input
-                        {...control}
-                        value={draft.projectKey}
-                        onChange={(e) => set({ projectKey: e.target.value })}
-                      />
-                    )}
-                  </Field>
-                )}
-                {(byWindow || byShare) && (
-                  <Field label={t("budgetsUi.unit")}>
-                    {(control) => (
-                      <NativeSelect
-                        {...control}
-                        value={draft.unit}
-                        onChange={(e) => set({ unit: e.target.value as Draft["unit"] })}
-                      >
-                        <option value="usd">{t("budgetsUi.unitUsd")}</option>
-                        <option value="five_hour">{t("budgetsUi.unitFiveHour")}</option>
-                        <option value="seven_day">{t("budgetsUi.unitSevenDay")}</option>
-                      </NativeSelect>
-                    )}
-                  </Field>
-                )}
-                {!byShare && (
-                  <Field label={t("budgetsUi.period")}>
-                    {(control) => (
-                      <NativeSelect
-                        {...control}
-                        value={draft.period}
-                        onChange={(e) => set({ period: e.target.value as Draft["period"] })}
-                      >
-                        <option value="day">{t("budgetsUi.optDay")}</option>
-                        <option value="month">{t("budgetsUi.optMonth")}</option>
-                      </NativeSelect>
-                    )}
-                  </Field>
-                )}
-                {byShare ? (
+                      )}
+                    </Field>
+                  )}
+                  {!byShare && (
+                    <Field label={t("budgetsUi.period")}>
+                      {(control) => (
+                        <NativeSelect
+                          {...control}
+                          value={draft.period}
+                          onChange={(e) => set({ period: e.target.value as Draft["period"] })}
+                        >
+                          <option value="day">{t("budgetsUi.optDay")}</option>
+                          <option value="month">{t("budgetsUi.optMonth")}</option>
+                        </NativeSelect>
+                      )}
+                    </Field>
+                  )}
+                  {byShare ? (
+                    <Field
+                      label={t("budgetsUi.limitPct")}
+                      help={draft.scope === "project" ? t("budgetsUi.estimateHelp") : undefined}
+                    >
+                      {(control) => (
+                        <Input
+                          {...control}
+                          type="number"
+                          min={MIN_PCT}
+                          max={100}
+                          step="any"
+                          value={draft.limitPct}
+                          onChange={(e) => set({ limitPct: e.target.value })}
+                        />
+                      )}
+                    </Field>
+                  ) : (
+                    <Field label={t("budgetsUi.limit")}>
+                      {(control) => (
+                        <Input
+                          {...control}
+                          type="number"
+                          min={0}
+                          step="any"
+                          value={draft.limitUsd}
+                          onChange={(e) => set({ limitUsd: e.target.value })}
+                        />
+                      )}
+                    </Field>
+                  )}
                   <Field
-                    label={t("budgetsUi.limitPct")}
-                    help={draft.scope === "project" ? t("budgetsUi.estimateHelp") : undefined}
+                    label={t("budgetsUi.action")}
+                    help={t(
+                      draft.action === "queue" ? "budgetsUi.queueHelp" : "budgetsUi.notifyHelp",
+                    )}
                   >
                     {(control) => (
-                      <Input
+                      <NativeSelect
                         {...control}
-                        type="number"
-                        min={MIN_PCT}
-                        max={100}
-                        step="any"
-                        value={draft.limitPct}
-                        onChange={(e) => set({ limitPct: e.target.value })}
-                      />
+                        value={draft.action}
+                        onChange={(e) => set({ action: e.target.value as Draft["action"] })}
+                      >
+                        <option value="notify">{t("budgetsUi.optNotify")}</option>
+                        <option value="queue">{t("budgetsUi.optQueue")}</option>
+                      </NativeSelect>
                     )}
                   </Field>
-                ) : (
-                  <Field label={t("budgetsUi.limit")}>
-                    {(control) => (
-                      <Input
-                        {...control}
-                        type="number"
-                        min={0}
-                        step="any"
-                        value={draft.limitUsd}
-                        onChange={(e) => set({ limitUsd: e.target.value })}
-                      />
-                    )}
-                  </Field>
-                )}
-                <Field
-                  label={t("budgetsUi.action")}
-                  help={t(
-                    draft.action === "queue" ? "budgetsUi.queueHelp" : "budgetsUi.notifyHelp",
-                  )}
-                >
-                  {(control) => (
-                    <NativeSelect
-                      {...control}
-                      value={draft.action}
-                      onChange={(e) => set({ action: e.target.value as Draft["action"] })}
-                    >
-                      <option value="notify">{t("budgetsUi.optNotify")}</option>
-                      <option value="queue">{t("budgetsUi.optQueue")}</option>
-                    </NativeSelect>
-                  )}
-                </Field>
-              </Grid>
-              <FormActions
-                submit={t(editing ? "budgetsUi.save" : "budgetsUi.create")}
-                busy={saving.busy}
-                disabled={needs !== null}
-                disabledReason={needs}
-                {...(editing
-                  ? {
-                      cancel: t("budgetsUi.cancelEdit"),
-                      onCancel: () => {
-                        setDone(null);
-                        setDraft(EMPTY);
-                      },
-                    }
-                  : {})}
-              />
-            </Form>
+                </Grid>
+                <FormActions
+                  submit={t(editing ? "budgetsUi.save" : "budgetsUi.create")}
+                  busy={saving.busy}
+                  disabled={needs !== null}
+                  disabledReason={needs}
+                  {...(editing
+                    ? {
+                        cancel: t("budgetsUi.cancelEdit"),
+                        onCancel: () => {
+                          setDone(null);
+                          setDraft(EMPTY);
+                        },
+                      }
+                    : {})}
+                />
+              </Form>
+            )}
           </Stack>
         )}
       </Panel>

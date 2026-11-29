@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { Budgets } from "../../../daemon/src/costs/budgets.ts";
 import { seedDemoHosts } from "../../src/demo/boot.ts";
 import { liveScreen, registerDom } from "../dom.ts";
 import { daemon as makeDaemon, memoryPlatform, seedHosts, TOKEN } from "../fixtures.ts";
@@ -32,7 +33,7 @@ async function setup(kinds: Array<"costs" | "legacy">) {
       id: `h${i}`,
       name: names[i] ?? "",
       url: (kind === "costs"
-        ? makeDaemon(cleanups, { costs: true }).listen()
+        ? makeDaemon(cleanups, { costs: true, budgets: (db) => new Budgets({ db }) }).listen()
         : legacyDaemon(cleanups)
       ).url,
       token: TOKEN,
@@ -43,7 +44,11 @@ async function setup(kinds: Array<"costs" | "legacy">) {
   await settle(
     () =>
       store.getState().hosts.length === kinds.length &&
-      store.getState().hosts.every((h) => h.hostInfo != null),
+      store.getState().hosts.every((h) => h.hostInfo != null) &&
+      // A costs host's form waits for its budgets to be read (#4664).
+      kinds.every(
+        (kind, i) => kind === "legacy" || store.getState().budgets[`h${i}`] !== undefined,
+      ),
   );
   return { store };
 }
