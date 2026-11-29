@@ -76,5 +76,15 @@ export function activityShots(_ids: DemoIds): Shot[] {
           .waitFor({ timeout: WAIT });
       },
     },
+    {
+      // The demo's "notebook" host is never up: the notice above the columns names it and says the
+      // cards are the last state read (#4721).
+      name: "atividade-host-fora",
+      route,
+      prepare: async (page) => {
+        await approve(page).waitFor({ timeout: WAIT });
+        await page.getByText(/^(Not connected|Sem conexão): .*notebook/).waitFor({ timeout: WAIT });
+      },
+    },
   ];
 }
