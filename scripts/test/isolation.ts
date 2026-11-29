@@ -44,14 +44,22 @@ const NAMED = { symbols: false };
 const SIZE_MEMBERS = ["innerWidth", "innerHeight", "outerWidth", "outerHeight"];
 
 /** Take the globals as they are now. */
-export function captureGlobals(scope: Scope = globalThis): Snapshot {
+export function captureGlobals(
+  scope: Scope = globalThis,
+  prototypes: PrototypeSnapshot | undefined = domPrototypes(scope),
+): Snapshot {
   const members: Record<string, unknown> = {};
   for (const name of MEMBERS) members[name] = scope[name];
   return {
     env: { ...scope.process.env },
     members,
-    prototypes: scope.window?.happyDOM ? snapshotPrototypes(NAMED) : undefined,
+    prototypes,
   };
+}
+
+/** The DOM prototypes, when the scope is the real global with happy-dom registered. */
+function domPrototypes(scope: Scope): PrototypeSnapshot | undefined {
+  return scope === globalThis && scope.window?.happyDOM ? snapshotPrototypes(NAMED) : undefined;
 }
 
 /** Variables the Bun runtime itself adds on Windows when it spawns (nothing in the repository sets them): not a test's leak. */
@@ -148,7 +156,7 @@ export function installBetweenFiles(
   let known = watch?.capture();
   const hook = "__flightdeckAfterLoad";
   (globalThis as Scope)[hook] = () => {
-    baseline = { ...captureGlobals(), prototypes: prototypesBefore };
+    baseline = captureGlobals(globalThis, prototypesBefore);
   };
   Bun.plugin({
     name: "flightdeck-isolation",
@@ -184,9 +192,7 @@ export function installBetweenFiles(
           known = now;
         }
         previous = args.path;
-        prototypesBefore = (globalThis as Scope).window?.happyDOM
-          ? snapshotPrototypes(NAMED)
-          : undefined;
+        prototypesBefore = domPrototypes(globalThis);
         const source = await Bun.file(args.path).text();
         return {
           contents: `${source}\n;globalThis.${hook}?.();\n`,

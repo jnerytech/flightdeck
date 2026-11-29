@@ -54,7 +54,7 @@ export function restorePrototypes(
   for (const [proto, { name, members: before }] of snapshot) {
     const now = Object.getOwnPropertyDescriptors(proto) as Members;
     for (const key of keysOf(now, keys)) {
-      if (key in before) continue;
+      if (Object.hasOwn(before, key)) continue;
       Reflect.deleteProperty(proto, key);
       changed.push(`${name}.prototype.${String(key)}`);
     }
