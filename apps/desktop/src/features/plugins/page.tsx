@@ -188,7 +188,7 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
     const rows = holder?.querySelectorAll<HTMLElement>("[data-remove]") ?? [];
     const next = rows[Math.min(at, rows.length - 1)] ?? holder?.querySelector("[data-list-field]");
     if (next instanceof HTMLElement) next.focus();
-  }, [changing, list, retryFocus.holder]);
+  }, [changing, retryFocus.holder]);
   const confirmed = async () => {
     const asked = asking;
     setAsking(null);
