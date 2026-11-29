@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { SecretMeta } from "@/features/vault/index.ts";
 import { ActionButton, ConfirmDialog } from "@/shared/feedback/index.ts";
-import { useMinLoading } from "@/shared/hooks/index.ts";
+import { focusPageTitle, useMinLoading } from "@/shared/hooks/index.ts";
 import { EmptyState, ErrorState, LoadingState, Page } from "@/shared/layout/index.ts";
 import { actionIssueText } from "../../i18n/errors.ts";
 import { formatDecimal } from "../../i18n/format.ts";
@@ -197,7 +197,10 @@ export function ActionsPage(
           <ErrorState
             message={t("actionsUi.loadFailed")}
             retryLabel={t("actionsUi.retry")}
-            onRetry={() => void load()}
+            onRetry={() => {
+              focusPageTitle();
+              void load();
+            }}
           />
         )}
         {actions?.length === 0 && (
