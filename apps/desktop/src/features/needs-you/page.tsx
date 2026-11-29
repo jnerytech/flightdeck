@@ -109,7 +109,7 @@ export function NeedsYou(
 
   // The row under the cursor stays in view: the list scrolls by itself, so J can walk below the fold.
   useEffect(() => {
-    const row = listRef.current?.querySelector<HTMLElement>("[data-active='true']");
+    const row = listRef.current?.querySelectorAll<HTMLElement>("button")[cursor];
     // A person on a row of the list keeps the focus on the row the cursor is on.
     if (row && listRef.current?.contains(document.activeElement))
       row.focus({ preventScroll: true });
