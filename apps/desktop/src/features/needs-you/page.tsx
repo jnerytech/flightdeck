@@ -19,6 +19,13 @@ import { WhileAway } from "./while-away.tsx";
 const inSummary = (target: EventTarget | null) =>
   (target as HTMLElement | null)?.closest?.("[data-slot='while-away']") != null;
 
+/** A button or a link: Enter activates it. */
+const isControl = (target: EventTarget | null) =>
+  target instanceof Element &&
+  target.closest(
+    "button, a[href], summary, [contenteditable='true'], [role='button'], [role='menuitem'], [role='tab'], [role='switch'], [role='checkbox'], [role='option'], [role='link']",
+  ) !== null;
+
 const NOTE = `${ROW_PAD} text-muted-foreground text-sm`;
 const HEADING = `${ROW_PAD} font-medium text-muted-foreground text-xs`;
 
@@ -85,6 +92,8 @@ export function NeedsYou(
     quietActed.current = false;
     (listRef.current?.querySelector<HTMLElement>("button") ?? titleRef.current)?.focus();
   });
+  const inList = (target: EventTarget | null) =>
+    target instanceof Node && listRef.current?.contains(target) === true;
   const open = (entry: Entry) => {
     if (entry.kind === "alert")
       go(
@@ -100,13 +109,29 @@ export function NeedsYou(
   };
   latest.current = { entries, open };
 
+  // The row under the cursor stays in view: the list scrolls by itself, so J can walk below the fold.
+  useEffect(() => {
+    const row = listRef.current?.querySelectorAll<HTMLElement>("button")[cursor];
+    // A person on a row of the list keeps the focus on the row the cursor is on.
+    if (row && listRef.current?.contains(document.activeElement))
+      row.focus({ preventScroll: true });
+    row?.scrollIntoView({ block: "nearest" });
+  }, [cursor]);
+
   // J and K move the cursor, Enter opens the row under it.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || typing(e.target) || inSummary(e.target)) return;
       if (e.key === "j") setCursor(Math.min(entries.length - 1, cursor + 1));
       else if (e.key === "k") setCursor(Math.max(0, cursor - 1));
-      else if (e.key === "Enter" && entries[cursor]) open(entries[cursor] as Entry);
+      // Enter opens the cursor row, unless a button or link outside the list has the key: the card
+      // and the heading may hold the focus. On a row the key is taken, so the click does not follow.
+      else if (e.key === "Enter" && entries[cursor]) {
+        const fromRow = inList(e.target);
+        if (!fromRow && isControl(e.target)) return;
+        if (fromRow) e.preventDefault();
+        open(entries[cursor] as Entry);
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -143,6 +168,32 @@ export function NeedsYou(
       ?.querySelector<HTMLElement>("[data-slot='approval-card']")
       ?.focus({ preventScroll: true });
   }, [chosenRequest]);
+
+  // The row the person has the focus on, by its element and place. When that row goes (answered
+  // elsewhere, the session ended) and the focus is lost, it goes to the row now at its place, or
+  // the heading when none is left. A browser may blur the row as it leaves, so this reads the
+  // element, not the blur; a focus the person moved off the row (the body, another control) drops it.
+  const rowFocus = useRef<{ el: HTMLElement; at: number } | null>(null);
+  useEffect(() => {
+    const was = rowFocus.current;
+    if (!was) return;
+    if (was.el.isConnected) {
+      if (document.activeElement !== was.el) {
+        rowFocus.current = null;
+        return;
+      }
+      // The rows around it may have moved: the focused row keeps the cursor and its place.
+      const rows = [...(listRef.current?.querySelectorAll<HTMLElement>("button") ?? [])];
+      const at = rows.indexOf(was.el);
+      rowFocus.current = { el: was.el, at };
+      if (at >= 0 && at !== cursor) setCursor(at);
+      return;
+    }
+    rowFocus.current = null;
+    if (!focusLost()) return;
+    const rows = [...(listRef.current?.querySelectorAll<HTMLElement>("button") ?? [])];
+    (rows[Math.min(was.at, rows.length - 1)] ?? titleRef.current)?.focus();
+  });
 
   if (entries.length === 0) {
     return (
@@ -181,7 +232,27 @@ export function NeedsYou(
         <span className="text-muted-foreground text-xs tabular-nums">{waiting.length}</span>
       </div>
       {away && <WhileAway store={store} view={away} go={go} onDismiss={dismissAway} />}
-      <ul ref={listRef} className="min-h-0 flex-1 overflow-y-auto p-2">
+      <ul
+        ref={listRef}
+        className="min-h-0 flex-1 overflow-y-auto p-2"
+        onBlur={(e) => {
+          // A focus the person moved off the row is not the row going: a row that is still there
+          // after the blur is one they left. (A browser may also blur a row as it is removed.)
+          const el = e.target as HTMLElement;
+          queueMicrotask(() => {
+            // The window losing focus (alt-tab) blurs the row too, and the row is still the focus.
+            if (!document.hasFocus()) return;
+            if (el.isConnected && rowFocus.current?.el === el) rowFocus.current = null;
+          });
+        }}
+        onFocus={(e) => {
+          const rows = [...e.currentTarget.querySelectorAll<HTMLElement>("button")];
+          const at = rows.indexOf(e.target as HTMLElement);
+          rowFocus.current = at < 0 ? null : { el: e.target as HTMLElement, at };
+          // The cursor follows the focus, so Enter on a row the person tabbed to opens that row.
+          if (at >= 0) setCursor(at);
+        }}
+      >
         {waiting.length === 0 && (
           <li>
             <p className={NOTE}>{t("needsYou.empty")}</p>
