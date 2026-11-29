@@ -163,7 +163,7 @@ export function QuotaCharts(props: Readonly<{ store: AppStore; hostId: string }>
       <Panel title={t("quotaCharts.title")}>
         {slots === null && <LoadingState label={t("quotaCharts.loading")} />}
         {nothing && <p className="text-muted-foreground text-sm">{t("quotaCharts.empty")}</p>}
-        <div ref={retryFocus.holder} className="flex flex-wrap gap-6">
+        <div ref={retryFocus.holder} tabIndex={-1} className="flex flex-wrap gap-6">
           {!nothing &&
             slots?.map((history, i) => {
               const window = SHOWN[i] as string;
