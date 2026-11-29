@@ -404,11 +404,14 @@ describe("assistant-settings-ui: the models and the profiles", () => {
     let release: () => void = () => {};
     setup({
       api: {
-        models: async () => {
+        // The fake awaits what it gets, so a promise that fails later is a slow network read.
+        models: (() => {
           attempts++;
-          if (attempts > 1) await new Promise<void>((resolve) => (release = resolve));
-          throw { reason: "assistant_offline" };
-        },
+          if (attempts === 1) throw { reason: "assistant_offline" };
+          return new Promise<never>((_, reject) => {
+            release = () => reject({ reason: "assistant_offline" });
+          });
+        }) as unknown as () => ModelOption[],
       },
     });
     await click(radio("Anthropic (API key)"));
