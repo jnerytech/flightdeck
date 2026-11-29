@@ -73,6 +73,10 @@ function ScopeBadge({ scope }: Readonly<{ scope: string }>) {
   );
 }
 
+/** The id of the line that says why an installed plugin's Update is off. */
+const pinnedWhy = (plugin: InstalledPlugin) =>
+  `plugin-pinned-${plugin.id}-${plugin.scope}`.replace(/\s/g, "_");
+
 export const PluginsPage = memo(function PluginsPage(props: { store: AppStore }) {
   const t = useT();
   const { store } = props;
@@ -145,6 +149,8 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
     });
     await done(t("pluginsUi.removed"), result);
   };
+  /** An add went through: its Add button is off now (the field is empty), so the focus goes to the field (#4862). */
+  const addedSource = useRef(false);
   const addMarketplace = async (id: string) => {
     // With a device enrolled the add is signed in the system's dialog; a no, or a source that dialog cannot
     // show, sends nothing and keeps what was typed (#3516).
@@ -162,7 +168,10 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
     if (made.kind === "declined") return;
     const result = await store.hostCommand(id, "plugins.marketplaceAdd", made.payload);
     // The typed source goes only when the add did: a refused one stays to be corrected.
-    if (result?.outcome === "ok") setSource("");
+    if (result?.outcome === "ok") {
+      setSource("");
+      addedSource.current = true;
+    }
     await done(t("pluginsUi.marketplaceAdded"), result);
   };
   const removeMarketplace = async (id: string, name: string) => {
@@ -180,13 +189,19 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
    */
   const removedAt = useRef<number | null>(null);
   useEffect(() => {
-    if (changing || removedAt.current === null) return;
+    if (changing) return;
+    const added = addedSource.current;
     const at = removedAt.current;
+    addedSource.current = false;
     removedAt.current = null;
-    if (!focusLost()) return;
+    if (!added && at === null) return;
+    // The focus is on the page's body, or on the Add button the cleared field has just turned off.
+    const on = document.activeElement;
+    if (!focusLost() && !(added && on instanceof HTMLButtonElement && on.disabled)) return;
     const holder = retryFocus.holder.current;
+    const field = holder?.querySelector("[data-list-field]");
     const rows = holder?.querySelectorAll<HTMLElement>("[data-remove]") ?? [];
-    const next = rows[Math.min(at, rows.length - 1)] ?? holder?.querySelector("[data-list-field]");
+    const next = added ? field : (rows[Math.min(at ?? 0, rows.length - 1)] ?? field);
     if (next instanceof HTMLElement) next.focus();
   }, [changing, retryFocus.holder]);
   const confirmed = async () => {
@@ -234,6 +249,7 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
     setList(null);
     setFailed(false);
     setRefusal(null);
+    setAsking(null);
     void reload();
   }, [reload]);
 
@@ -326,12 +342,20 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
                           <Button
                             size="sm"
                             variant="outline"
-                            disabled={plugin.pinned !== null}
+                            aria-disabled={plugin.pinned ? true : undefined}
+                            aria-describedby={plugin.pinned ? pinnedWhy(plugin) : undefined}
+                            title={plugin.pinned ? t("pluginsUi.updatePinned") : undefined}
+                            className={plugin.pinned ? "aria-disabled:opacity-50" : undefined}
                             aria-label={t("pluginsUi.update", { name: plugin.name })}
-                            onClick={() => setUpdating(plugin)}
+                            onClick={() => !plugin.pinned && setUpdating(plugin)}
                           >
                             {t("pluginsUi.updateShort")}
                           </Button>
+                          {plugin.pinned && (
+                            <span id={pinnedWhy(plugin)} className="sr-only">
+                              {t("pluginsUi.updatePinned")}
+                            </span>
+                          )}
                           <Button
                             size="sm"
                             variant="outline"
@@ -534,7 +558,7 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
           }}
         />
       )}
-      {asking && (
+      {asking && hostId && (
         <ConfirmDialog
           message={askingWords(asking, source, t).message}
           confirmLabel={askingWords(asking, source, t).confirm}

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
+import { useState } from "react";
 import { registerDom } from "../dom.ts";
 
 registerDom();
@@ -151,5 +152,113 @@ describe("useRetryFocus: a read that throws is reported once, not rethrown", () 
       .filter((line) => line.includes("host is down"));
     reported.mockRestore();
     expect({ outcome, reported: lines.length }).toEqual({ outcome: ["resolved"], reported: 1 });
+  });
+});
+
+/** A Retry whose read ends while the person has moved to a field outside the panel. */
+function TypingPanel() {
+  const retryFocus = useRetryFocus();
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={() =>
+          void retryFocus.retry(async () => {
+            (document.querySelector("input") as HTMLInputElement).focus();
+          })
+        }
+      >
+        Retry
+      </button>
+      <input aria-label="Folder" />
+      <div ref={retryFocus.holder} tabIndex={-1}>
+        <button type="button">First</button>
+      </div>
+    </div>
+  );
+}
+
+describe("useRetryFocus: the person moved on before the read ended", () => {
+  test("a field the person is typing in outside the panel keeps the focus", async () => {
+    render(<TypingPanel />);
+    await retry();
+    expect(document.activeElement === screen.getByLabelText("Folder")).toBe(true);
+  });
+});
+
+describe("useRetryFocus: the pressed button stays mounted outside the panel", () => {
+  test("a focus that is still on the pressed button goes to the panel's first button", async () => {
+    render(<Panel firstDisabled={false} />);
+    const pressed = screen.getByRole("button", { name: "Retry" });
+    pressed.focus();
+    await retry();
+    expect(document.activeElement === screen.getByRole("button", { name: "First" })).toBe(true);
+  });
+});
+
+/** A Retry whose pressed button leaves with the read, so the focus falls on the container around the panel. */
+function ContainerPanel() {
+  const retryFocus = useRetryFocus();
+  const [shown, setShown] = useState(true);
+  return (
+    <div tabIndex={-1} data-testid="outer">
+      {shown && (
+        <button
+          type="button"
+          onClick={() =>
+            void retryFocus.retry(async () => {
+              (document.querySelector("[data-testid=outer]") as HTMLElement).focus();
+              setShown(false);
+            })
+          }
+        >
+          Retry
+        </button>
+      )}
+      <div ref={retryFocus.holder} tabIndex={-1}>
+        <button type="button">First</button>
+      </div>
+    </div>
+  );
+}
+
+describe("useRetryFocus: the focus fell on a container when the pressed button left", () => {
+  test("a container around the panel is not a control the person moved to", async () => {
+    render(<ContainerPanel />);
+    await retry();
+    expect(document.activeElement === screen.getByRole("button", { name: "First" })).toBe(true);
+  });
+});
+
+/** A Retry that ends while the person is on a custom widget (a tab stop that is not a native control). */
+function WidgetPanel() {
+  const retryFocus = useRetryFocus();
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={() =>
+          void retryFocus.retry(async () => {
+            (document.querySelector("[role=combobox]") as HTMLElement).focus();
+          })
+        }
+      >
+        Retry
+      </button>
+      <div role="combobox" aria-expanded="false" aria-controls="x" tabIndex={0}>
+        Pick
+      </div>
+      <div ref={retryFocus.holder} tabIndex={-1}>
+        <button type="button">First</button>
+      </div>
+    </div>
+  );
+}
+
+describe("useRetryFocus: a custom widget the person moved to", () => {
+  test("a combobox outside the panel keeps the focus", async () => {
+    render(<WidgetPanel />);
+    await retry();
+    expect(document.activeElement === screen.getByRole("combobox")).toBe(true);
   });
 });

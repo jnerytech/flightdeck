@@ -51,6 +51,7 @@ export const plugins = {
     sensitiveHook: "Atenção: este hook pode decidir por você",
     hash: "Hash do conteúdo: {hash}",
     update: "Atualizar {name}",
+    updatePinned: "Esta versão está fixada: use Soltar versão antes de atualizar.",
     updateShort: "Atualizar",
     updateConfirm: "Atualizar",
     updateHint: "Veja o que muda no que o plugin instala antes de atualizar.",

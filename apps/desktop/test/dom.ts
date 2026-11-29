@@ -5,47 +5,7 @@
 import { afterAll, afterEach } from "bun:test";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { ensureHappyDom } from "./dom-global.ts";
-
-type Members = Record<PropertyKey, PropertyDescriptor>;
-
-/** The own members of every DOM class's prototype, as they are now. */
-function snapshotPrototypes(): Map<object, Members> {
-  const snapshot = new Map<object, Members>();
-  // happy-dom's EventTarget, the root of its classes: the global one is Bun's, kept for the daemon.
-  const root = Object.getPrototypeOf(Node.prototype) as object;
-  for (const name of Object.getOwnPropertyNames(globalThis)) {
-    let value: unknown;
-    try {
-      value = (globalThis as Record<string, unknown>)[name];
-    } catch {
-      continue;
-    }
-    if (typeof value !== "function" || !/^[A-Z]/.test(name)) continue;
-    const proto = (value as { prototype?: object }).prototype;
-    if (!proto || snapshot.has(proto)) continue;
-    // DOM classes only: Bun's and the language's own classes are not ours to restore.
-    if (proto !== root && !root.isPrototypeOf(proto)) continue;
-    snapshot.set(proto, Object.getOwnPropertyDescriptors(proto) as Members);
-  }
-  return snapshot;
-}
-
-/** Puts every prototype back as it was: members added are deleted, members replaced are restored. */
-function restorePrototypes(snapshot: Map<object, Members>): void {
-  for (const [proto, before] of snapshot) {
-    const now = Object.getOwnPropertyDescriptors(proto) as Members;
-    for (const key of Reflect.ownKeys(now)) {
-      if (!(key in before)) Reflect.deleteProperty(proto, key);
-    }
-    for (const key of Reflect.ownKeys(before)) {
-      const was = before[key] as PropertyDescriptor;
-      const is = now[key];
-      if (!is || is.value !== was.value || is.get !== was.get || is.set !== was.set) {
-        Object.defineProperty(proto, key, was);
-      }
-    }
-  }
-}
+import { restorePrototypes, snapshotPrototypes } from "./dom-prototypes.ts";
 
 /**
  * Registers the DOM once per process, and for each file that calls it, puts the DOM prototypes back
