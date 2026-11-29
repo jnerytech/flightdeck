@@ -1,5 +1,5 @@
 import type { BoardColumn, Project, PrProviderKind } from "@flightdeck/protocol";
-import { type RefObject, useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -75,6 +75,13 @@ export function ProjectForm(
   );
   const [browsing, setBrowsing] = useState(false);
   const saving = useBusy();
+  const nameField = useRef<HTMLInputElement>(null);
+  // The page starts this form over (a new key) on each Edit press: it takes the focus then, so a
+  // keyboard user lands on the fields, which sit below the whole list (#4931).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only when the form is mounted for an edit
+  useEffect(() => {
+    if (editing) nameField.current?.focus();
+  }, []);
 
   const submit = async () => {
     // Blank name and base branch keep the daemon's defaults (folder name, current branch).
@@ -147,6 +154,7 @@ export function ProjectForm(
           />
         )}
         <Input
+          ref={nameField}
           aria-label={t("projectsUi.name")}
           placeholder={t("projectsUi.name")}
           {...field("name")}
