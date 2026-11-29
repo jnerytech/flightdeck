@@ -80,9 +80,12 @@ describe.each(["en", "pt-BR"] as const)("snippets-long-text (%s)", (lang) => {
     ));
     await settle(() => screen.queryAllByRole("option").length > 0);
     const option = screen.queryAllByRole("option")[0];
-    expect({ shown: option?.textContent === LONG, breaks: breaks(option) }).toEqual({
-      shown: true,
-      breaks: true,
-    });
+    // The dialog is a grid: its item's minimum width is the longest word unless the wrap is `anywhere`.
+    expect({
+      shown: option?.textContent === LONG,
+      breaks: /\bwrap-anywhere\b|\bbreak-all\b|overflow-wrap:anywhere/.test(
+        option?.getAttribute("class") ?? "",
+      ),
+    }).toEqual({ shown: true, breaks: true });
   });
 });
