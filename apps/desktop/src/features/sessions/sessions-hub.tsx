@@ -5,6 +5,7 @@ import { HostsBanner } from "@/features/hosts/ui.ts";
 import { WorktreeChip } from "@/features/projects/ui.ts";
 import type { Density } from "@/features/shell/index.ts";
 import { TeleportMove } from "@/features/teleport/ui.ts";
+import { focusPageTitle } from "@/shared/hooks/index.ts";
 import { EmptyState, Inline, LoadingState, Page } from "@/shared/layout/index.ts";
 import type { AppState, AppStore } from "../../lib/app-store.ts";
 import { InlineNotice } from "../../shared/feedback/index.ts";
@@ -273,7 +274,11 @@ export function SessionsHub(
               size="icon"
               className="size-5"
               aria-label={t("hub.clearProjectFilter")}
-              onClick={clearOnly}
+              onClick={() => {
+                // The chip goes with its button: the focus moves to the page title, not to the body (#4935).
+                focusPageTitle();
+                clearOnly();
+              }}
             >
               <X aria-hidden="true" />
             </Button>
