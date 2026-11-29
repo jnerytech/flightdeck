@@ -28,6 +28,8 @@ export function TelemetrySection(props: Readonly<{ store: AppStore; hostId: stri
   const [info, setInfo] = useState<TelemetryOptInStatus | null>(null);
   const [failed, setFailed] = useState(false);
   const [confirming, setConfirming] = useState<"install" | "uninstall" | null>(null);
+  // The write that is out, if any: the row says so and no second one starts (#5029).
+  const [working, setWorking] = useState<"install" | "uninstall" | null>(null);
   const retryFocus = useRetryFocus();
 
   // A retry keeps the error and its button until the host answers, so the focus is not dropped.
@@ -49,14 +51,20 @@ export function TelemetrySection(props: Readonly<{ store: AppStore; hostId: stri
   const apply = async () => {
     const kind = confirming;
     setConfirming(null);
-    const result = await store.hostCommand(
-      hostId,
-      kind === "install" ? "telemetry.install" : "telemetry.uninstall",
-      { confirm: true },
-    );
-    // A refusal went to the notices; the panel asks again so it shows what is really there.
-    if (result) setInfo(result);
-    else void load();
+    if (!kind) return;
+    setWorking(kind);
+    try {
+      const result = await store.hostCommand(
+        hostId,
+        kind === "install" ? "telemetry.install" : "telemetry.uninstall",
+        { confirm: true },
+      );
+      // A refusal went to the notices; the panel asks again so it shows what is really there.
+      if (result) setInfo(result);
+      else void load();
+    } finally {
+      setWorking(null);
+    }
   };
 
   const path = info?.settingsPath ?? "~/.claude/settings.json";
@@ -65,15 +73,16 @@ export function TelemetrySection(props: Readonly<{ store: AppStore; hostId: stri
   const action = (kind: "install" | "uninstall") => {
     const reason = off[kind];
     const label = t(kind === "install" ? "telemetry.optinInstall" : "telemetry.optinUninstall");
+    const idle = !reason && working === null;
     return (
       <Button
         variant="outline"
         size="sm"
-        aria-disabled={reason ? true : undefined}
+        aria-disabled={idle ? undefined : true}
         aria-describedby={reason && reason !== "unknown" ? `${reasonId}-${kind}` : undefined}
         className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
         onClick={() => {
-          if (!reason) setConfirming(kind);
+          if (idle) setConfirming(kind);
         }}
       >
         {label}
@@ -88,7 +97,9 @@ export function TelemetrySection(props: Readonly<{ store: AppStore; hostId: stri
       </p>
     ) : null;
   };
-  const statusKey = info ? LABELS[info.status] : "telemetry.optinAsking";
+  let statusKey = info ? LABELS[info.status] : "telemetry.optinAsking";
+  if (working)
+    statusKey = working === "install" ? "telemetry.optinInstalling" : "telemetry.optinRemoving";
   return (
     <section aria-label={t("telemetry.optinTitle")} ref={retryFocus.holder} tabIndex={-1}>
       <Panel title={t("telemetry.optinTitle")}>

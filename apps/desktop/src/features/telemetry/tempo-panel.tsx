@@ -2,6 +2,7 @@ import type { TelemetryItem, TelemetryPrompt } from "@flightdeck/protocol";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { formatMs } from "@/features/sessions/index.ts";
 import { useT } from "@/i18n/context";
+import { ActionButton, InlineNotice } from "@/shared/feedback/index.ts";
 import { useRetryFocus } from "@/shared/hooks/index.ts";
 import {
   Bar,
@@ -85,22 +86,34 @@ export function TempoPanel(
   // `null` while loading, the refusal when the host did not answer: that is not "no data". The
   // refusal stays in the panel and is written at render, so a language change rewrites it.
   const [prompts, setPrompts] = useState<TelemetryPrompt[] | Refusal | null>(null);
+  // A Refresh the host refused: the last reading stays on screen and the panel says so (#5028).
+  const [refreshRefused, setRefreshRefused] = useState<Refusal | null>(null);
 
   // A retry keeps the error and its button until the host answers, so the focus is not dropped.
   // The latest request wins: a slow answer for the session just left must not show on the new one.
   const latest = useRef(0);
   const retryFocus = useRetryFocus();
-  const load = useCallback(() => {
-    const mine = ++latest.current;
-    return store.hostRequest(hostId, "telemetry.session", { claudeSessionId }).then((result) => {
-      if (mine !== latest.current) return;
-      setPrompts(result.ok ? result.data.prompts : result);
-    });
-  }, [store, hostId, claudeSessionId]);
+  /** One read for the first load, Try again and Refresh; `refused` says where a refusal goes. */
+  const read = useCallback(
+    (refused: (refusal: Refusal) => void) => {
+      const mine = ++latest.current;
+      return store.hostRequest(hostId, "telemetry.session", { claudeSessionId }).then((result) => {
+        if (mine !== latest.current) return;
+        if (result.ok) {
+          setPrompts(result.data.prompts);
+          setRefreshRefused(null);
+        } else refused(result);
+      });
+    },
+    [store, hostId, claudeSessionId],
+  );
+  const load = useCallback(() => read(setPrompts), [read]);
   useEffect(() => {
     setPrompts(null);
+    setRefreshRefused(null);
     void load();
   }, [load]);
+  const refresh = () => read(setRefreshRefused);
 
   /** One holder for every state, so Try again hands the focus to the panel once its button is gone (#4799). */
   const holder = (node: ReactNode) => (
@@ -123,6 +136,14 @@ export function TempoPanel(
   return holder(
     <section aria-label={t("telemetry.region")}>
       <Stack gap={3}>
+        {refreshRefused && (
+          <InlineNotice tone="error">
+            {t("telemetry.refreshFailed", {
+              reason: refusalText(refreshRefused.code, refreshRefused.message, t, refreshRefused),
+            })}{" "}
+            {t("telemetry.lastReading")}
+          </InlineNotice>
+        )}
         {prompts.length === 0 ? (
           <EmptyState title={t("telemetry.empty")} />
         ) : (
@@ -138,6 +159,9 @@ export function TempoPanel(
           </Stack>
         )}
         <Inline>
+          <ActionButton variant="outline" size="sm" onClick={refresh}>
+            {t("telemetry.refresh")}
+          </ActionButton>
           <p className="text-muted-foreground text-xs">{t("telemetry.note")}</p>
         </Inline>
       </Stack>
