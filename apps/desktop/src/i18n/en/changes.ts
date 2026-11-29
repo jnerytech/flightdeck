@@ -8,6 +8,7 @@ export const changes = {
     unifiedLabel: "Unified diff",
     splitLabel: "Side-by-side diff",
     fileTable: "Changes in {path}",
+    fileTableUncommitted: "Changes in {path} (not committed)",
     oldSide: "Before",
     newSide: "After",
     added: "Added:",

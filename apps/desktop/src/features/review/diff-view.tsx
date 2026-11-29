@@ -1,6 +1,7 @@
 import type { DiffFile, ReviewComment } from "@flightdeck/protocol";
 import { MessageSquare, MessageSquarePlus } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useState } from "react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n/context";
 import { cn } from "@/lib/utils";
@@ -249,7 +250,7 @@ function FileDiff(
   };
   return (
     <table
-      aria-label={t("diff.fileTable", { path })}
+      aria-label={t(file.uncommitted ? "diff.fileTableUncommitted" : "diff.fileTable", { path })}
       className="w-full table-fixed overflow-hidden rounded-md border font-mono text-xs"
     >
       {props.mode === "split" && (
@@ -296,7 +297,17 @@ export function DiffView(
       {props.files.map((file, index) => (
         <div key={`${file.path}:${file.uncommitted}`} className="flex flex-col gap-2">
           <Inline>
-            <h4 className="min-w-0 break-all font-medium font-mono text-xs">{file.path}</h4>
+            <h4 className="min-w-0 break-all font-medium font-mono text-xs">
+              {file.path}
+              {file.uncommitted && (
+                <>
+                  {" "}
+                  <Badge variant="outline" className="text-status-needs-you">
+                    {t("diff.uncommitted")}
+                  </Badge>
+                </>
+              )}
+            </h4>
             {/* A path can be listed twice (committed and not): its comments are marked once. */}
             {props.files.findIndex((f) => f.path === file.path) === index && (
               <PrCommentsMark path={file.path} marks={props.prComments} />
