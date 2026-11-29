@@ -72,15 +72,19 @@ export function NotificationPrefs(
       setProblem(t("notifyPrefs.tooLarge"));
       return;
     }
-    void file.arrayBuffer().then((buffer) => {
-      let binary = "";
-      const bytes = new Uint8Array(buffer);
-      for (let i = 0; i < bytes.length; i += 0x8000) {
-        binary += String.fromCodePoint(...bytes.subarray(i, i + 0x8000));
-      }
-      const url = `data:${file.type || "audio/mpeg"};base64,${btoa(binary)}`;
-      if (!controller.setSoundFile(file.name, url)) setProblem(t("notifyPrefs.tooLarge"));
-    });
+    // A file that was moved or deleted after the pick fails to read: the earlier sound stays and the person is told (#4742).
+    void file.arrayBuffer().then(
+      (buffer) => {
+        let binary = "";
+        const bytes = new Uint8Array(buffer);
+        for (let i = 0; i < bytes.length; i += 0x8000) {
+          binary += String.fromCodePoint(...bytes.subarray(i, i + 0x8000));
+        }
+        const url = `data:${file.type || "audio/mpeg"};base64,${btoa(binary)}`;
+        if (!controller.setSoundFile(file.name, url)) setProblem(t("notifyPrefs.tooLarge"));
+      },
+      () => setProblem(t("notifyPrefs.unreadable")),
+    );
   };
 
   return (
@@ -252,7 +256,9 @@ export function NotificationPrefs(
             aria-describedby={describe(!usesFile && `${hintId}-file`, off && offId)}
             onChange={(e) => chooseFile(e.target.files?.[0])}
           />
-          {prefs.sound.fileName && <span>{prefs.sound.fileName}</span>}
+          {prefs.sound.fileName && (
+            <span className="min-w-0 wrap-anywhere">{prefs.sound.fileName}</span>
+          )}
         </label>
         {!usesFile && (
           <small id={`${hintId}-file`} className="text-muted-foreground text-xs">
