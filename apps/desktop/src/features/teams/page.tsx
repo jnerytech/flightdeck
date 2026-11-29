@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { useSwitcherHostId } from "@/features/hosts/index.ts";
 import { useStoreSlice } from "@/lib/use-store";
 import { InlineNotice } from "@/shared/feedback/index.ts";
+import { useRetryFocus } from "@/shared/hooks/index.ts";
 import {
   EmptyState,
   ErrorState,
@@ -58,6 +59,7 @@ export const TeamsPage = memo(function TeamsPage(props: {
   /** What a deleted team's row can no longer say, and the button the focus moves to (#2650). */
   const [deleted, setDeleted] = useState<string | null>(null);
   const newTeamRef = useRef<HTMLButtonElement>(null);
+  const retryFocus = useRetryFocus();
   // biome-ignore lint/correctness/useExhaustiveDependencies: another host starts with no word of the last one's deletion
   useEffect(() => setDeleted(null), [current]);
 
@@ -104,64 +106,67 @@ export const TeamsPage = memo(function TeamsPage(props: {
         </div>
       }
     >
-      {missed && (
-        <InlineNotice tone="info">
-          {t(missed.status === "online" ? "teamsUi.otherHost" : "teamsUi.otherHostOffline", {
-            wanted: missed.name,
-            shown: host.name,
-          })}
-        </InlineNotice>
-      )}
-      {deleted && <InlineNotice tone="info">{deleted}</InlineNotice>}
-      {creating && (
-        <OpenedPanel opener="new-team">
-          <NewTeam
-            store={store}
-            hostId={current}
-            onCreated={() => {
-              setCreating(false);
-              void load();
-            }}
-            onCancel={() => setCreating(false)}
-            onOpenSettings={() => props.go({ name: "settings", section: "assistant" })}
-          />
-        </OpenedPanel>
-      )}
-      {loading && !creating && <LoadingState label={t("teamsUi.loading")} />}
-      {!loading && loadFailed && teams === null && !creating && (
-        <ErrorState
-          message={t("teamsUi.loadFailed")}
-          retryLabel={t("teamsUi.retry")}
-          onRetry={() => void load()}
-        />
-      )}
-      {teams?.length === 0 && !creating && (
-        <EmptyState
-          icon={UsersRound}
-          title={t("teamsUi.empty")}
-          action={<Button onClick={() => setCreating(true)}>{t("teamsUi.emptyAction")}</Button>}
-        />
-      )}
-      <ul aria-label={t("teamsUi.list")} className="flex max-w-3xl flex-col gap-3">
-        {[...(teams ?? [])]
-          .sort((a, b) => Number(b.id === props.team) - Number(a.id === props.team))
-          .map((team) => (
-            <Team
-              key={team.id}
+      <div ref={retryFocus.holder} className="contents">
+        {missed && (
+          <InlineNotice tone="info">
+            {t(missed.status === "online" ? "teamsUi.otherHost" : "teamsUi.otherHostOffline", {
+              wanted: missed.name,
+              shown: host.name,
+            })}
+          </InlineNotice>
+        )}
+        {deleted && <InlineNotice tone="info">{deleted}</InlineNotice>}
+        {creating && (
+          <OpenedPanel opener="new-team">
+            <NewTeam
               store={store}
               hostId={current}
-              team={team}
-              status={statuses[team.id] ?? null}
-              focused={team.id === props.team}
-              onChanged={() => void load()}
-              onDeleted={(text) => {
-                setDeleted(text);
-                // After the dialog and the menu have given their focus back.
-                setTimeout(() => newTeamRef.current?.focus(), 0);
+              onCreated={() => {
+                setCreating(false);
+                void load();
               }}
+              onCancel={() => setCreating(false)}
+              onOpenSettings={() => props.go({ name: "settings", section: "assistant" })}
             />
-          ))}
-      </ul>
+          </OpenedPanel>
+        )}
+        {/* A failed read shows its error at once: the loading shape's hold would put Try again in after the focus moved. */}
+        {loading && !loadFailed && !creating && <LoadingState label={t("teamsUi.loading")} />}
+        {loadFailed && teams === null && !creating && (
+          <ErrorState
+            message={t("teamsUi.loadFailed")}
+            retryLabel={t("teamsUi.retry")}
+            onRetry={() => void retryFocus.retry(load)}
+          />
+        )}
+        {teams?.length === 0 && !creating && (
+          <EmptyState
+            icon={UsersRound}
+            title={t("teamsUi.empty")}
+            action={<Button onClick={() => setCreating(true)}>{t("teamsUi.emptyAction")}</Button>}
+          />
+        )}
+        <ul aria-label={t("teamsUi.list")} className="flex max-w-3xl flex-col gap-3">
+          {[...(teams ?? [])]
+            .sort((a, b) => Number(b.id === props.team) - Number(a.id === props.team))
+            .map((team) => (
+              <Team
+                key={team.id}
+                store={store}
+                hostId={current}
+                team={team}
+                status={statuses[team.id] ?? null}
+                focused={team.id === props.team}
+                onChanged={() => void load()}
+                onDeleted={(text) => {
+                  setDeleted(text);
+                  // After the dialog and the menu have given their focus back.
+                  setTimeout(() => newTeamRef.current?.focus(), 0);
+                }}
+              />
+            ))}
+        </ul>
+      </div>
     </Page>
   );
 });

@@ -9,6 +9,7 @@ import { useT } from "@/i18n/context";
 import { refusalText } from "@/i18n/errors.ts";
 import { useStoreSlice } from "@/lib/use-store";
 import { AppDialogContent, ConfirmDialog, InlineNotice } from "@/shared/feedback/index.ts";
+import { useRetryFocus } from "@/shared/hooks/index.ts";
 import {
   EmptyState,
   ErrorState,
@@ -82,6 +83,7 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
   const hostId = host?.id;
   const [list, setList] = useState<PluginList | null>(null);
   const [failed, setFailed] = useState(false);
+  const retryFocus = useRetryFocus();
   const [looking, setLooking] = useState<InstalledPlugin | null>(null);
   const [installing, setInstalling] = useState<InstallSource | null>(null);
   const [folder, setFolder] = useState("");
@@ -209,7 +211,7 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
     <ErrorState
       message={t("pluginsUi.loadFailed")}
       retryLabel={t("pluginsUi.retry")}
-      onRetry={() => void reload()}
+      onRetry={() => void retryFocus.retry(reload)}
     />
   );
 
@@ -224,228 +226,233 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
       title={t("pluginsUi.title")}
       subtitle={host ? t("pluginsUi.subtitle", { host: host.name }) : undefined}
     >
-      {failed && list !== null && loadError()}
-      {refusal !== null && <InlineNotice tone="error">{refusal}</InlineNotice>}
-      {!hostId || list === null ? (
-        standIn()
-      ) : (
-        <Tabs defaultValue="installed">
-          <TabsList aria-label={t("pluginsUi.tabs")}>
-            <TabsTrigger value="installed">{t("pluginsUi.tabInstalled")}</TabsTrigger>
-            <TabsTrigger value="available">{t("pluginsUi.tabAvailable")}</TabsTrigger>
-            <TabsTrigger value="marketplaces">{t("pluginsUi.tabMarketplaces")}</TabsTrigger>
-          </TabsList>
-          <TabsContent value="installed">
-            <Stack gap={3}>
-              <Form
-                variant="inline"
-                onSubmit={() => folder.trim() !== "" && setInstalling({ dir: folder.trim() })}
-              >
-                <Field
-                  label={t("pluginsUi.folder")}
-                  help={canBrowse ? t("pluginsUi.folderHint") : undefined}
+      <div ref={retryFocus.holder} className="contents">
+        {failed && list !== null && loadError()}
+        {refusal !== null && <InlineNotice tone="error">{refusal}</InlineNotice>}
+        {!hostId || list === null ? (
+          standIn()
+        ) : (
+          <Tabs defaultValue="installed">
+            <TabsList aria-label={t("pluginsUi.tabs")}>
+              <TabsTrigger value="installed">{t("pluginsUi.tabInstalled")}</TabsTrigger>
+              <TabsTrigger value="available">{t("pluginsUi.tabAvailable")}</TabsTrigger>
+              <TabsTrigger value="marketplaces">{t("pluginsUi.tabMarketplaces")}</TabsTrigger>
+            </TabsList>
+            <TabsContent value="installed">
+              <Stack gap={3}>
+                <Form
+                  variant="inline"
+                  onSubmit={() => folder.trim() !== "" && setInstalling({ dir: folder.trim() })}
                 >
-                  {(control) => (
-                    <Inline gap={2}>
-                      <Input
-                        {...control}
-                        className="flex-1"
-                        value={folder}
-                        onChange={(e) => setFolder(e.target.value)}
-                      />
-                      {canBrowse && (
-                        <Button type="button" variant="outline" onClick={() => setBrowsing(true)}>
-                          {t("folderPicker.browse")}
+                  <Field
+                    label={t("pluginsUi.folder")}
+                    help={canBrowse ? t("pluginsUi.folderHint") : undefined}
+                  >
+                    {(control) => (
+                      <Inline gap={2}>
+                        <Input
+                          {...control}
+                          className="flex-1"
+                          value={folder}
+                          onChange={(e) => setFolder(e.target.value)}
+                        />
+                        {canBrowse && (
+                          <Button type="button" variant="outline" onClick={() => setBrowsing(true)}>
+                            {t("folderPicker.browse")}
+                          </Button>
+                        )}
+                        <Button type="submit" variant="outline" disabled={folder.trim() === ""}>
+                          {t("pluginsUi.folderPreview")}
                         </Button>
-                      )}
-                      <Button type="submit" variant="outline" disabled={folder.trim() === ""}>
-                        {t("pluginsUi.folderPreview")}
-                      </Button>
-                    </Inline>
-                  )}
-                </Field>
-              </Form>
-              {list.installed.length === 0 && <EmptyState title={t("pluginsUi.noneInstalled")} />}
-              <Stack as="ul" gap={2} label={t("pluginsUi.installedList")}>
-                {list.installed.map((plugin) => (
-                  <Panel as="li" size="sm" key={`${plugin.id}/${plugin.scope}`}>
-                    <Inline gap={2} className="justify-between">
+                      </Inline>
+                    )}
+                  </Field>
+                </Form>
+                {list.installed.length === 0 && <EmptyState title={t("pluginsUi.noneInstalled")} />}
+                <Stack as="ul" gap={2} label={t("pluginsUi.installedList")}>
+                  {list.installed.map((plugin) => (
+                    <Panel as="li" size="sm" key={`${plugin.id}/${plugin.scope}`}>
+                      <Inline gap={2} className="justify-between">
+                        <Inline gap={2}>
+                          <span data-name className="font-medium">
+                            {plugin.name}
+                          </span>
+                          <Badge variant="secondary">{plugin.version}</Badge>
+                          <ScopeBadge scope={plugin.scope} />
+                          <Badge variant="outline">
+                            {plugin.enabled ? t("pluginsUi.enabled") : t("pluginsUi.disabled")}
+                          </Badge>
+                          {plugin.inventory?.attention && (
+                            <Badge variant="destructive">{t("pluginsUi.attention")}</Badge>
+                          )}
+                          {plugin.pinned && (
+                            <Badge variant="outline">
+                              {t("pluginsUi.pinned", { version: plugin.pinned.version })}
+                            </Badge>
+                          )}
+                        </Inline>
+                        <Inline gap={2}>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={plugin.pinned !== null}
+                            aria-label={t("pluginsUi.update", { name: plugin.name })}
+                            onClick={() => setUpdating(plugin)}
+                          >
+                            {t("pluginsUi.updateShort")}
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            aria-disabled={changing || undefined}
+                            className={OFF_WHILE_CHANGING}
+                            aria-label={
+                              plugin.pinned
+                                ? t("pluginsUi.unpin", { name: plugin.name })
+                                : t("pluginsUi.pin", { name: plugin.name })
+                            }
+                            onClick={() => void pin(plugin)}
+                          >
+                            {plugin.pinned ? t("pluginsUi.unpinShort") : t("pluginsUi.pinShort")}
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            aria-disabled={changing || undefined}
+                            className={OFF_WHILE_CHANGING}
+                            aria-label={t("pluginsUi.remove", { name: plugin.name })}
+                            onClick={() => ask({ kind: "remove", plugin })}
+                          >
+                            {t("pluginsUi.removeShort")}
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            aria-label={t("pluginsUi.see", { name: plugin.name })}
+                            onClick={() => setLooking(plugin)}
+                          >
+                            {t("pluginsUi.seeShort")}
+                          </Button>
+                        </Inline>
+                      </Inline>
+                      {plugin.errors.map((error) => (
+                        <p key={error} className="text-status-needs-you text-sm">
+                          {error}
+                        </p>
+                      ))}
+                    </Panel>
+                  ))}
+                </Stack>
+              </Stack>
+            </TabsContent>
+            <TabsContent value="available">
+              <Stack gap={3}>
+                {list.available.length === 0 && <EmptyState title={t("pluginsUi.noneAvailable")} />}
+                <Stack as="ul" gap={2} label={t("pluginsUi.availableList")}>
+                  {list.available.map((plugin) => (
+                    <Panel as="li" size="sm" key={plugin.id}>
                       <Inline gap={2}>
                         <span data-name className="font-medium">
                           {plugin.name}
                         </span>
-                        <Badge variant="secondary">{plugin.version}</Badge>
-                        <ScopeBadge scope={plugin.scope} />
-                        <Badge variant="outline">
-                          {plugin.enabled ? t("pluginsUi.enabled") : t("pluginsUi.disabled")}
-                        </Badge>
-                        {plugin.inventory?.attention && (
-                          <Badge variant="destructive">{t("pluginsUi.attention")}</Badge>
-                        )}
-                        {plugin.pinned && (
-                          <Badge variant="outline">
-                            {t("pluginsUi.pinned", { version: plugin.pinned.version })}
-                          </Badge>
-                        )}
+                        {plugin.version && <Badge variant="secondary">{plugin.version}</Badge>}
+                        <Badge variant="outline">{plugin.marketplace}</Badge>
                       </Inline>
-                      <Inline gap={2}>
+                      {plugin.description && (
+                        <p className="text-muted-foreground text-sm">{plugin.description}</p>
+                      )}
+                      <Inline>
                         <Button
                           size="sm"
                           variant="outline"
-                          disabled={plugin.pinned !== null}
-                          aria-label={t("pluginsUi.update", { name: plugin.name })}
-                          onClick={() => setUpdating(plugin)}
+                          aria-label={t("pluginsUi.install", { name: plugin.name })}
+                          onClick={() => setInstalling({ plugin: plugin.id })}
                         >
-                          {t("pluginsUi.updateShort")}
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          aria-disabled={changing || undefined}
-                          className={OFF_WHILE_CHANGING}
-                          aria-label={
-                            plugin.pinned
-                              ? t("pluginsUi.unpin", { name: plugin.name })
-                              : t("pluginsUi.pin", { name: plugin.name })
-                          }
-                          onClick={() => void pin(plugin)}
-                        >
-                          {plugin.pinned ? t("pluginsUi.unpinShort") : t("pluginsUi.pinShort")}
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          aria-disabled={changing || undefined}
-                          className={OFF_WHILE_CHANGING}
-                          aria-label={t("pluginsUi.remove", { name: plugin.name })}
-                          onClick={() => ask({ kind: "remove", plugin })}
-                        >
-                          {t("pluginsUi.removeShort")}
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          aria-label={t("pluginsUi.see", { name: plugin.name })}
-                          onClick={() => setLooking(plugin)}
-                        >
-                          {t("pluginsUi.seeShort")}
+                          {t("pluginsUi.installShort")}
                         </Button>
                       </Inline>
-                    </Inline>
-                    {plugin.errors.map((error) => (
-                      <p key={error} className="text-status-needs-you text-sm">
-                        {error}
-                      </p>
-                    ))}
-                  </Panel>
-                ))}
+                    </Panel>
+                  ))}
+                </Stack>
               </Stack>
-            </Stack>
-          </TabsContent>
-          <TabsContent value="available">
-            <Stack gap={3}>
-              {list.available.length === 0 && <EmptyState title={t("pluginsUi.noneAvailable")} />}
-              <Stack as="ul" gap={2} label={t("pluginsUi.availableList")}>
-                {list.available.map((plugin) => (
-                  <Panel as="li" size="sm" key={plugin.id}>
-                    <Inline gap={2}>
-                      <span data-name className="font-medium">
-                        {plugin.name}
-                      </span>
-                      {plugin.version && <Badge variant="secondary">{plugin.version}</Badge>}
-                      <Badge variant="outline">{plugin.marketplace}</Badge>
-                    </Inline>
-                    {plugin.description && (
-                      <p className="text-muted-foreground text-sm">{plugin.description}</p>
+            </TabsContent>
+            <TabsContent value="marketplaces">
+              <Stack gap={3}>
+                <Form
+                  variant="inline"
+                  onSubmit={() => source.trim() !== "" && ask({ kind: "add" })}
+                >
+                  <Field label={t("pluginsUi.source")}>
+                    {(control) => (
+                      <Inline gap={2}>
+                        <Input
+                          {...control}
+                          className="flex-1"
+                          value={source}
+                          onChange={(e) => setSource(e.target.value)}
+                        />
+                        <Button
+                          type="submit"
+                          variant="outline"
+                          disabled={source.trim() === ""}
+                          aria-disabled={changing || undefined}
+                          className={OFF_WHILE_CHANGING}
+                        >
+                          {t("pluginsUi.addMarketplace")}
+                        </Button>
+                      </Inline>
                     )}
-                    <Inline>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        aria-label={t("pluginsUi.install", { name: plugin.name })}
-                        onClick={() => setInstalling({ plugin: plugin.id })}
-                      >
-                        {t("pluginsUi.installShort")}
-                      </Button>
-                    </Inline>
-                  </Panel>
-                ))}
-              </Stack>
-            </Stack>
-          </TabsContent>
-          <TabsContent value="marketplaces">
-            <Stack gap={3}>
-              <Form variant="inline" onSubmit={() => source.trim() !== "" && ask({ kind: "add" })}>
-                <Field label={t("pluginsUi.source")}>
-                  {(control) => (
-                    <Inline gap={2}>
-                      <Input
-                        {...control}
-                        className="flex-1"
-                        value={source}
-                        onChange={(e) => setSource(e.target.value)}
-                      />
-                      <Button
-                        type="submit"
-                        variant="outline"
-                        disabled={source.trim() === ""}
-                        aria-disabled={changing || undefined}
-                        className={OFF_WHILE_CHANGING}
-                      >
-                        {t("pluginsUi.addMarketplace")}
-                      </Button>
-                    </Inline>
-                  )}
-                </Field>
-              </Form>
-              {list.marketplaces.length === 0 && (
-                <EmptyState title={t("pluginsUi.noneMarketplaces")} />
-              )}
-              <Stack as="ul" gap={2} label={t("pluginsUi.marketplacesList")}>
-                {list.marketplaces.map((market) => (
-                  <Panel as="li" size="sm" key={market.name}>
-                    <Inline gap={2} className="justify-between">
-                      <Inline gap={2}>
-                        <span data-name className="font-medium">
-                          {market.name}
-                        </span>
-                        <Badge variant="outline">{market.source}</Badge>
-                        {market.origin && (
-                          <span className="break-all text-muted-foreground text-sm">
-                            {market.origin}
+                  </Field>
+                </Form>
+                {list.marketplaces.length === 0 && (
+                  <EmptyState title={t("pluginsUi.noneMarketplaces")} />
+                )}
+                <Stack as="ul" gap={2} label={t("pluginsUi.marketplacesList")}>
+                  {list.marketplaces.map((market) => (
+                    <Panel as="li" size="sm" key={market.name}>
+                      <Inline gap={2} className="justify-between">
+                        <Inline gap={2}>
+                          <span data-name className="font-medium">
+                            {market.name}
                           </span>
-                        )}
+                          <Badge variant="outline">{market.source}</Badge>
+                          {market.origin && (
+                            <span className="break-all text-muted-foreground text-sm">
+                              {market.origin}
+                            </span>
+                          )}
+                        </Inline>
+                        <Inline gap={2}>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            aria-disabled={changing || undefined}
+                            className={OFF_WHILE_CHANGING}
+                            aria-label={t("pluginsUi.refreshMarketplace", { name: market.name })}
+                            onClick={() => void refreshMarketplace(market.name)}
+                          >
+                            {t("pluginsUi.refreshShort")}
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            aria-disabled={changing || undefined}
+                            className={OFF_WHILE_CHANGING}
+                            aria-label={t("pluginsUi.dropMarketplace", { name: market.name })}
+                            onClick={() => ask({ kind: "drop", name: market.name })}
+                          >
+                            {t("pluginsUi.removeShort")}
+                          </Button>
+                        </Inline>
                       </Inline>
-                      <Inline gap={2}>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          aria-disabled={changing || undefined}
-                          className={OFF_WHILE_CHANGING}
-                          aria-label={t("pluginsUi.refreshMarketplace", { name: market.name })}
-                          onClick={() => void refreshMarketplace(market.name)}
-                        >
-                          {t("pluginsUi.refreshShort")}
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          aria-disabled={changing || undefined}
-                          className={OFF_WHILE_CHANGING}
-                          aria-label={t("pluginsUi.dropMarketplace", { name: market.name })}
-                          onClick={() => ask({ kind: "drop", name: market.name })}
-                        >
-                          {t("pluginsUi.removeShort")}
-                        </Button>
-                      </Inline>
-                    </Inline>
-                  </Panel>
-                ))}
+                    </Panel>
+                  ))}
+                </Stack>
               </Stack>
-            </Stack>
-          </TabsContent>
-        </Tabs>
-      )}
+            </TabsContent>
+          </Tabs>
+        )}
+      </div>
       {browsing && host && canBrowse && (
         <FolderPicker
           store={store}
