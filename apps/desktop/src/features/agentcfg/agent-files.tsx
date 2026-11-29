@@ -432,8 +432,8 @@ export function AgentFiles(
 
   const dirty = opened ? opened.hash === null || text !== opened.saved : false;
   /** What the editor holds right now: a read that answers later looks here, not at what the click saw (#4984). */
-  const live = useRef({ text, dirty });
-  live.current = { text, dirty };
+  const live = useRef({ text, dirty, asking: false });
+  live.current = { text, dirty, asking: discarding !== null };
 
   useEffect(() => {
     if (saves === 0) return;
@@ -452,12 +452,20 @@ export function AgentFiles(
     else action();
   };
 
-  /** Reads can overlap, and a new file can come while one is out: only the latest request to open is heard (#4982). */
+  /** Numbers the requests to open a file; reads can overlap (#4982). */
   const latestOpen = useRef(0);
-  /** Counts the files put in the editor: a save answer applies only while the file it wrote is still the one shown. */
-  const shownCount = useRef(0);
-  const show = (file: Opened, content: string) => {
-    shownCount.current++;
+  /** The newest request that answered, or a new or reloaded file that cancelled the ones before it: an answer older than this is dropped. A read that failed settles nothing, so an earlier one still out is heard (#5012). */
+  const settled = useRef(0);
+  const cancelReads = () => {
+    settled.current = ++latestOpen.current;
+  };
+  /** Counts the files put in the editor, a Reload of the same file apart: a save answer applies only while the file it wrote is still the one shown (#4982, #5013). */
+  const epoch = useRef(0);
+  /** The hash the editor holds now: a refused save is compared with it when its check comes back, not with the hash the write used. */
+  const hashNow = useRef<string | null>(null);
+  const show = (file: Opened, content: string, reloaded = false) => {
+    if (!reloaded) epoch.current++;
+    hashNow.current = file.hash;
     setShown((n) => n + 1);
     setOpened(file);
     setText(content);
@@ -476,9 +484,13 @@ export function AgentFiles(
       path: item.path,
       origin: item.origin,
     });
-    if (result && mine === latestOpen.current) {
+    if (result && mine > settled.current) {
+      // Heard now: an older answer that comes later must not take its place, not even its discard question.
+      settled.current = mine;
+      // A question is open for something the person asked after this read: it is theirs to answer, not ours to replace.
+      if (live.current.asking) return;
       const apply = () => {
-        if (mine !== latestOpen.current) return;
+        if (mine !== settled.current) return;
         show(
           {
             path: item.path,
@@ -502,7 +514,7 @@ export function AgentFiles(
     const path = newPath(kind, typed);
     if (!path) return;
     replacing(() => {
-      latestOpen.current++;
+      cancelReads();
       show(
         { path, origin: "project", readOnly: false, hash: null, saved: "" },
         template(kind, typed),
@@ -522,7 +534,7 @@ export function AgentFiles(
     if (!opened) return;
     const common = { projectId, kind, path: opened.path, origin: opened.origin };
     // Another file opened while the answer is out: the editor is theirs now (#4982).
-    const mine = shownCount.current;
+    const fileShown = epoch.current;
     const result = await store.hostCommand(hostId, "agentcfg.write", {
       ...common,
       content: text,
@@ -530,8 +542,9 @@ export function AgentFiles(
       confirm: true,
     });
     if (result) {
-      if (mine === shownCount.current) {
-        setOpened({ ...opened, hash: result.hash, saved: text });
+      if (fileShown === epoch.current) {
+        hashNow.current = result.hash;
+        setOpened((now) => (now ? { ...now, hash: result.hash, saved: text } : now));
         setJustSaved(true);
         setSaves((n) => n + 1);
       }
@@ -539,17 +552,17 @@ export function AgentFiles(
       return;
     }
     // Refused: when the file changed on disk, say so and keep what the user wrote.
-    const now = await store.hostCommand(hostId, "agentcfg.read", common);
-    if (now && now.hash !== opened.hash && mine === shownCount.current) {
-      setStale({ content: now.content, hash: now.hash });
+    const disk = await store.hostCommand(hostId, "agentcfg.read", common);
+    if (disk && disk.hash !== hashNow.current && fileShown === epoch.current) {
+      setStale({ content: disk.content, hash: disk.hash });
     }
   };
 
   const reload = () => {
     if (!opened || !stale) return;
     replacing(() => {
-      latestOpen.current++;
-      show({ ...opened, hash: stale.hash, saved: stale.content }, stale.content);
+      cancelReads();
+      show({ ...opened, hash: stale.hash, saved: stale.content }, stale.content, true);
     });
   };
 
