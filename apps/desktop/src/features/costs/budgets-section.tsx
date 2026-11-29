@@ -280,6 +280,7 @@ export function BudgetsSection(
                   >
                     <Stack gap={1}>
                       <ListRow
+                        wrap
                         title={
                           <span
                             className="whitespace-normal wrap-anywhere"
