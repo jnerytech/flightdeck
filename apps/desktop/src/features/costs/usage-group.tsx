@@ -29,7 +29,7 @@ export function UsageGroupRows(
           scope="rowgroup"
           colSpan={props.columns}
           title={group.projectKey}
-          className="py-1 text-left font-semibold"
+          className="wrap-anywhere py-1 text-left font-semibold"
         >
           {group.label}
           <span className="pl-4 font-normal tabular-nums">{props.total}</span>

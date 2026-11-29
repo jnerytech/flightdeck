@@ -35,7 +35,7 @@ export function TimingBreakdown(
           {summary.projects.map((project) => (
             <li key={project.projectKey}>
               <Stack gap={1}>
-                <h4 className="font-medium text-sm">
+                <h4 className="wrap-anywhere font-medium text-sm">
                   {(props.label ?? projectLabel)(project.projectKey)}
                 </h4>
                 {project.waitMs > 0 && (
@@ -45,7 +45,7 @@ export function TimingBreakdown(
                 )}
                 <Stack as="ul" gap={1}>
                   {project.slowest.map((tool) => (
-                    <li key={tool.toolName} className="text-sm">
+                    <li key={tool.toolName} className="wrap-anywhere text-sm">
                       {t("telemetry.slowTool", {
                         tool: tool.toolName,
                         avg: formatMs(tool.avgMs, t),
