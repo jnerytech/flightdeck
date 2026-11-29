@@ -128,8 +128,7 @@ function statusOf(
     search.silent.length > 0 &&
     o.answering === 0;
   // Every host that did not answer refused the search: it was heard, and said no (#4683).
-  const allRefused =
-    noAnswer && search.silent.every((id) => (search.refused ?? []).includes(id));
+  const allRefused = noAnswer && search.silent.every((id) => (search.refused ?? []).includes(id));
   const historyNone =
     typed && current && !searching && hitCount === 0 && search.silent.length === 0;
   // Some hosts answered with nothing and others stayed silent, and no row matches either (#4591).
