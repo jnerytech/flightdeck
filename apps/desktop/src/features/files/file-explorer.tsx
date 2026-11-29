@@ -17,6 +17,9 @@ type Folder = "loading" | FileListing | { refused: string };
 
 const pathOf = (dir: string, name: string) => (dir === "" ? name : `${dir}/${name}`);
 
+/** The mark of a name button: the stylesheet makes it wrap and grow taller, so a long name stays inside a 360 px panel (#4676). */
+const NAME_BUTTON = { "data-name-button": "" } as const;
+
 /**
  * The files of a session's repository as a tree (issue #506): folders open on click and are asked
  * for once, a changed file carries its status from the Changes tab's diff, a credential shows as
@@ -53,9 +56,12 @@ export function FileExplorer(
     back?.focus();
   };
 
+  /** The refused folders being asked again: their row stays, so the keyboard stays on Try again (#4675). */
+  const [retrying, setRetrying] = useState<ReadonlySet<string>>(new Set());
+
   const load = useCallback(
-    async (dir: string) => {
-      setFolders((known) => ({ ...known, [dir]: "loading" }));
+    async (dir: string, keepRow = false) => {
+      if (!keepRow) setFolders((known) => ({ ...known, [dir]: "loading" }));
       const result = await store.hostRequest(hostId, "file.list", { target, dir });
       const folder = result.ok
         ? result.data
@@ -115,7 +121,8 @@ export function FileExplorer(
     if (!opening) return;
     // A folder is asked for once; one the host refused is asked again each time it opens (#3971).
     const known = folders[path];
-    if (!known || (typeof known === "object" && "refused" in known)) void load(path);
+    const refused = typeof known === "object" && "refused" in known;
+    if (!known || (refused && !retrying.has(path))) void load(path);
   };
 
   const status = new Map(changes.map((file) => [file.path, file.status]));
@@ -144,6 +151,7 @@ export function FileExplorer(
                 type="button"
                 variant="ghost"
                 size="sm"
+                {...NAME_BUTTON}
                 aria-expanded={open.has(path)}
                 onClick={() => toggle(path)}
               >
@@ -152,7 +160,9 @@ export function FileExplorer(
                 ) : (
                   <ChevronRight aria-hidden="true" />
                 )}
-                <span data-name="">{entry.name}</span>
+                <span data-name="" className="break-all">
+                  {entry.name}
+                </span>
               </Button>
             ) : (
               <FileName entry={entry} onOpen={(from) => openFile(path, undefined, from)} />
@@ -176,16 +186,38 @@ export function FileExplorer(
       return <li className="text-muted-foreground text-xs">{t("files.loading")}</li>;
     }
     if ("refused" in known) {
+      const again = retrying.has(dir);
+      const retry = () => {
+        if (again) return;
+        setRetrying((now) => new Set(now).add(dir));
+        void load(dir, true).finally(() =>
+          setRetrying((now) => new Set([...now].filter((other) => other !== dir))),
+        );
+      };
       return (
         <li className="text-destructive text-xs">
           <Inline gap={2}>
-            <span role="alert">{known.refused}</span>
-            <Button type="button" variant="outline" size="sm" onClick={() => void load(dir)}>
+            {again ? (
+              <output className="text-muted-foreground">{t("files.loading")}</output>
+            ) : (
+              <span role="alert">{known.refused}</span>
+            )}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              aria-disabled={again}
+              className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
+              onClick={retry}
+            >
               {t("files.retry")}
             </Button>
           </Inline>
         </li>
       );
+    }
+    if (known.entries.length === 0) {
+      return <li className="text-muted-foreground text-xs">{t("files.empty")}</li>;
     }
     const entries = known.entries.filter((entry) => kept(dir, entry));
     return (
@@ -253,7 +285,7 @@ export function FileExplorer(
 /** A file's name: a button that opens it, or plain text for a credential, which never opens. */
 function FileName(props: Readonly<{ entry: FileEntry; onOpen(from: HTMLElement): void }>) {
   const name = (
-    <span data-name="" className="font-mono text-xs">
+    <span data-name="" className="break-all font-mono text-xs">
       {props.entry.name}
     </span>
   );
@@ -263,6 +295,7 @@ function FileName(props: Readonly<{ entry: FileEntry; onOpen(from: HTMLElement):
       type="button"
       variant="ghost"
       size="sm"
+      {...NAME_BUTTON}
       onClick={(event) => props.onOpen(event.currentTarget)}
     >
       {name}

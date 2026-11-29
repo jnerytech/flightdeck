@@ -78,7 +78,7 @@ export const BgPanel = memo(function BgPanel(props: {
     <section ref={region} tabIndex={-1} aria-label={t("bg.region", { name })}>
       <Panel size="sm">
         <Stack gap={2}>
-          <output className="text-sm">
+          <output className="break-words text-sm">
             {[
               KNOWN_STATES.has(session.state)
                 ? t(`bg.state.${session.state}` as Key)
