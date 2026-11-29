@@ -16,7 +16,7 @@ const WORDS = {
   "pt-BR": { why: "Motivo (opcional)", cancel: "Cancelar" },
 } as const;
 
-function card(lang: "en" | "pt-BR") {
+function card(lang: "en" | "pt-BR", hang = false) {
   const sent: unknown[][] = [];
   render(
     <ApprovalCard
@@ -31,6 +31,7 @@ function card(lang: "en" | "pt-BR") {
       nowMs={0}
       onRespond={(...args) => {
         sent.push(args);
+        return hang ? new Promise(() => {}) : undefined;
       }}
     />,
   );
@@ -80,5 +81,22 @@ describe.each(["en", "pt-BR"] as const)("approval-deny-keys (%s)", (lang) => {
       closed: true,
       onCard: true,
     });
+  });
+
+  test("Esc that cancels an IME composition leaves the reason field open", async () => {
+    const { openReason, reasonField } = card(lang);
+    const field = await openReason();
+    await act(async () => {
+      fireEvent.keyDown(field, { key: "Escape", isComposing: true });
+    });
+    expect(reasonField() !== null).toBe(true);
+  });
+
+  test("Esc while the denial is on its way leaves the reason field open", async () => {
+    const { press, openReason, reasonField } = card(lang, true);
+    const field = await openReason();
+    await press(field, "Enter");
+    await press(field, "Escape");
+    expect(reasonField() !== null).toBe(true);
   });
 });
