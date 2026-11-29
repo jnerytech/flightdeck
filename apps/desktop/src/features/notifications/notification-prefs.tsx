@@ -52,6 +52,13 @@ export function NotificationPrefs(
   const [test, setTest] = useState<"delivered" | "blocked" | null>(null);
   // With the master switch off there is no system notification and no sound: what only feeds them waits.
   const off = !prefs.enabled;
+  // The last answer says nothing about a switch that is now off, nor after it is on again (#4891).
+  useEffect(() => {
+    if (off) setTest(null);
+  }, [off]);
+  // A test sent before the switch went off may answer after it: that answer is dropped.
+  const switchedOff = useRef(off);
+  switchedOff.current = off;
   const offId = `${hintId}-off`;
   const describe = (...ids: Array<string | false>) => ids.filter(Boolean).join(" ") || undefined;
   const unlisted = unlistedMutes(prefs, props.hosts, props.projects);
@@ -64,6 +71,8 @@ export function NotificationPrefs(
   const chooseFile = (file: File | undefined) => {
     if (!file) return;
     setProblem(null);
+    // Emptied first: the same text for the same file would not be read out again (#4890).
+    setSaid("");
     if (!file.type.startsWith("audio/") && !AUDIO_NAME.test(file.name)) {
       setProblem(t("notifyPrefs.notAudio"));
       return;
@@ -81,7 +90,9 @@ export function NotificationPrefs(
           binary += String.fromCodePoint(...bytes.subarray(i, i + 0x8000));
         }
         const url = `data:${file.type || "audio/mpeg"};base64,${btoa(binary)}`;
-        if (!controller.setSoundFile(file.name, url)) setProblem(t("notifyPrefs.tooLarge"));
+        if (controller.setSoundFile(file.name, url))
+          setSaid(t("notifyPrefs.fileSet", { name: file.name }));
+        else setProblem(t("notifyPrefs.tooLarge"));
       },
       () => setProblem(t("notifyPrefs.unreadable")),
     );
@@ -285,7 +296,9 @@ export function NotificationPrefs(
           onClick={() => {
             // The answer of the last press is gone while the next one runs, so each is announced.
             setTest(null);
-            return store.inbox.sendTest().then(setTest);
+            return store.inbox.sendTest().then((answer) => {
+              if (!switchedOff.current) setTest(answer);
+            });
           }}
         >
           {t("notifyPrefs.test")}

@@ -22,7 +22,8 @@ async function notificationsSet(page: Page): Promise<void> {
   await page
     .getByLabel(/^(Choose a sound file|Escolher um arquivo de som)/)
     .setInputFiles({ name: "alerta.wav", mimeType: "audio/wav", buffer: SILENCE });
-  await page.getByText("alerta.wav").waitFor({ timeout: WAIT });
+  // exact: the hidden status line ("Sound file set: alerta.wav.") holds the name too (#4890).
+  await page.getByText("alerta.wav", { exact: true }).waitFor({ timeout: WAIT });
 }
 
 /** The shortcut field's text is saved: the notice or the error it brings is on screen. */

@@ -731,5 +731,72 @@ for (const lang of ["en", "pt-BR"] as const) {
         kept: store.notifyPrefs.value.sound.fileName,
       }).toEqual({ alert: said, kept: "ding.mp3" });
     });
+
+    test("a file that was kept is said, and said again when the same file is picked again (#4890)", async () => {
+      const { store } = settings(lang);
+      await act(async () => {
+        fireEvent.change(within(box()).getByLabelText(MODE), { target: { value: "file" } });
+      });
+      const said = () =>
+        within(box())
+          .getAllByRole("status")
+          .map((el) => el.textContent ?? "");
+      const heard = {
+        en: "Sound file set: ding.mp3.",
+        "pt-BR": "Arquivo de som definido: ding.mp3.",
+      }[lang];
+      const ding = () => new File([new Uint8Array([1, 2, 3])], "ding.mp3", { type: "audio/mpeg" });
+      await choose(ding());
+      await settleMaybe(() => said().includes(heard), 500);
+      const first = said().includes(heard);
+      // The same file again, its read held back: the old line is gone while it is read, so the new one is heard.
+      let release: (b: ArrayBuffer) => void = () => {};
+      const gate = new Promise<ArrayBuffer>((resolve) => {
+        release = resolve;
+      });
+      const again = ding();
+      Object.defineProperty(again, "arrayBuffer", { value: () => gate });
+      await choose(again);
+      const between = said().includes(heard);
+      await act(async () => release(new ArrayBuffer(3)));
+      await settleMaybe(() => said().includes(heard), 500);
+      expect({
+        first,
+        between,
+        heardAgain: said().includes(heard),
+        kept: store.notifyPrefs.value.sound.fileName,
+      }).toEqual({ first: true, between: false, heardAgain: true, kept: "ding.mp3" });
+    });
   });
 }
+
+describe("notify-prefs-ui: the test answer follows the master switch (#4891)", () => {
+  // Disabled with its reason, the button sits in a wrapper of its own: the answer is its section's output.
+  const answer = () =>
+    within(panel())
+      .getByRole("button", { name: "Send test notification" })
+      .closest("div")
+      ?.querySelector("output")?.textContent;
+
+  test("turning Show notifications off clears the last test answer, and it stays empty when turned back on", async () => {
+    settings();
+    await click(within(panel()).getByRole("button", { name: "Send test notification" }));
+    await settle(() => testResult().textContent === "Delivered.");
+    await click(box("Show notifications"));
+    const off = answer();
+    await click(box("Show notifications"));
+    expect([off, answer()]).toEqual(["", ""]);
+  });
+
+  test("an answer that arrives after notifications went off is dropped", async () => {
+    const { store } = settings();
+    let reply: (v: "delivered" | "blocked") => void = () => {};
+    store.inbox.sendTest = () => new Promise((resolve) => (reply = resolve));
+    await click(within(panel()).getByRole("button", { name: "Send test notification" }));
+    await click(box("Show notifications"));
+    await act(async () => reply("delivered"));
+    const off = answer();
+    await click(box("Show notifications"));
+    expect([off, answer()]).toEqual(["", ""]);
+  });
+});
