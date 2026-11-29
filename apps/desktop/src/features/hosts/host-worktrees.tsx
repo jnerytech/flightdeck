@@ -58,8 +58,8 @@ function Row(
         </span>
       </label>
       <p className="flex flex-wrap gap-x-3 text-muted-foreground text-xs">
-        <span>{item.projectName}</span>
-        {/* A title with no break point may shrink below its length and breaks inside it (#4685). */}
+        {/* A name or title with no break point may shrink below its length and breaks inside it (#4685, #4877). */}
+        <span className="min-w-0 break-words">{item.projectName}</span>
         {item.cardTitle && <span className="min-w-0 break-words">{item.cardTitle}</span>}
         <span>
           {Math.floor(item.idleDays) === 1
@@ -178,7 +178,14 @@ export function HostWorktrees(props: Readonly<{ store: AppStore; host: HostView 
         removedLine =
           freed > 0
             ? t("worktrees.freed", { size: formatBytes(freed, lang) })
-            : t("worktrees.removedNoSize", { n: done.removed.length });
+            : t(
+                done.removed.length === 1
+                  ? "worktrees.removedNoSizeOne"
+                  : "worktrees.removedNoSize",
+                {
+                  n: done.removed.length,
+                },
+              );
       }
       const lines = [
         removedLine,
@@ -338,7 +345,10 @@ export function HostWorktrees(props: Readonly<{ store: AppStore; host: HostView 
           {notice.length > 0 && (
             <output className="flex flex-col gap-1 text-sm">
               {notice.map((line) => (
-                <span key={line}>{line}</span>
+                // A host message may name a long path with no break point (#4876).
+                <span key={line} className="break-words">
+                  {line}
+                </span>
               ))}
             </output>
           )}
