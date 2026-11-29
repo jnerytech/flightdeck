@@ -90,6 +90,14 @@ export function FileSearch(
     setMode(next);
     field.current?.focus();
   };
+  let status = "";
+  if (found === "searching") status = t("files.searching");
+  else if (found !== null && !("refused" in found)) {
+    status =
+      found.matches.length === 0
+        ? t("files.nothingFound")
+        : t("files.found", { n: found.matches.length });
+  }
   const label = mode === "name" ? t("files.searchNames") : t("files.searchContent");
   return (
     <Stack gap={2}>
@@ -127,7 +135,11 @@ export function FileSearch(
         props.children
       ) : (
         <div ref={retryFocus.holder} tabIndex={-1}>
-          <Matches store={store} found={found} onOpen={props.onOpen} onRetry={again} />
+          <Stack gap={2}>
+            {/* One status line for the whole search: a region that stays mounted is the one a screen reader announces (#5050). */}
+            <output className="text-muted-foreground text-xs">{status}</output>
+            <Matches store={store} found={found} onOpen={props.onOpen} onRetry={again} />
+          </Stack>
         </div>
       )}
     </Stack>
@@ -185,7 +197,7 @@ function Matches(
           };
         });
   if (found === "searching") {
-    return <output className="text-muted-foreground text-xs">{t("files.searching")}</output>;
+    return null;
   }
   if ("refused" in found) {
     return (
@@ -193,13 +205,10 @@ function Matches(
     );
   }
   if (hits.length === 0) {
-    return <output className="text-muted-foreground text-sm">{t("files.nothingFound")}</output>;
+    return null;
   }
   return (
     <>
-      <output className="text-muted-foreground text-xs">
-        {t("files.found", { n: hits.length })}
-      </output>
       <Stack as="ul" gap={1} label={t("files.results")}>
         {hits.map((hit) => (
           <li key={hit.key} className="file-hit">
