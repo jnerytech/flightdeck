@@ -1,0 +1,16 @@
+/* An action's row on the Actions page: a name, a description, a list of secrets or parameters, an ssh
+   destination or a changed file has no spaces to break at, so it breaks inside the row at 360 px (#4988). */
+@utility action-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The badge of where the action runs: it wraps and grows instead of clipping a long ssh destination. */
+@utility action-badge {
+  height: auto;
+  max-width: 100%;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}

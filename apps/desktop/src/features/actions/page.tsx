@@ -1,13 +1,13 @@
 import type { ActionInfo, ActionList, ActionRunInfo } from "@flightdeck/protocol";
 import { Plus, Terminal } from "lucide-react";
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { SecretMeta } from "@/features/vault/index.ts";
-import { ActionButton, ConfirmDialog } from "@/shared/feedback/index.ts";
+import { ActionButton, ConfirmDialog, InlineNotice } from "@/shared/feedback/index.ts";
 import { focusPageTitle, useMinLoading } from "@/shared/hooks/index.ts";
 import { EmptyState, ErrorState, LoadingState, Page } from "@/shared/layout/index.ts";
-import { actionIssueText } from "../../i18n/errors.ts";
+import { actionIssueText, refusalText } from "../../i18n/errors.ts";
 import { formatDecimal } from "../../i18n/format.ts";
 import type { T } from "../../i18n/index.ts";
 import type { AppStore } from "../../lib/app-store.ts";
@@ -122,6 +122,21 @@ export function ActionsPage(
   /** `actions.list` failed (#2609): the page says so and offers a retry, not a loading shape for good. */
   const [loadFailed, setLoadFailed] = useState(false);
   const loading = useMinLoading(actions === null && !loadFailed);
+  /** Why the last Remove, Trust or Runs was refused (#4986): the toast's retry would drop the answer. */
+  const [refused, setRefused] = useState<string | null>(null);
+  /** The row a removal hands the focus to (`source:name`), or none for the New action button (#4987). */
+  const landing = useRef<{ key: string | null } | null>(null);
+  const newButton = useRef<HTMLButtonElement>(null);
+  // After every render: a removal that landed sets `landing`, and the next commit is the one without its row.
+  useEffect(() => {
+    const target = landing.current;
+    if (!target) return;
+    landing.current = null;
+    const row = [...document.querySelectorAll<HTMLElement>("[data-action-row]")].find(
+      (el) => el.dataset.actionRow === target.key,
+    );
+    (row?.querySelector("button") ?? newButton.current)?.focus();
+  });
 
   const load = useCallback(async () => {
     // A retry shows the loading shape again, so the person sees it was taken.
@@ -144,45 +159,52 @@ export function ActionsPage(
       setHistory(({ [key]: _closed, ...rest }) => rest);
       return;
     }
-    const result = await store.hostCommand(hostId, "actions.runs", {
+    setRefused(null);
+    const result = await store.hostRequest(hostId, "actions.runs", {
       projectId,
       name: action.name,
     });
+    if (!result.ok) return setRefused(refusalText(result.code, result.message, t, result));
     // Another action's answer may land while this one was out: write over the state as it is now.
-    if (result) setHistory((open) => ({ ...open, [key]: result.runs }));
+    setHistory((open) => ({ ...open, [key]: result.data.runs }));
   };
   const remove = async (action: ActionInfo) => {
     setRemoving(null);
-    const result = await store.hostCommand(hostId, "actions.remove", {
+    setRefused(null);
+    const result = await store.hostRequest(hostId, "actions.remove", {
       projectId,
       name: action.name,
     });
-    if (result) {
-      setActions(result.actions);
-      setErrors(problemsOf(result, t));
-    }
+    if (!result.ok) return setRefused(refusalText(result.code, result.message, t, result));
+    const list = actions ?? [];
+    const at = list.indexOf(action);
+    const next = list[at + 1] ?? list[at - 1];
+    landing.current = { key: next ? `${next.source}:${next.name}` : null };
+    setActions(result.data.actions);
+    setErrors(problemsOf(result.data, t));
   };
   const trust = async (action: ActionInfo) => {
     setTrusting(null);
-    const updated = await store.hostCommand(hostId, "actions.trust", {
+    setRefused(null);
+    const result = await store.hostRequest(hostId, "actions.trust", {
       projectId,
       name: action.name,
       hash: action.hash,
     });
-    if (updated) {
-      setActions((list) =>
-        (list ?? []).map((a) =>
-          a.name === updated.name && a.source === updated.source ? updated : a,
-        ),
-      );
-    }
+    if (!result.ok) return setRefused(refusalText(result.code, result.message, t, result));
+    const updated = result.data;
+    setActions((list) =>
+      (list ?? []).map((a) =>
+        a.name === updated.name && a.source === updated.source ? updated : a,
+      ),
+    );
   };
 
   return (
     <Page
       title={t("actionsUi.title", { project: props.projectName })}
       actions={
-        <Button size="sm" onClick={() => setEditing("new")}>
+        <Button ref={newButton} size="sm" onClick={() => setEditing("new")}>
           <Plus aria-hidden="true" />
           {t("actionsUi.new")}
         </Button>
@@ -203,6 +225,7 @@ export function ActionsPage(
             }}
           />
         )}
+        {refused && <InlineNotice tone="error">{refused}</InlineNotice>}
         {actions?.length === 0 && (
           <EmptyState
             icon={Terminal}
@@ -235,13 +258,18 @@ export function ActionsPage(
             return (
               <li
                 key={key}
+                data-action-row={key}
                 aria-label={t("actionsUi.row", { name: action.name })}
                 className="flex flex-col gap-1 rounded-lg border bg-card p-3 text-sm"
               >
-                <strong className="font-medium">{action.name}</strong>
-                <span className="text-muted-foreground text-xs">{action.description}</span>
+                <strong className="action-text font-medium">{action.name}</strong>
+                <span className="action-text text-muted-foreground text-xs">
+                  {action.description}
+                </span>
                 <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <Badge variant="outline">{whereText(t, action)}</Badge>
+                  <Badge variant="outline" className="action-badge">
+                    {whereText(t, action)}
+                  </Badge>
                   <Badge variant="outline">{t(`actionsUi.approval.${action.approval}`)}</Badge>
                   <Badge variant="outline">{t(`actionsUi.source.${action.source}`)}</Badge>
                   <Badge
@@ -252,7 +280,7 @@ export function ActionsPage(
                   </Badge>
                 </div>
                 {secrets.length > 0 && (
-                  <span className="text-xs">
+                  <span className="action-text text-xs">
                     {t("actionsUi.secrets", { names: secrets.join(", ") })}
                   </span>
                 )}
@@ -298,10 +326,12 @@ export function ActionsPage(
                   </span>
                 )}
                 {prodHere && (
-                  <span className="text-status-needs-you text-xs">{t("actionsUi.prodHere")}</span>
+                  <span className="action-text text-status-needs-you text-xs">
+                    {t("actionsUi.prodHere")}
+                  </span>
                 )}
                 {action.changed.length > 0 && (
-                  <span className="text-status-needs-you text-xs">
+                  <span className="action-text text-status-needs-you text-xs">
                     {t("actionsUi.changedSince", { what: action.changed.join(", ") })}
                   </span>
                 )}
@@ -316,7 +346,7 @@ export function ActionsPage(
                   </Button>
                 )}
                 {params.length > 0 && (
-                  <span className="text-xs">
+                  <span className="action-text text-xs">
                     {t("actionsUi.params", { names: params.join(", ") })}
                   </span>
                 )}
