@@ -758,3 +758,72 @@ describe("teleport-dialog-ui: a host that goes offline in the first step, a long
     expect({ repo, branch }).toEqual({ repo: true, branch: true });
   });
 });
+
+/** The step's own button (the one that submits, not the dialog's × also named Close) holds the focus; a boolean, so a wait never prints the DOM. */
+const focusedOn = (name: string) =>
+  screen
+    .queryAllByRole("button", { name })
+    .some((button) => button === document.activeElement && button.getAttribute("type") === "submit");
+
+/** Presses a button the way a keyboard does: it holds the focus first, and the step that follows takes it away. */
+const press = async (name: string) => {
+  const button = screen.queryByRole("button", { name });
+  expect(button).not.toBeNull();
+  (button as HTMLElement).focus();
+  await act(async () => {
+    fireEvent.click(button as HTMLElement);
+  });
+};
+
+describe("teleport-dialog-ui: each step puts the keyboard focus on a control of the step (#5008)", () => {
+  for (const [lang, retry, closeLabel] of [
+    ["en", "Try again", "Close"],
+    ["pt-BR", "Tentar de novo", "Fechar"],
+  ] as const) {
+    const t = TEXT[lang];
+
+    test(`${lang}: a failed move puts the focus on ${retry}, and ${retry} puts it on the host field`, async () => {
+      const { control } = open(lang);
+      await start(lang);
+      await shows(t.secrets);
+      // The summary asks a person to read it: a stray Enter there would move the session.
+      expect(document.activeElement?.tagName).not.toBe("BUTTON");
+      await press(t.move);
+      await act(async () => {
+        control.fail?.(new RequestError("invalid_state", "host says no", "teleport_no_project"));
+      });
+      await shows(t.refused);
+      await settleMaybe(() => focusedOn(retry), 1500);
+      expect(focusedOn(retry)).toBe(true);
+      await press(retry);
+      const host = screen.queryByRole("combobox", { name: t.host });
+      await settleMaybe(() => host !== null && document.activeElement === host, 1500);
+      expect(host !== null && document.activeElement === host).toBe(true);
+    });
+
+    test(`${lang}: a move that landed with no session puts the focus on ${closeLabel}`, async () => {
+      const { control } = open(lang);
+      await start(lang);
+      await shows(t.secrets);
+      await press(t.move);
+      await act(async () => {
+        control.finish?.({ kind: "moved", sessionId: "", worktree: "/w", branch: "fd/x" });
+      });
+      await settleMaybe(() => focusedOn(closeLabel), 1500);
+      expect(focusedOn(closeLabel)).toBe(true);
+    });
+
+    test(`${lang}: a move that landed puts the focus on ${t.open}`, async () => {
+      const { control } = open(lang);
+      await start(lang);
+      await shows(t.secrets);
+      await press(t.move);
+      await act(async () => {
+        control.finish?.({ kind: "moved", sessionId: "t1", worktree: "/w", branch: "fd/x" });
+      });
+      await shows(t.done);
+      await settleMaybe(() => focusedOn(t.open), 1500);
+      expect(focusedOn(t.open)).toBe(true);
+    });
+  }
+});
