@@ -15,13 +15,14 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { refusalText } from "@/i18n/errors";
 import { ActionButton, InlineNotice } from "@/shared/feedback/index.ts";
-import { useMinLoading } from "@/shared/hooks/index.ts";
+import { useMinLoading, useRetryFocus } from "@/shared/hooks/index.ts";
 import {
   EmptyState,
   ErrorState,
   Inline,
   LoadingState,
   NativeSelect,
+  Stack,
 } from "@/shared/layout/index.ts";
 import type { AppStore } from "../../lib/app-store.ts";
 import { filterIssues, issueLabel, issueNumber } from "./domain/issues.ts";
@@ -235,6 +236,7 @@ export function IssuesPanel(
   /** A save just closed the form: the focus goes back to the button that opened it. */
   const [refocus, setRefocus] = useState(false);
   const configure = useRef<HTMLButtonElement>(null);
+  const retryFocus = useRetryFocus();
   const filterField = useRef<HTMLInputElement>(null);
   const formId = useId();
   /** The latest list request: an older answer, such as the previous project's, is dropped. */
@@ -374,56 +376,64 @@ export function IssuesPanel(
                   </Button>
                 )}
               </Inline>
-              {loading && <LoadingState label={t("issuesUi.loading")} />}
-              {failure && (
-                <ErrorState
-                  message={failure}
-                  retryLabel={t("issuesUi.retry")}
-                  onRetry={() => void load()}
-                />
-              )}
-              {/* Always mounted: a live region that appears already filled is not announced. */}
-              <output className="text-muted-foreground text-xs empty:sr-only">
-                {issues &&
-                  issues.length > 0 &&
-                  (filtering
-                    ? t("issuesUi.countOf", { shown: shown.length, n: issues.length })
-                    : t("issuesUi.count", { n: issues.length }))}
-              </output>
-              {issues && shown.length === 0 && (
-                <EmptyState
-                  title={
-                    filtering && issues.length > 0
-                      ? t("issuesUi.noMatch", { filter: filter.trim() })
-                      : t("issuesUi.none")
-                  }
-                  action={
-                    filtering && issues.length > 0 ? (
-                      <Button variant="outline" size="sm" onClick={clearFilter}>
-                        {t("issuesUi.clearFilter")}
-                      </Button>
-                    ) : undefined
-                  }
-                />
-              )}
-              {issues && cut && (
-                <InlineNotice>{t("issuesUi.cut", { n: issues.length })}</InlineNotice>
-              )}
-              {issues && shown.some((issue) => issue.external) && (
-                <InlineNotice>{t("issuesUi.externalHint")}</InlineNotice>
-              )}
-              <ul className="flex flex-col gap-2">
-                {shown.map((issue) => (
-                  <IssueRow
-                    key={issue.ref}
-                    store={store}
-                    issue={issue}
-                    card={props.cards.find((c) => c.issueRef === issue.ref) ?? null}
-                    onCreate={() => create(issue)}
-                    onOpenCard={props.onOpenCard}
-                  />
-                ))}
-              </ul>
+              <div
+                ref={retryFocus.holder}
+                tabIndex={-1}
+                className="outline-none focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                <Stack gap={3}>
+                  {loading && <LoadingState label={t("issuesUi.loading")} />}
+                  {failure && (
+                    <ErrorState
+                      message={failure}
+                      retryLabel={t("issuesUi.retry")}
+                      onRetry={() => void retryFocus.retry(load)}
+                    />
+                  )}
+                  {/* Always mounted: a live region that appears already filled is not announced. */}
+                  <output className="text-muted-foreground text-xs empty:sr-only">
+                    {issues &&
+                      issues.length > 0 &&
+                      (filtering
+                        ? t("issuesUi.countOf", { shown: shown.length, n: issues.length })
+                        : t("issuesUi.count", { n: issues.length }))}
+                  </output>
+                  {issues && shown.length === 0 && (
+                    <EmptyState
+                      title={
+                        filtering && issues.length > 0
+                          ? t("issuesUi.noMatch", { filter: filter.trim() })
+                          : t("issuesUi.none")
+                      }
+                      action={
+                        filtering && issues.length > 0 ? (
+                          <Button variant="outline" size="sm" onClick={clearFilter}>
+                            {t("issuesUi.clearFilter")}
+                          </Button>
+                        ) : undefined
+                      }
+                    />
+                  )}
+                  {issues && cut && (
+                    <InlineNotice>{t("issuesUi.cut", { n: issues.length })}</InlineNotice>
+                  )}
+                  {issues && shown.some((issue) => issue.external) && (
+                    <InlineNotice>{t("issuesUi.externalHint")}</InlineNotice>
+                  )}
+                  <ul className="flex flex-col gap-2">
+                    {shown.map((issue) => (
+                      <IssueRow
+                        key={issue.ref}
+                        store={store}
+                        issue={issue}
+                        card={props.cards.find((c) => c.issueRef === issue.ref) ?? null}
+                        onCreate={() => create(issue)}
+                        onOpenCard={props.onOpenCard}
+                      />
+                    ))}
+                  </ul>
+                </Stack>
+              </div>
             </>
           )}
         </div>

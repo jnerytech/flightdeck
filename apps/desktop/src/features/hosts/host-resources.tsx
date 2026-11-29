@@ -3,7 +3,8 @@ import { TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useT } from "@/i18n/context";
 import { ActionButton, ConfirmDialog } from "@/shared/feedback/index.ts";
-import { Bar, ErrorState, LoadingState, Panel } from "@/shared/layout/index.ts";
+import { useRetryFocus } from "@/shared/hooks/index.ts";
+import { Bar, ErrorState, LoadingState, Panel, Stack } from "@/shared/layout/index.ts";
 import { basename } from "@/shared/lib/index.ts";
 import { formatBytes, formatDuration } from "../../i18n/format.ts";
 import type { T } from "../../i18n/index.ts";
@@ -128,6 +129,7 @@ export function HostResources(
   /** The last read was refused: said in the panel while there are no numbers to show. */
   const [refused, setRefused] = useState(false);
   const [ending, setEnding] = useState<ResourcesSnapshot["orphans"][number] | null>(null);
+  const retryFocus = useRetryFocus();
   const offered = hasFeature(host.hostInfo?.features, "resources", false);
   const reading = offered && host.status === "online" && props.active !== false;
   // A read that has not come back is not asked again: a slow host is not piled up with requests.
@@ -161,118 +163,130 @@ export function HostResources(
   // The numbers on screen are the last ones read: the host does not answer now, so ending a process cannot work.
   return (
     <Panel title={t("resources.title")} label={t("resources.title")} slot="host-resources">
-      {!snap && reading && !refused && <LoadingState label={t("resources.loading")} />}
-      {!snap && refused && !down && (
-        <ErrorState
-          message={t("resources.unreadable")}
-          retryLabel={t("resources.retry")}
-          onRetry={() => {
-            setRefused(false);
-            void read();
-          }}
-        />
-      )}
-      {!snap && down && <p className="text-muted-foreground text-sm">{t("resources.offline")}</p>}
-      {snap && (
-        <>
-          {down && <p className="text-muted-foreground text-sm">{t("resources.stale")}</p>}
-          <Meter
-            slot="resources-memory"
-            label={t("resources.memory")}
-            used={snap.memory.totalBytes - snap.memory.freeBytes}
-            total={snap.memory.totalBytes}
-            t={t}
-            lang={lang}
-          />
-          {snap.memoryPauseAt !== undefined && (
-            <MemoryGuard
-              store={store}
-              host={host}
-              pauseAt={snap.memoryPauseAt}
-              onChange={(memoryPauseAt) =>
-                setSnap((current) => (current ? { ...current, memoryPauseAt } : current))
-              }
+      <div
+        ref={retryFocus.holder}
+        tabIndex={-1}
+        className="outline-none focus-visible:outline-2 focus-visible:outline-ring"
+      >
+        <Stack gap={3}>
+          {!snap && reading && !refused && <LoadingState label={t("resources.loading")} />}
+          {!snap && refused && !down && (
+            <ErrorState
+              message={t("resources.unreadable")}
+              retryLabel={t("resources.retry")}
+              onRetry={() => {
+                setRefused(false);
+                void retryFocus.retry(read);
+              }}
             />
           )}
-          {snap.disk && (
-            <Meter
-              slot="resources-disk"
-              label={t("resources.disk")}
-              used={snap.disk.totalBytes - snap.disk.freeBytes}
-              total={snap.disk.totalBytes}
-              t={t}
-              lang={lang}
-            />
+          {!snap && down && (
+            <p className="text-muted-foreground text-sm">{t("resources.offline")}</p>
           )}
-          {snap.loadPercent !== null && (
-            <p className="text-muted-foreground text-xs">
-              {t("resources.load", { n: snap.loadPercent })}
-            </p>
+          {snap && (
+            <>
+              {down && <p className="text-muted-foreground text-sm">{t("resources.stale")}</p>}
+              <Meter
+                slot="resources-memory"
+                label={t("resources.memory")}
+                used={snap.memory.totalBytes - snap.memory.freeBytes}
+                total={snap.memory.totalBytes}
+                t={t}
+                lang={lang}
+              />
+              {snap.memoryPauseAt !== undefined && (
+                <MemoryGuard
+                  store={store}
+                  host={host}
+                  pauseAt={snap.memoryPauseAt}
+                  onChange={(memoryPauseAt) =>
+                    setSnap((current) => (current ? { ...current, memoryPauseAt } : current))
+                  }
+                />
+              )}
+              {snap.disk && (
+                <Meter
+                  slot="resources-disk"
+                  label={t("resources.disk")}
+                  used={snap.disk.totalBytes - snap.disk.freeBytes}
+                  total={snap.disk.totalBytes}
+                  t={t}
+                  lang={lang}
+                />
+              )}
+              {snap.loadPercent !== null && (
+                <p className="text-muted-foreground text-xs">
+                  {t("resources.load", { n: snap.loadPercent })}
+                </p>
+              )}
+              {note ? (
+                <p className="text-muted-foreground text-sm">{t(note)}</p>
+              ) : (
+                // The frame is the table's own size container: below 40 rem (--container-table) the
+                // rows stack as cards, each cell under its column's name (#640, #641).
+                <div data-slot="resources-table" className="resources-frame">
+                  <table className="resources-table">
+                    <caption className="sr-only">{t("resources.list")}</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">{t("resources.session")}</th>
+                        <th scope="col">{t("resources.project")}</th>
+                        <th scope="col" className="resources-num">
+                          {t("resources.memoryCol")}
+                        </th>
+                        <th scope="col" className="resources-num">
+                          {t("resources.cpu")}
+                        </th>
+                        <th scope="col">{t("resources.programs")}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rows.map((row) => (
+                        <Row key={`${row.kind}/${row.id}`} row={row} t={t} lang={lang} />
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              {snap.orphans.length > 0 && (
+                <section aria-label={t("resources.orphans")} className="flex flex-col gap-2">
+                  <h4 className="font-medium text-sm">{t("resources.orphans")}</h4>
+                  <p className="text-muted-foreground text-xs">{t("resources.orphansHelp")}</p>
+                  <ul className="flex flex-col gap-1">
+                    {snap.orphans.map((orphan) => (
+                      <li
+                        key={orphan.pid}
+                        data-slot="resources-orphan"
+                        className="flex items-center justify-between gap-2 text-sm"
+                      >
+                        <span>
+                          {t("resources.orphanLine", {
+                            name: orphan.name,
+                            pid: orphan.pid,
+                            age: formatDuration(orphan.ageSec * 1000, t),
+                            memory: formatBytes(orphan.rssBytes, lang),
+                          })}
+                        </span>
+                        <ActionButton
+                          size="sm"
+                          variant="outline"
+                          disabled={down}
+                          disabledReason={
+                            down ? hostDownReason(host.status, host.name, t) : undefined
+                          }
+                          onClick={() => setEnding(orphan)}
+                        >
+                          {t("resources.end")}
+                        </ActionButton>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </>
           )}
-          {note ? (
-            <p className="text-muted-foreground text-sm">{t(note)}</p>
-          ) : (
-            // The frame is the table's own size container: below 40 rem (--container-table) the
-            // rows stack as cards, each cell under its column's name (#640, #641).
-            <div data-slot="resources-table" className="resources-frame">
-              <table className="resources-table">
-                <caption className="sr-only">{t("resources.list")}</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">{t("resources.session")}</th>
-                    <th scope="col">{t("resources.project")}</th>
-                    <th scope="col" className="resources-num">
-                      {t("resources.memoryCol")}
-                    </th>
-                    <th scope="col" className="resources-num">
-                      {t("resources.cpu")}
-                    </th>
-                    <th scope="col">{t("resources.programs")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((row) => (
-                    <Row key={`${row.kind}/${row.id}`} row={row} t={t} lang={lang} />
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-          {snap.orphans.length > 0 && (
-            <section aria-label={t("resources.orphans")} className="flex flex-col gap-2">
-              <h4 className="font-medium text-sm">{t("resources.orphans")}</h4>
-              <p className="text-muted-foreground text-xs">{t("resources.orphansHelp")}</p>
-              <ul className="flex flex-col gap-1">
-                {snap.orphans.map((orphan) => (
-                  <li
-                    key={orphan.pid}
-                    data-slot="resources-orphan"
-                    className="flex items-center justify-between gap-2 text-sm"
-                  >
-                    <span>
-                      {t("resources.orphanLine", {
-                        name: orphan.name,
-                        pid: orphan.pid,
-                        age: formatDuration(orphan.ageSec * 1000, t),
-                        memory: formatBytes(orphan.rssBytes, lang),
-                      })}
-                    </span>
-                    <ActionButton
-                      size="sm"
-                      variant="outline"
-                      disabled={down}
-                      disabledReason={down ? hostDownReason(host.status, host.name, t) : undefined}
-                      onClick={() => setEnding(orphan)}
-                    >
-                      {t("resources.end")}
-                    </ActionButton>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-        </>
-      )}
+        </Stack>
+      </div>
       {ending && (
         <ConfirmDialog
           message={t("resources.endMessage", { pid: ending.pid, name: ending.name })}
