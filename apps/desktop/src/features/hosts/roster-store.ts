@@ -88,7 +88,8 @@ export class HostRosterSlice {
     } catch (error) {
       const host = this.core.hosts().find((h) => h.id === hostId);
       this.core.fail(error, this.core.t()("hostPage.removeFailed", { host: host?.name ?? hostId }));
-      await this.reconnect(hostId);
+      // The store that refused the delete may refuse the read too: the person was told, the row stays.
+      await this.reconnect(hostId).catch(() => undefined);
       return;
     }
     this.core.forget(hostId);
