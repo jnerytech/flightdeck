@@ -40,7 +40,13 @@ describe.each(["en", "pt-BR"] as const)(
               ok: true,
               data: {
                 repos: [
-                  { name: LONG, description: "", private: false, url: "u", updatedAt: "2026-10-01" },
+                  {
+                    name: LONG,
+                    description: "",
+                    private: false,
+                    url: "u",
+                    updatedAt: "2026-10-01",
+                  },
                 ],
               },
             }
