@@ -129,14 +129,17 @@ export function NotificationPrefs(
         {t("notifyPrefs.teamFold")}
       </label>
 
-      <fieldset ref={group} tabIndex={-1} className="m-0 flex flex-col gap-2 border-0 p-0">
+      {/* min-w-0: a fieldset never shrinks below its content, which would push Unmute off a narrow screen (#4680). */}
+      <fieldset ref={group} tabIndex={-1} className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
         <legend className="mb-1 font-medium text-sm">{t("notifyPrefs.mute")}</legend>
         {nothingToMute && (
           <p className="text-muted-foreground text-sm">{t("notifyPrefs.muteNone")}</p>
         )}
         {props.hosts.map((host) => (
-          <fieldset key={host.id} className="m-0 border-0 p-0">
-            <legend className="font-medium text-muted-foreground text-xs">{host.name}</legend>
+          <fieldset key={host.id} className="m-0 min-w-0 border-0 p-0">
+            <legend className="wrap-anywhere font-medium text-muted-foreground text-xs">
+              {host.name}
+            </legend>
             <label className={check}>
               <input
                 type="checkbox"
@@ -144,7 +147,9 @@ export function NotificationPrefs(
                 checked={prefs.mutedHosts.includes(host.id)}
                 onChange={(e) => controller.muteHost(host.id, e.target.checked)}
               />
-              {t("notifyPrefs.muteHost", { name: host.name })}
+              <span className="min-w-0 wrap-anywhere">
+                {t("notifyPrefs.muteHost", { name: host.name })}
+              </span>
             </label>
             {(props.projects[host.id] ?? []).map((project) => {
               const key = `${host.id}/${project.id}`;
@@ -156,7 +161,9 @@ export function NotificationPrefs(
                     checked={prefs.mutedProjects.includes(key)}
                     onChange={(e) => controller.muteProject(key, e.target.checked)}
                   />
-                  {t("notifyPrefs.muteProject", { name: project.name, host: host.name })}
+                  <span className="min-w-0 wrap-anywhere">
+                    {t("notifyPrefs.muteProject", { name: project.name, host: host.name })}
+                  </span>
                 </label>
               );
             })}
@@ -294,7 +301,7 @@ function MutedRow(
 ) {
   return (
     <div className="flex items-center gap-2 text-sm">
-      <span className="min-w-0 truncate">{props.text}</span>
+      <span className="min-w-0 wrap-anywhere">{props.text}</span>
       <Button
         variant="ghost"
         size="sm"

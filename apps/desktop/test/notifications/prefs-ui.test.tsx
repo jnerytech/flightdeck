@@ -603,3 +603,52 @@ describe("notify-prefs-ui: every checkbox is a 24 px target (#4435)", () => {
     expect({ count: boxes.length > 8, small }).toEqual({ count: true, small: [] });
   });
 });
+
+describe("notify-prefs-ui: a long muted name stays readable and clearable (#4680)", () => {
+  // happy-dom has no layout: the rule is read from the classes (as the other wrap tests do).
+  test("a muted name wraps in its row, and its group may shrink so Unmute stays on the screen", () => {
+    const name = `h2/${"a-very-long-project-name-".repeat(6)}end`;
+    const { store } = settings();
+    act(() => store.notifyPrefs.muteProject(name, true));
+    const unmute = within(panel()).getByRole("button", { name: `Unmute ${name}` });
+    const row = unmute.parentElement as HTMLElement;
+    const text = row.querySelector("span")?.className ?? "";
+    const group = (row.closest("fieldset")?.className ?? "").split(" ");
+    expect({
+      textWraps: text.includes("wrap-anywhere"),
+      textNotCut: !text.includes("truncate"),
+      groupShrinks: group.includes("min-w-0"),
+    }).toEqual({ textWraps: true, textNotCut: true, groupShrinks: true });
+  });
+});
+
+describe("notify-prefs-ui: a long host or project name in the mute lists wraps (#4680)", () => {
+  test("the host's legend and the mute labels wrap a long name, and each host's group may shrink", () => {
+    const long = "x".repeat(90);
+    const { store } = settings();
+    act(() =>
+      (store as unknown as { update(patch: object): void }).update({
+        hosts: [host("h1", long)],
+        projects: { h1: [{ id: "p1", name: long, path: "/work/p1", baseBranch: "main" }] },
+      }),
+    );
+    const classes = (el: Element | null | undefined) => el?.className ?? "";
+    const hostBox = box(`Mute ${long}`);
+    const projectBox = box(`Mute ${long} (${long})`);
+    const text = (input: HTMLInputElement) => classes(input.nextElementSibling);
+    const group = classes(hostBox.closest("fieldset"));
+    expect({
+      hostTextWraps: text(hostBox).includes("wrap-anywhere"),
+      projectTextWraps: text(projectBox).includes("wrap-anywhere"),
+      legendWraps: classes(hostBox.closest("fieldset")?.querySelector("legend")).includes(
+        "wrap-anywhere",
+      ),
+      groupShrinks: group.split(" ").includes("min-w-0"),
+    }).toEqual({
+      hostTextWraps: true,
+      projectTextWraps: true,
+      legendWraps: true,
+      groupShrinks: true,
+    });
+  });
+});
