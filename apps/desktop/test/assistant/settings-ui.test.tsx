@@ -374,6 +374,57 @@ describe("assistant-settings-ui: the models and the profiles", () => {
     expect(fake.calls.filter((c) => c[0] === "models").length).toBeGreaterThanOrEqual(2);
   });
 
+  // #4832: Try again removes its own button while the list loads, so the focus must come back by itself.
+  test("after Try again the focus is on the picker once the list loads", async () => {
+    let attempts = 0;
+    setup({
+      api: {
+        models: () => {
+          attempts++;
+          if (attempts === 1) throw { reason: "assistant_offline" };
+          return ANTHROPIC_MODELS;
+        },
+      },
+    });
+    await click(radio("Anthropic (API key)"));
+    await settle(() => screen.queryAllByRole("alert").length > 0);
+    const retry = screen.getAllByRole("button", { name: "Try again" })[0] as HTMLElement;
+    retry.focus();
+    await click(retry);
+    await settle(() => screen.queryByRole("combobox", { name: "Quick model" }) !== null);
+    await act(async () => {});
+    expect(document.activeElement === screen.getByRole("combobox", { name: "Quick model" })).toBe(
+      true,
+    );
+  });
+
+  test("after a Try again that fails again the focus is back on Try again", async () => {
+    // The failure comes later, as a network one does: the picker shows its loading line in between.
+    let attempts = 0;
+    let release: () => void = () => {};
+    setup({
+      api: {
+        models: async () => {
+          attempts++;
+          if (attempts > 1) await new Promise<void>((resolve) => (release = resolve));
+          throw { reason: "assistant_offline" };
+        },
+      },
+    });
+    await click(radio("Anthropic (API key)"));
+    await settle(() => screen.queryAllByRole("alert").length > 0);
+    const retry = screen.getAllByRole("button", { name: "Try again" })[0] as HTMLElement;
+    retry.focus();
+    await click(retry);
+    await settle(() => screen.queryAllByRole("alert").length === 0);
+    await act(async () => release());
+    await settle(() => screen.queryAllByRole("button", { name: "Try again" }).length > 0);
+    await act(async () => {});
+    expect(document.activeElement === screen.getAllByRole("button", { name: "Try again" })[0]).toBe(
+      true,
+    );
+  });
+
   test("a list that cannot be read gives the reason, and with no key says to save one", async () => {
     setup({
       api: {
