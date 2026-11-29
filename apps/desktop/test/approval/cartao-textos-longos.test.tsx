@@ -11,7 +11,7 @@ const { ApprovalCard } = await import("../../src/features/permissions/approval-c
 afterEach(cleanup);
 
 /** Issue #4751: a long text with no space in an approval card breaks inside it, so it never leaves the window at 360 px. */
-const BREAKS = /\b(?:break-words|wrap-anywhere|break-all)\b|overflow-wrap:anywhere/;
+const BREAKS = /(?:^|\s)(?:break-words|wrap-anywhere|break-all)(?:\s|$)|overflow-wrap:anywhere/;
 const TOOL = "mcp__plugin_a_long_plugin_name__a_tool_whose_name_has_no_space_to_break_at";
 const PATH = "/home/user/projects/a-project-with-a-long-name/src/a-folder-with-a-long-name/file.ts";
 const AT = "2026-10-29T12:00:00.000Z";

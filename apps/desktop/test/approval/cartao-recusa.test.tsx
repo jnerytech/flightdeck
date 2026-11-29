@@ -15,14 +15,14 @@ afterEach(cleanup);
 /** Issue #4754: an answer the host refused says why on the card, as the notification's row does (#4201). */
 const WORDS = {
   en: {
-    tool: "Bash request",
+    group: "Request for Bash",
     approve: "Approve",
     deny: "Deny",
     why: "Reason (optional)",
     refused: "Not done: host offline",
   },
   "pt-BR": {
-    tool: "Pedido de Bash",
+    group: "Pedido de Bash",
     approve: "Aprovar",
     deny: "Negar",
     why: "Motivo (opcional)",
@@ -55,7 +55,7 @@ function card(lang: "en" | "pt-BR") {
   );
   const w = WORDS[lang];
   const group = screen.getByRole("group", {
-    name: w.tool === "Bash request" ? "Request for Bash" : w.tool,
+    name: w.group,
   });
   const click = (name: string) =>
     act(async () => {
