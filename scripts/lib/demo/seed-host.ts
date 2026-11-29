@@ -114,9 +114,14 @@ export async function seedInterrupted(
       return row?.status === "idle" && row.claudeSessionId;
     });
   }, "the sessions to interrupt");
+  // Put each one to sleep first: that ends its live run, so Resume later starts the only one.
+  for (const sessionId of ids) await client.call("session.sleep", { sessionId }); // NOSONAR: in order
   const store = new EventStore(where.db);
-  markInterrupted(store, ids);
-  store.close();
+  try {
+    markInterrupted(store, ids);
+  } finally {
+    store.close();
+  }
 }
 
 /**
