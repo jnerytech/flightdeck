@@ -26,7 +26,9 @@ export function CostsQuotaLead(props: Readonly<{ store: AppStore; hostIds: strin
         <Stack gap={4}>
           {shown.map((host) => (
             <Stack key={host.id} gap={2} label={t("quota.region", { host: host.name })}>
-              {shown.length > 1 && <h3 className="font-semibold text-sm">{host.name}</h3>}
+              {shown.length > 1 && (
+                <h3 className="wrap-anywhere font-semibold text-sm">{host.name}</h3>
+              )}
               <QuotaBarList store={store} host={host} quota={state.quota[host.id]} />
             </Stack>
           ))}
