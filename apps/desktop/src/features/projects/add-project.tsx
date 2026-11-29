@@ -4,7 +4,6 @@ import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -16,7 +15,7 @@ import { shortPath } from "@/features/permissions/index.ts";
 import { useT } from "@/i18n/context";
 import type { AppStore } from "@/lib/app-store";
 import { hasFeature } from "@/lib/version";
-import { ActionButton } from "@/shared/feedback/index.ts";
+import { ActionButton, AppDialogContent } from "@/shared/feedback/index.ts";
 import { suggestFolders } from "./domain/project-suggestions.ts";
 
 /** How many characters of a suggested folder fit a row of the dialog at 390 px. */
@@ -75,7 +74,7 @@ export function AddProject(
       )}
       {openState && (
         <Dialog open onOpenChange={(next) => !next && setOpen(false)}>
-          <DialogContent
+          <AppDialogContent
             onOpenAutoFocus={(event) => {
               // #1544: Radix focuses the first suggestion, where an Enter adds that folder unread.
               event.preventDefault();
@@ -150,7 +149,7 @@ export function AddProject(
                 {t("addProject.add")}
               </ActionButton>
             </DialogFooter>
-          </DialogContent>
+          </AppDialogContent>
         </Dialog>
       )}
     </>

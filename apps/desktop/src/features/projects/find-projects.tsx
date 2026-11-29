@@ -5,7 +5,6 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -14,7 +13,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { useT } from "@/i18n/context";
 import type { AppStore } from "@/lib/app-store";
-import { ActionButton, InlineNotice } from "@/shared/feedback/index.ts";
+import { ActionButton, AppDialogContent, InlineNotice } from "@/shared/feedback/index.ts";
 import { NativeSelect } from "@/shared/layout/index.ts";
 
 /** An example address, not a word to translate (the text sweep of #1597 reads literals in the markup). */
@@ -83,7 +82,7 @@ export function FindProjects(
       </Button>
       {open && (
         <Dialog open onOpenChange={(next) => !next && setOpen(false)}>
-          <DialogContent>
+          <AppDialogContent>
             <DialogHeader>
               <DialogTitle>{t("findProjects.title")}</DialogTitle>
               <DialogDescription>{t("findProjects.description")}</DialogDescription>
@@ -168,7 +167,7 @@ export function FindProjects(
                 {t("common.cancel")}
               </Button>
             </DialogFooter>
-          </DialogContent>
+          </AppDialogContent>
         </Dialog>
       )}
     </>

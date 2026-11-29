@@ -9,7 +9,6 @@ import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -20,7 +19,12 @@ import { refusalText } from "@/i18n/errors";
 import { formatDateTime } from "@/i18n/format";
 import type { Key } from "@/i18n/index";
 import type { AppStore } from "@/lib/app-store";
-import { ActionButton, ConfirmDialog, InlineNotice } from "@/shared/feedback/index.ts";
+import {
+  ActionButton,
+  AppDialogContent,
+  ConfirmDialog,
+  InlineNotice,
+} from "@/shared/feedback/index.ts";
 import { LoadingState, NativeSelect } from "@/shared/layout/index.ts";
 import { uniqueKeys } from "@/shared/lib/index.ts";
 import { logLine } from "./domain/sync-log-line.ts";
@@ -155,7 +159,7 @@ export function BoardSyncControl(
       </Button>
       {open && (
         <Dialog open onOpenChange={(next) => !next && setOpen(false)}>
-          <DialogContent>
+          <AppDialogContent>
             <DialogHeader>
               <DialogTitle>{t("boardSyncUi.title")}</DialogTitle>
               <DialogDescription>{t("boardSyncUi.description")}</DialogDescription>
@@ -315,7 +319,7 @@ export function BoardSyncControl(
                 {t("common.cancel")}
               </Button>
             </DialogFooter>
-          </DialogContent>
+          </AppDialogContent>
         </Dialog>
       )}
     </>

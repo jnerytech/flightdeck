@@ -4,14 +4,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useT } from "@/i18n/context";
-import { ActionButton, IconTip } from "@/shared/feedback/index.ts";
+import { ActionButton, AppDialogContent, IconTip } from "@/shared/feedback/index.ts";
 import { FieldRow } from "@/shared/layout/index.ts";
 import { breadcrumbSteps, isInside } from "@/shared/lib/index.ts";
 import type { AppStore, HostView } from "../../lib/app-store.ts";
@@ -179,7 +178,7 @@ export function FolderPicker(
 
   return (
     <Dialog open onOpenChange={(isOpen) => !isOpen && props.onClose()}>
-      <DialogContent>
+      <AppDialogContent>
         <DialogHeader>
           <DialogTitle>
             {t(props.files ? "folderPicker.titleFiles" : "folderPicker.title")}
@@ -357,7 +356,7 @@ export function FolderPicker(
             </ActionButton>
           </FieldRow>
         </DialogFooter>
-      </DialogContent>
+      </AppDialogContent>
     </Dialog>
   );
 }
