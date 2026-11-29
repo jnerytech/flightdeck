@@ -146,7 +146,8 @@ export function AnswerButtons(
           onChange={(e) => props.onReason(e.target.value)}
           onKeyDown={(e) => {
             // Enter sends the denial, Esc closes the form (#4905); Enter that picks an IME word is the IME's.
-            if (e.key === "Enter" && !e.nativeEvent.isComposing && !pending) props.onDeny();
+            if (e.nativeEvent.isComposing || pending) return;
+            if (e.key === "Enter") props.onDeny();
             else if (e.key === "Escape") {
               // Marked handled: left alone, the key reaches SplitView and closes the detail too (#2591).
               e.preventDefault();
