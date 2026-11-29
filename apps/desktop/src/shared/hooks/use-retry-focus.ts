@@ -21,10 +21,16 @@ export function useRetryFocus() {
   }, [finished]);
   return {
     holder,
-    /** Runs the read that Try again asked for and, once it is over (it threw or not), moves the focus (#4827). */
+    /**
+     * Runs the read that Try again asked for and, once it is over (it threw or not), moves the focus
+     * (#4827). A read that throws is reported once, to the console the app log forwards: the callers
+     * write `void retry(...)`, so a rethrow would be an unhandled rejection (#4843).
+     */
     retry: async (read: () => Promise<void>) => {
       try {
         await read();
+      } catch (error) {
+        console.error("Try again failed:", error);
       } finally {
         setFinished((n) => n + 1);
       }
