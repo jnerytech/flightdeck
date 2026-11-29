@@ -145,7 +145,8 @@ export class SettingsSlice {
   private async swapShortcut(text: string): Promise<void> {
     const check = validateShortcut(text, this.core.t());
     if (!check.ok) {
-      this.patch({ shortcutError: check.error });
+      // The refusal of this text replaces the one of the key tried before (#4918).
+      this.patch({ shortcutError: check.error, shortcutProblem: null });
       return;
     }
     const { globalShortcut } = this.core.platform;
