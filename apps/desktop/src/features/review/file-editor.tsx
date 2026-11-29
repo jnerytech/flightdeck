@@ -128,10 +128,8 @@ export function FileEditor(
   const conflict = phase.name === "ready" && phase.conflict;
   const wasConflict = useRef(false);
   useEffect(() => {
-    const resolved = wasConflict.current && !conflict;
+    if (wasConflict.current && !conflict) view.current?.focus();
     wasConflict.current = conflict;
-    // A Save that went through while the notice was up still holds the focus: it keeps it.
-    if (resolved && !(document.activeElement instanceof HTMLButtonElement)) view.current?.focus();
   }, [conflict]);
 
   const write = async (expectedHash: string) => {
