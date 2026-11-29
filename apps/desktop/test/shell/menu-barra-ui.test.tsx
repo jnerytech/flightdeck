@@ -133,4 +133,22 @@ describe("menu-barra: the / menu of a message box", () => {
     expect(last.getAttribute("aria-selected")).toBe("true");
     expect(options[0]?.getAttribute("aria-selected")).toBe("false");
   });
+
+  test("a key pressed while an IME composes goes to the IME, not to the menu", async () => {
+    await open();
+    const used = (init: { key: string; isComposing: boolean }) => !fireEvent.keyDown(box(), init);
+    expect(used({ key: "Enter", isComposing: true })).toBe(false);
+    expect(used({ key: "ArrowDown", isComposing: true })).toBe(false);
+    expect(used({ key: "ArrowDown", isComposing: false })).toBe(true);
+    expect(box().value).toBe("/");
+  });
+
+  test("a name that matches nothing closes the menu, and Enter then belongs to the box", async () => {
+    await open("/zzzq");
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(screen.queryByRole("combobox")).toBeNull();
+    const enter = () => !fireEvent.keyDown(box(), { key: "Enter" });
+    expect(enter()).toBe(false);
+    expect(box().value).toBe("/zzzq");
+  });
 });

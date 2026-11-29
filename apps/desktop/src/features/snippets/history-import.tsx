@@ -46,7 +46,9 @@ function HiddenLine(
   }>,
 ) {
   if (props.command !== null) {
-    return <span className="font-mono text-muted-foreground">{props.command}</span>;
+    return (
+      <span className="min-w-0 break-all font-mono text-muted-foreground">{props.command}</span>
+    );
   }
   return (
     <span className="text-muted-foreground">
@@ -132,7 +134,7 @@ export function HistoryImport(
           {lines.map((line) => (
             <li key={line.id} className="flex flex-wrap items-center gap-2">
               {line.kinds.length === 0 ? (
-                <label className="flex items-center gap-2 font-mono">
+                <label className="flex min-w-0 items-center gap-2 break-all font-mono">
                   <input
                     type="checkbox"
                     checked={picked.has(line.id)}
