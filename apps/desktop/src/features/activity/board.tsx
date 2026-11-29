@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { HubRow } from "@/features/sessions/index.ts";
 import { useStoreSlice } from "@/lib/use-store";
-import { Spinner } from "@/shared/feedback/index.ts";
+import { InlineNotice, Spinner } from "@/shared/feedback/index.ts";
 import { EmptyState, Inline, NativeSelect, Page } from "@/shared/layout/index.ts";
 import type { Key } from "../../i18n/index.ts";
 import type { AppStore, PendingItem } from "../../lib/app-store.ts";
@@ -20,6 +20,8 @@ import {
   activityStage,
   clampFilter,
   NO_ACTIVITY_FILTER,
+  noHostReached,
+  offlineHostNames,
 } from "./domain/activity.ts";
 import { useBoardTransition } from "./use-board-transition.ts";
 import { useKeptTitleFocus } from "./use-kept-title-focus.ts";
@@ -118,6 +120,11 @@ export function ActivityBoard(
     return result;
   };
   const stage = activityStage(state, data.total + data.hiddenIdle);
+  // #4720, #4721: an empty board with no host reached is not a quiet day, and a host that dropped
+  // leaves its cards as the last state read: say so.
+  const nothingKnown = data.total === 0 && data.hiddenIdle === 0;
+  const blind = nothingKnown && noHostReached(state);
+  const away = offlineHostNames(state);
   const searchRef = useRef<HTMLInputElement>(null);
   const set = (patch: Partial<ActivityFilter>) => setFilter({ ...kept, ...patch });
   return (
@@ -210,8 +217,11 @@ export function ActivityBoard(
           </Inline>
         </output>
       ) : null}
-      {stage === "board" && data.total === 0 && data.hiddenIdle === 0 ? (
-        <EmptyState title={t("activityBoard.emptyAll")} />
+      {stage === "board" && away.length > 0 && !blind ? (
+        <InlineNotice>{t("activityBoard.hostsOffline", { hosts: away.join(", ") })}</InlineNotice>
+      ) : null}
+      {stage === "board" && nothingKnown ? (
+        <EmptyState title={t(blind ? "activityBoard.noHostReached" : "activityBoard.emptyAll")} />
       ) : null}
       {/* Filters that match no card: say so and offer the way back (#3967). The idle switch is a view
           choice, not a filter, so Clear filters leaves it. */}

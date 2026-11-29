@@ -86,6 +86,33 @@ export function activityStage(
   return known === 0 && reaching ? "loading" : "board";
 }
 
+/**
+ * The names of the hosts the board cannot hear from: offline, refusing this app, needing an update,
+ * or reconnecting while their last cards are still on show. What the board shows of them is the
+ * last state read (#4721). A host reached for the first time has nothing on show: it is not named.
+ */
+export function offlineHostNames(state: {
+  hosts: readonly { name: string; status: string; sessions: readonly unknown[] }[];
+}): string[] {
+  return state.hosts
+    .filter(
+      (host) =>
+        host.status !== "online" && (host.status !== "connecting" || host.sessions.length > 0),
+    )
+    .map((host) => host.name);
+}
+
+/**
+ * Hosts are saved and none is online or on its way: an empty board then cannot tell a quiet day
+ * from a host that is not there (#4720). No saved host at all is the shell's no-host state.
+ */
+export function noHostReached(state: { hosts: readonly { status: string }[] }): boolean {
+  return (
+    state.hosts.length > 0 &&
+    state.hosts.every((host) => host.status !== "online" && host.status !== "connecting")
+  );
+}
+
 /** The rows the board is about: live sessions, not the history and not what was archived. */
 const live = (row: HubRow) => row.origin !== "history" && !row.archived && !isOver(row.state);
 
