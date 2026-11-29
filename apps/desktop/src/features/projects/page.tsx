@@ -62,21 +62,38 @@ export function ProjectsPage(
 
   // Reads can overlap (a retry, then a project added): only the latest one to start is heard.
   const latest = useRef(0);
-  const reload = useCallback(async () => {
-    const mine = ++latest.current;
-    const result = await store.hostCommand(hostId, "project.list", {});
-    if (mine !== latest.current) return;
-    setFailed(!result);
-    if (result) {
-      setList(result);
-      setLimit(String(result.maxParallelRuns));
-      store.projectList.remember(hostId, result.projects);
-    }
-  }, [store, hostId]);
+  // The limit field holds something the person typed: a read nobody asked for leaves it alone.
+  const limitTyped = useRef(false);
+  const reload = useCallback(
+    async (unasked = false) => {
+      const mine = ++latest.current;
+      const result = await store.hostCommand(hostId, "project.list", {});
+      if (mine !== latest.current) return;
+      setFailed(!result);
+      if (result) {
+        setList(result);
+        if (!(unasked && limitTyped.current)) {
+          setLimit(String(result.maxParallelRuns));
+          limitTyped.current = false;
+        }
+        store.projectList.remember(hostId, result.projects);
+      }
+    },
+    [store, hostId],
+  );
 
   useEffect(() => {
     void reload();
   }, [reload]);
+  // The host is online again after being offline, connecting or refused: what the page holds is old, or
+  // its read was refused (#4941). The link refuses a request until the host is online.
+  const offline = host?.status === "offline";
+  const online = host?.status === "online";
+  const wasOnline = useRef(online);
+  useEffect(() => {
+    if (online && !wasOnline.current) void reload(true);
+    wasOnline.current = online;
+  }, [online, reload]);
   /** What a project added or started from here does: the list is read again. */
   const reloaded = () => void reload();
 
@@ -101,7 +118,7 @@ export function ProjectsPage(
   return (
     <Page title={t("projectsUi.title", { host: props.hostName })}>
       <div className="flex max-w-3xl flex-col gap-6">
-        {host?.status === "offline" && (
+        {offline && (
           <InlineNotice>{t("projectsUi.hostOffline", { host: props.hostName })}</InlineNotice>
         )}
         {loading && <LoadingState label={t("states.loadingProjects")} />}
@@ -170,7 +187,10 @@ export function ProjectsPage(
               min={1}
               className="w-28"
               value={limit}
-              onChange={(e) => setLimit(e.target.value)}
+              onChange={(e) => {
+                limitTyped.current = true;
+                setLimit(e.target.value);
+              }}
             />
             <ActionButton
               variant="outline"
@@ -182,7 +202,10 @@ export function ProjectsPage(
                 const saved = await store.hostCommand(hostId, "board.settings", {
                   maxParallelRuns: wholeLimit,
                 });
-                if (saved) store.success(t("projectsUi.limitSaved", { count: wholeLimit }));
+                if (saved) {
+                  limitTyped.current = false;
+                  store.success(t("projectsUi.limitSaved", { count: wholeLimit }));
+                }
               }}
             >
               {t("projectsUi.saveLimit")}
