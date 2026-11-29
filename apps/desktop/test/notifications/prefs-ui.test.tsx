@@ -767,6 +767,92 @@ for (const lang of ["en", "pt-BR"] as const) {
         kept: store.notifyPrefs.value.sound.fileName,
       }).toEqual({ first: true, between: false, heardAgain: true, kept: "ding.mp3" });
     });
+
+    // A pick whose read is held back by `gate`, the way a slow disk would.
+    const slow = (name: string, gate: Promise<ArrayBuffer>) => {
+      const file = new File([new Uint8Array([1])], name, { type: "audio/mpeg" });
+      Object.defineProperty(file, "arrayBuffer", { value: () => gate });
+      return file;
+    };
+    const lines = () =>
+      within(box())
+        .getAllByRole("status")
+        .map((el) => el.textContent ?? "");
+    const said = (name: string) =>
+      ({ en: `Sound file set: ${name}.`, "pt-BR": `Arquivo de som definido: ${name}.` })[lang];
+
+    test("a slow read that finishes after a newer pick is dropped (#4914)", async () => {
+      const { store } = settings(lang);
+      await act(async () => {
+        fireEvent.change(within(box()).getByLabelText(MODE), { target: { value: "file" } });
+      });
+      let release: (b: ArrayBuffer) => void = () => {};
+      const first = slow(
+        "first.mp3",
+        new Promise<ArrayBuffer>((resolve) => {
+          release = resolve;
+        }),
+      );
+      await choose(first);
+      await choose(new File([new Uint8Array([1, 2, 3])], "second.mp3", { type: "audio/mpeg" }));
+      await waitFor(() => expect(store.notifyPrefs.value.sound.fileName).toBe("second.mp3"));
+      await act(async () => release(new ArrayBuffer(3)));
+      await settleMaybe(() => store.notifyPrefs.value.sound.fileName === "first.mp3", 500);
+      expect({
+        kept: store.notifyPrefs.value.sound.fileName,
+        heardSecond: lines().includes(said("second.mp3")),
+        heardFirst: lines().includes(said("first.mp3")),
+      }).toEqual({ kept: "second.mp3", heardSecond: true, heardFirst: false });
+    });
+
+    test("a slow read that fails after a newer pick was kept shows no alert (#4914)", async () => {
+      const { store } = settings(lang);
+      await act(async () => {
+        fireEvent.change(within(box()).getByLabelText(MODE), { target: { value: "file" } });
+      });
+      let fail: (e: Error) => void = () => {};
+      const first = slow(
+        "first.mp3",
+        new Promise<ArrayBuffer>((_, reject) => {
+          fail = reject;
+        }),
+      );
+      await choose(first);
+      await choose(new File([new Uint8Array([1, 2, 3])], "second.mp3", { type: "audio/mpeg" }));
+      await waitFor(() => expect(store.notifyPrefs.value.sound.fileName).toBe("second.mp3"));
+      await act(async () => fail(new Error("gone")));
+      await settleMaybe(() => within(box()).queryByRole("alert") !== null, 500);
+      expect({
+        alert: within(box()).queryByRole("alert")?.textContent ?? null,
+        kept: store.notifyPrefs.value.sound.fileName,
+      }).toEqual({ alert: null, kept: "second.mp3" });
+    });
+
+    test('the sound "A file" with no file kept says the default tone plays, until one is kept (#4915)', async () => {
+      settings(lang);
+      const hint = {
+        en: "No file chosen yet: the default tone plays until you choose one.",
+        "pt-BR": "Nenhum arquivo escolhido: o tom padrão toca até você escolher um.",
+      }[lang];
+      const shown = () => within(box()).queryByText(hint) !== null;
+      const before = shown();
+      await act(async () => {
+        fireEvent.change(within(box()).getByLabelText(MODE), { target: { value: "file" } });
+      });
+      const noFile = shown();
+      const describedBy = chooser().getAttribute("aria-describedby") ?? "";
+      const tied = [...describedBy.split(" ")].some(
+        (id) => id !== "" && document.getElementById(id)?.textContent === hint,
+      );
+      await choose(new File([new Uint8Array([1, 2, 3])], "ding.mp3", { type: "audio/mpeg" }));
+      await settleMaybe(() => !shown(), 500);
+      expect({ before, noFile, tied, afterPick: shown() }).toEqual({
+        before: false,
+        noFile: true,
+        tied: true,
+        afterPick: false,
+      });
+    });
   });
 }
 
