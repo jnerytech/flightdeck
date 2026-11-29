@@ -832,6 +832,26 @@ for (const lang of ["en", "pt-BR"] as const) {
       }).toEqual({ alert: null, kept: "second.mp3" });
     });
 
+    test("the no-file hint is not shown while notifications are off, because no tone plays (#4915)", async () => {
+      settings(lang);
+      await act(async () => {
+        fireEvent.change(within(box()).getByLabelText(MODE), { target: { value: "file" } });
+      });
+      const hint = {
+        en: "No file chosen yet: the default tone plays until you choose one.",
+        "pt-BR": "Nenhum arquivo escolhido: o tom padrão toca até você escolher um.",
+      }[lang];
+      const master = within(box()).getByRole("checkbox", {
+        name: { en: "Show notifications", "pt-BR": "Mostrar notificações" }[lang],
+      });
+      const before = within(box()).queryByText(hint) !== null;
+      await act(async () => {
+        fireEvent.click(master);
+      });
+      const off = within(box()).queryByText(hint) !== null;
+      expect({ before, off }).toEqual({ before: true, off: false });
+    });
+
     test('the sound "A file" with no file kept says the default tone plays, until one is kept (#4915)', async () => {
       settings(lang);
       const hint = {
