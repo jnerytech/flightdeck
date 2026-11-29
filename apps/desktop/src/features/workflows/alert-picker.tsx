@@ -46,7 +46,8 @@ export function AlertPicker(
     setAlerts(null);
     setUnavailable([]);
     setFailed(false);
-    const result = await store.hostCommand(hostId, "alert.list", { projectId });
+    // The dialog has its own Try again: the toast's retry would drop the answer (#4971).
+    const result = await store.hostCommand(hostId, "alert.list", { projectId }, { retry: false });
     setFailed(result === null);
     setAlerts(result?.alerts ?? null);
     setUnavailable(result?.unavailable ?? []);
@@ -110,7 +111,10 @@ function AlertRow(props: Readonly<{ alert: RepoAlert; onPick(alert: RepoAlert): 
     <li className="flex flex-wrap items-center gap-2 rounded-lg border p-3 text-sm">
       <Badge variant="outline">{t(`alertsUi.severity.${alert.severity}` as Key)}</Badge>
       <strong className="min-w-0 break-words">{alert.title}</strong>
-      {alert.location && <span className="text-muted-foreground">{alert.location}</span>}
+      {alert.location && (
+        // A path has no spaces: it breaks inside the row instead of pushing Use out of it (#4972).
+        <span className="min-w-0 break-all text-muted-foreground">{alert.location}</span>
+      )}
       <Button
         size="sm"
         variant="outline"
