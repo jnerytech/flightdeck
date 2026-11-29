@@ -1,9 +1,10 @@
 import { inSequence, type SnippetInput, SnippetModelError } from "@flightdeck/protocol";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useT } from "@/i18n/context";
 import { refusalText } from "@/i18n/errors";
 import type { AppStore } from "@/lib/app-store";
 import { ActionButton } from "@/shared/feedback/index.ts";
+import { focusLost } from "@/shared/hooks/index.ts";
 
 const SELECT = "h-9 rounded-md border bg-transparent px-2";
 
@@ -21,6 +22,15 @@ export function FileImport(
   const [found, setFound] = useState<{ snippets: SnippetInput[]; errors: string[] } | null>(null);
   const [target, setTarget] = useState<"host" | "global">("host");
   const [message, setMessage] = useState<string[]>([]);
+  const fileField = useRef<HTMLInputElement>(null);
+  /** The import just ended: its list and its button are gone, and the file field is what stays (#4889). */
+  const importedNow = useRef(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the list leaving is the trigger
+  useEffect(() => {
+    if (!importedNow.current) return;
+    importedNow.current = false;
+    if (focusLost()) fileField.current?.focus();
+  }, [found]);
 
   const read = async (file: File | undefined) => {
     if (!file) return;
@@ -56,6 +66,7 @@ export function FileImport(
       if (refusal === null) done++;
       else failed.push(`${snippet.name}: ${refusal}`);
     });
+    importedNow.current = true;
     setFound(null);
     setMessage([t("snippets.history.imported", { n: done }), ...failed]);
     props.onImported();
@@ -66,6 +77,7 @@ export function FileImport(
       <div className="flex flex-col gap-1">
         <label htmlFor={`${id}-file`}>{t("snippets.file.choose")}</label>
         <input
+          ref={fileField}
           id={`${id}-file`}
           type="file"
           accept=".yaml,.yml,.json"
