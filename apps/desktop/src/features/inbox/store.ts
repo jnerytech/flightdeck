@@ -94,7 +94,8 @@ export class InboxSlice {
       read: false,
     };
     if (decision.bell) this.setEntries(addEntry(this.core.entries(), entry));
-    if (decision.os) void this.core.show(n);
+    // A system notification that cannot be shown is not worth a rejection: the bell has the entry.
+    if (decision.os) void this.core.show(n).catch(() => {});
     if (decision.sound && prefs.sound.mode !== "off") this.soundPlayer();
   }
 
@@ -189,6 +190,12 @@ export class InboxSlice {
   private setEntries(entries: InboxEntry[]): void {
     this.core.setEntries(entries);
     this.syncBadge();
-    saveInbox(this.core.storage, entries);
+    // Keeping the entries is best effort: a full storage or a private window must not stop the
+    // notification, the sound or a click on the panel. The bell has them in memory.
+    try {
+      saveInbox(this.core.storage, entries);
+    } catch {
+      // not saved
+    }
   }
 }
