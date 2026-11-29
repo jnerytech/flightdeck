@@ -44,7 +44,10 @@ function Row(
           disabled={protectedRow}
           onChange={props.onToggle}
         />
-        <span className="min-w-0 flex-1 truncate font-medium">{name}</span>
+        {/* A long name ends in an ellipsis; the whole text is in the tooltip (#4669). */}
+        <span title={name} className="min-w-0 flex-1 truncate font-medium">
+          {name}
+        </span>
         {item.suggested && (
           <span className="rounded bg-muted px-1 text-xs">{t("worktrees.suggestedBadge")}</span>
         )}
