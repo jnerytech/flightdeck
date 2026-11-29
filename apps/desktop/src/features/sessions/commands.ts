@@ -103,23 +103,28 @@ export class SessionCommandsSlice {
     return this.onSelected((conn, sessionId) => conn.request("session.resume", { sessionId }));
   }
 
-  /** Sends a message to a session of a host, whether it is the open one or not. */
+  /** Sends a message to a session of a host, whether it is the open one or not; whether the host took it (#4903): false when it refused or is unreachable (said why). */
   async sendTo(
     hostId: string,
     sessionId: string,
     text: string,
     images?: SessionImage[],
-  ): Promise<void> {
+  ): Promise<boolean> {
     const conn = this.core.connection(hostId);
-    if (!conn) return;
+    if (!conn) {
+      this.core.fail(new RequestError("offline", "unknown host, or no token"));
+      return false;
+    }
     try {
       await conn.request("session.send", {
         sessionId,
         text,
         ...(images?.length ? { images } : {}),
       });
+      return true;
     } catch (error) {
       this.core.fail(error);
+      return false;
     }
   }
 
