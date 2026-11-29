@@ -30,6 +30,7 @@ export const terminal = {
     },
     attachFailed: "Não foi possível abrir o terminal: {reason}",
     writeFailed: "O host não recebeu o que você digitou: {reason}",
+    pasteFailed: "Não foi possível ler a área de transferência, então nada foi colado: {reason}",
     closeMessage: "Desanexar deixa o processo rodando no host. Encerrar processo o interrompe.",
     pasteTitle: "Colar {n} linhas?",
     pasteMessage:

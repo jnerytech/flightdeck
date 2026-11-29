@@ -125,6 +125,7 @@ export function TerminalPage(
           },
           read: () => navigator.clipboard.readText(),
         },
+        onPasteRead: (error) => setPasteFailed(error === null ? null : { error }),
         onInput: (data) => session.current?.input(data),
         onResize: (cols, rows) => session.current?.resize(cols, rows),
         onSearch: () => setSearching(true),
@@ -237,6 +238,8 @@ export function TerminalPage(
   /** What the host refused the last attach or write with (#3950); `null` once the next one is accepted. */
   const [attachFailed, setAttachFailed] = useState<{ error: unknown } | null>(null);
   const [writeFailed, setWriteFailed] = useState<{ error: unknown } | null>(null);
+  /** What the clipboard refused the last paste with (#4796); `null` once the next one is read. */
+  const [pasteFailed, setPasteFailed] = useState<{ error: unknown } | null>(null);
   const close = async (kill: boolean) => {
     setClosing(false);
     setCloseFailed(null);
@@ -341,6 +344,11 @@ export function TerminalPage(
         {writeFailed && (
           <InlineNotice tone="error">
             {t("terminalUi.writeFailed", { reason: reasonText(writeFailed.error, t) })}
+          </InlineNotice>
+        )}
+        {pasteFailed && (
+          <InlineNotice tone="error">
+            {t("terminalUi.pasteFailed", { reason: reasonText(pasteFailed.error, t) })}
           </InlineNotice>
         )}
         {closeFailed && (

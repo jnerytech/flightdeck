@@ -105,6 +105,8 @@ export interface XtermScreenOptions {
    * printed after it, when there were (for a viewer that opens at them, #506).
    */
   onPath?(path: string, at?: { line: number; col?: number }): void;
+  /** The clipboard refused the read of a paste (`error`), or gave its text (`null`) (#4796). */
+  onPasteRead?(error: unknown): void;
   /** A paste of several lines that would run as it lands: true to paste it anyway (#476). */
   confirmPaste?(text: string): Promise<boolean>;
   /** Ctrl+=, Ctrl+-, Ctrl+0 or Ctrl+wheel asked for a zoom step (#476). */
@@ -176,11 +178,12 @@ export function createXtermScreen(deps: XtermDeps, options: XtermScreenOptions):
   const paste = () => {
     options.clipboard.read().then(
       async (text) => {
+        options.onPasteRead?.(null);
         const ask = pasteNeedsConfirm(text, terminal.modes.bracketedPasteMode);
         if (ask && options.confirmPaste && !(await options.confirmPaste(text))) return;
         terminal.paste(text);
       },
-      () => {},
+      (error) => options.onPasteRead?.(error),
     );
   };
   const results = search.onDidChangeResults((found) => options.onFindResults?.(found));

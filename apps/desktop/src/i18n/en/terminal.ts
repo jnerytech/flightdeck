@@ -30,6 +30,7 @@ export const terminal = {
     },
     attachFailed: "Could not open the terminal: {reason}",
     writeFailed: "The host did not take what you typed: {reason}",
+    pasteFailed: "Could not read the clipboard, so nothing was pasted: {reason}",
     closeMessage: "Detach keeps the process running on the host. End process stops it.",
     pasteTitle: "Paste {n} lines?",
     pasteMessage:
