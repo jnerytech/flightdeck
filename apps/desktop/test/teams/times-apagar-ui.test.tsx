@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { liveScreen, registerDom } from "../dom.ts";
 import { memoryPlatform } from "../fixtures.ts";
-import { settle } from "../wait.ts";
+import { settle, settleMaybe } from "../wait.ts";
 
 registerDom();
 const { act, cleanup, fireEvent, render, within } = await import("@testing-library/react");
@@ -133,6 +133,20 @@ describe("times-apagar-ui: Delete team", () => {
     expect(w.deletes()).toEqual([["h1", "teams.delete", { team: "t-closed" }]]);
     await settle(() => screen.queryByRole("listitem", { name: "Team old-crew" }) === null);
     expect(screen.queryByRole("listitem", { name: "Team live-crew" })).not.toBeNull();
+  });
+
+  test("Cancel in the Delete team confirm puts the focus back on the card's Actions button", async () => {
+    setup();
+    await ready("old-crew");
+    await openMenu("Actions for old-crew");
+    await click(screen.getByRole("menuitem", { name: "Delete team" }));
+    await click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Cancel" }));
+    const actions = () => screen.queryByRole("button", { name: "Actions for old-crew" });
+    await settleMaybe(() => actions() !== null && document.activeElement === actions(), 1500);
+    expect(
+      actions() !== null && document.activeElement === actions(),
+      `the focus is on ${document.activeElement?.tagName}`,
+    ).toBe(true);
   });
 
   test("an open team has no Actions menu, so nothing can delete it (#4021)", async () => {
