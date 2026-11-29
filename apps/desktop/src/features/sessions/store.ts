@@ -40,6 +40,12 @@ export interface SessionsCore {
 export class SessionsSlice {
   constructor(private readonly core: SessionsCore) {}
 
+  /**
+   * The sessions a run is resuming now (host and id). A resume also sends the continuation text, so a
+   * session in one run is left out of every other, whichever dialog or auto-resume asks (#4849).
+   */
+  private readonly resuming = new Set<string>();
+
   /** Whether this app resumes the sessions a restart interrupted on this host by itself (issue #150). */
   autoResume(hostId: string): boolean {
     return loadAutoResume(this.core.storage, hostId);
@@ -102,6 +108,35 @@ export class SessionsSlice {
   ): Promise<Record<string, { ok: true } | { ok: false; reason: string }>> {
     const conn = this.core.connection(hostId);
     const result: Record<string, { ok: true } | { ok: false; reason: string }> = {};
+    const key = (session: InterruptedSession) => `${hostId}\u0000${session.sessionId}`;
+    const mine = sessions.filter((session) => !this.resuming.has(key(session)));
+    for (const session of mine) this.resuming.add(key(session));
+    try {
+      await this.resumeEach(conn, hostId, mine, result);
+    } finally {
+      for (const session of mine) this.resuming.delete(key(session));
+    }
+    const offer = this.core.state().resumeOffers[hostId];
+    if (offer) {
+      const resumed = [
+        ...new Set([
+          ...offer.resumed,
+          ...mine.filter((s) => result[s.sessionId]?.ok).map((s) => s.sessionId),
+        ]),
+      ];
+      this.core.update({
+        resumeOffers: { ...this.core.state().resumeOffers, [hostId]: { ...offer, resumed } },
+      });
+    }
+    return result;
+  }
+
+  private async resumeEach(
+    conn: Pick<HostConnection, "request"> | undefined,
+    hostId: string,
+    sessions: InterruptedSession[],
+    result: Record<string, { ok: true } | { ok: false; reason: string }>,
+  ): Promise<void> {
     for (const session of sessions) {
       try {
         if (!conn) throw new Error("offline");
@@ -116,19 +151,6 @@ export class SessionsSlice {
         };
       }
     }
-    const offer = this.core.state().resumeOffers[hostId];
-    if (offer) {
-      const resumed = [
-        ...new Set([
-          ...offer.resumed,
-          ...sessions.filter((s) => result[s.sessionId]?.ok).map((s) => s.sessionId),
-        ]),
-      ];
-      this.core.update({
-        resumeOffers: { ...this.core.state().resumeOffers, [hostId]: { ...offer, resumed } },
-      });
-    }
-    return result;
   }
 
   /** "Not now": the dialog goes, the offer stays reachable from the host page, and it does not come back by itself. */
