@@ -74,25 +74,32 @@ export class SessionCommandsSlice {
   }
 
   /** Whether the host took the mode (#935): false when it refused (said why), or no session is open. */
-  async setMode(permissionMode: SettableMode): Promise<boolean> {
+  setMode(permissionMode: SettableMode): Promise<boolean> {
+    return this.took((conn, sessionId) =>
+      conn.request("session.setMode", { sessionId, permissionMode }),
+    );
+  }
+
+  /** Whether the host took the model (#4906): false when it refused (said why), or no session is open. */
+  setModel(model: string | null): Promise<boolean> {
+    return this.took((conn, sessionId) => conn.request("session.setModel", { sessionId, model }));
+  }
+
+  /** Whether the host took the effort (#4906): false when it refused (said why), or no session is open. */
+  setEffort(effort: EffortLevel | null): Promise<boolean> {
+    return this.took((conn, sessionId) => conn.request("session.setEffort", { sessionId, effort }));
+  }
+
+  /** Runs a request on the open session; true once the host answered it. */
+  private async took(
+    run: (conn: HostConnection, sessionId: string) => Promise<unknown>,
+  ): Promise<boolean> {
     let taken = false;
     await this.onSelected(async (conn, sessionId) => {
-      await conn.request("session.setMode", { sessionId, permissionMode });
+      await run(conn, sessionId);
       taken = true;
     });
     return taken;
-  }
-
-  setModel(model: string | null): Promise<void> {
-    return this.onSelected((conn, sessionId) =>
-      conn.request("session.setModel", { sessionId, model }),
-    );
-  }
-
-  setEffort(effort: EffortLevel | null): Promise<void> {
-    return this.onSelected((conn, sessionId) =>
-      conn.request("session.setEffort", { sessionId, effort }),
-    );
   }
 
   close(): Promise<void> {
