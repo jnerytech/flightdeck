@@ -34,13 +34,14 @@ export function GithubPanel(props: Readonly<{ store: AppStore; host: HostView }>
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the step changes
   useEffect(() => {
     if (!handoff.current) return;
+    // One press, one handoff: a later step change (the login finishing by itself) is not this press's.
+    handoff.current = false;
     const at = document.activeElement;
     // The button that was pressed is gone, or never held the focus: only a focus that fell is moved.
     if (at && at !== document.body && at.isConnected) return;
     const next = retryFocus.holder.current?.querySelector<HTMLElement>("button:not(:disabled)");
     if (!next) return;
     next.focus();
-    handoff.current = false;
   }, [step]);
   const refresh = useCallback(async () => {
     const next = await store.hostCommand(host.id, "github.status", {});
