@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { chooseFromAccountMenu } from "../account/menu.ts";
 import { liveScreen, registerDom } from "../dom.ts";
 import { memoryPlatform } from "../fixtures.ts";
-import { settle, settleMaybe } from "../wait.ts";
+import { settle, uiIdle } from "../wait.ts";
 
 registerDom();
 const { act, cleanup, fireEvent, render, within } = await import("@testing-library/react");
@@ -27,19 +27,20 @@ const WORDS = {
     field: "Combinação de teclas",
     save: "Salvar atalho",
     unchanged: "Nada mudou",
-    taken: "Ctrl+Alt+G",
+    taken: "O atalho Ctrl+Alt+G não pôde ser registrado",
     format: "formato esperado: Modificadores+Tecla, por exemplo Ctrl+Alt+F",
   },
 } as const;
 
 /** The app on Settings, with an OS that refuses the keys in `refused` and takes the rest. */
-async function opened(lang: "en" | "pt-BR", refused: string[] = []) {
+async function opened(lang: "en" | "pt-BR", refused: string[] = [], hold?: Promise<void>) {
   const mem = memoryPlatform(false, lang);
   const registered: string[] = [];
   mem.platform.globalShortcut = {
     supported: true,
     register: async (accelerator) => {
       if (refused.includes(accelerator)) throw new Error("taken");
+      if (hold && accelerator === "Ctrl+Alt+G") await hold;
       registered.push(accelerator);
     },
     unregister: async () => {},
@@ -75,7 +76,7 @@ for (const lang of ["en", "pt-BR"] as const) {
       await type("ctrl+alt+g");
       await press();
       await settle(() => items.get(SHORTCUT_KEY) === "Ctrl+Alt+G");
-      await settleMaybe(() => field().value === "Ctrl+Alt+G", 500);
+      await settle(() => field().value === "Ctrl+Alt+G");
       expect({ shown: field().value, saveOff: save().disabled }).toEqual({
         shown: "Ctrl+Alt+G",
         saveOff: true,
@@ -91,19 +92,33 @@ for (const lang of ["en", "pt-BR"] as const) {
       }).toEqual({ saveOff: true, reason: true });
     });
 
+    test("text typed while a save is pending stays as typed when the save lands (#4917)", async () => {
+      let release = () => {};
+      const hold = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const { items } = await opened(lang, [], hold);
+      await type("ctrl+alt+g");
+      await press();
+      await type("Ctrl+Alt+H");
+      release();
+      await settle(() => items.get(SHORTCUT_KEY) === "Ctrl+Alt+G");
+      await uiIdle();
+      expect(field().value).toBe("Ctrl+Alt+H");
+    });
+
     test("the refusal notice of one key is gone when the next text fails the format check (#4918)", async () => {
       await opened(lang, ["Ctrl+Alt+G"]);
       await type("Ctrl+Alt+G");
       await press();
-      const told = await settleMaybe(() => notices().includes(w.taken), 1000);
+      await settle(() => notices().includes(w.taken));
       await type("Ctrl+Alt");
       await press();
-      await settleMaybe(() => notices().includes(w.format), 1000);
+      await settle(() => notices().includes(w.format));
       expect({
-        told,
         formatShown: notices().includes(w.format),
         takenStill: notices().includes(w.taken),
-      }).toEqual({ told: true, formatShown: true, takenStill: false });
+      }).toEqual({ formatShown: true, takenStill: false });
     });
   });
 }
