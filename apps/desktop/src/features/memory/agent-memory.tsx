@@ -197,6 +197,13 @@ export function AgentMemory(
   const side = (
     <div ref={retryFocus.holder}>
       <Stack gap={3}>
+        {failed && (
+          <ErrorState
+            message={t("memoryUi.loadFailed")}
+            retryLabel={t("agent.retry")}
+            onRetry={() => void retryFocus.retry(load)}
+          />
+        )}
         <Inline>
           <Button ref={newButton} variant="outline" size="sm" onClick={() => setCreating(true)}>
             <Plus aria-hidden="true" />
@@ -234,13 +241,6 @@ export function AgentMemory(
               />
             </Form>
           </Panel>
-        )}
-        {failed && (
-          <ErrorState
-            message={t("memoryUi.loadFailed")}
-            retryLabel={t("agent.retry")}
-            onRetry={() => void retryFocus.retry(load)}
-          />
         )}
         {!failed && (!exists || files.length === 0) && <EmptyState title={t("memoryUi.empty")} />}
         <Stack as="ul" gap={1} label={t("memoryUi.list")}>
