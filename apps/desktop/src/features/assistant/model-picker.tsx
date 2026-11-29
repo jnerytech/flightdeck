@@ -1,5 +1,5 @@
 import type { ModelOption } from "@flightdeck/protocol";
-import { type KeyboardEvent, useId, useState } from "react";
+import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { T } from "@/i18n/index";
@@ -39,6 +39,16 @@ export function ModelPicker(props: Readonly<ModelPickerProps>) {
   const base = useId();
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(-1);
+  const combobox = useRef<HTMLInputElement>(null);
+  const retryButton = useRef<HTMLButtonElement>(null);
+  // Try again was pressed here: its button goes while the list loads, so the focus comes back when it ends.
+  const retrying = useRef(false);
+  const { error } = props;
+  useEffect(() => {
+    if (!retrying.current || options === null) return;
+    retrying.current = false;
+    (error === undefined ? combobox : retryButton).current?.focus();
+  }, [options, error]);
   const needle = query.trim().toLowerCase();
 
   if (options === null) {
@@ -51,7 +61,15 @@ export function ModelPicker(props: Readonly<ModelPickerProps>) {
           {t("modelPicker.failed")} {props.error}
         </span>
         {props.onRetry && (
-          <Button variant="outline" size="sm" onClick={props.onRetry}>
+          <Button
+            ref={retryButton}
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              retrying.current = true;
+              props.onRetry?.();
+            }}
+          >
             {t("modelPicker.retry")}
           </Button>
         )}
@@ -89,6 +107,7 @@ export function ModelPicker(props: Readonly<ModelPickerProps>) {
   return (
     <div className="flex flex-col gap-2">
       <Input
+        ref={combobox}
         role="combobox"
         aria-label={props.label}
         aria-expanded={true}
