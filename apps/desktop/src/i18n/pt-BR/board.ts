@@ -615,6 +615,7 @@ export const board = {
     confirmList: "Worktrees a remover",
     confirmItem: '{name} (cartão "{card}", {column})',
     branchKept: "{branch}: pasta removida, branch mantido (tem trabalho mais novo)",
+    removeRefused: "O host recusou a remoção.",
     noAnswer:
       "O host não respondeu, então não se sabe se algo foi removido. Escaneie de novo para ver o que sobrou.",
     freed: "Liberou {size}",

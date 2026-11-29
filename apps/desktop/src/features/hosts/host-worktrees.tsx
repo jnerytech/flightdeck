@@ -3,6 +3,7 @@ import { TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n/context";
+import { refusalText } from "@/i18n/errors";
 import { ActionButton, ConfirmDialog, InlineNotice } from "@/shared/feedback/index.ts";
 import { ErrorState, LoadingState, Panel, Stack } from "@/shared/layout/index.ts";
 import { formatBytes } from "../../i18n/format.ts";
@@ -146,9 +147,9 @@ export function HostWorktrees(props: Readonly<{ store: AppStore; host: HostView 
 
   const remove = async () => {
     setRemoving(true);
-    let result: Awaited<ReturnType<typeof store.hostCommand<"worktree.remove">>>;
+    let result: Awaited<ReturnType<typeof store.hostRequest<"worktree.remove">>>;
     try {
-      result = await store.hostCommand(host.id, "worktree.remove", {
+      result = await store.hostRequest(host.id, "worktree.remove", {
         items: chosen.map((item) => ({ projectId: item.projectId, path: item.path })),
         confirm: true,
       });
@@ -156,26 +157,36 @@ export function HostWorktrees(props: Readonly<{ store: AppStore; host: HostView 
       setRemoving(false);
     }
     setPicked([]);
-    if (!result) setNotice([t("worktrees.noAnswer")]);
-    else {
-      const freed = result.removed.reduce((sum, r) => sum + (r.freedBytes ?? 0), 0);
+    if (!result.ok) {
+      // A host that never answered leaves the removal unknown; a refusal says nothing was removed.
+      const silent = result.code === "offline" || result.code === "timeout";
+      setNotice(
+        silent
+          ? [t("worktrees.noAnswer")]
+          : [
+              `${t("worktrees.removeRefused")} ${refusalText(result.code, result.message, t, result)}`,
+            ],
+      );
+    } else {
+      const done = result.data;
+      const freed = done.removed.reduce((sum, r) => sum + (r.freedBytes ?? 0), 0);
       let removedLine = "";
-      if (result.removed.length > 0) {
+      if (done.removed.length > 0) {
         removedLine =
           freed > 0
             ? t("worktrees.freed", { size: formatBytes(freed, lang) })
-            : t("worktrees.removedNoSize", { n: result.removed.length });
+            : t("worktrees.removedNoSize", { n: done.removed.length });
       }
       const lines = [
         removedLine,
-        ...result.removed
+        ...done.removed
           .filter((r) => r.branchKept)
           .map((r) =>
             t("worktrees.branchKept", {
               branch: all.find((i) => i.path === r.path)?.branch ?? r.path,
             }),
           ),
-        ...result.kept.map((k) =>
+        ...done.kept.map((k) =>
           t("worktrees.keptItem", {
             branch: all.find((i) => i.path === k.path)?.branch ?? k.path,
             reason: reasonOf(k.reason, k.detail),
