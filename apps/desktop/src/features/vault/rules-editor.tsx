@@ -317,7 +317,7 @@ export function RulesEditor(
           {error}
         </p>
       )}
-      <div className="flex gap-2">
+      <div className="rule-actions">
         <Button
           type="button"
           variant="outline"
