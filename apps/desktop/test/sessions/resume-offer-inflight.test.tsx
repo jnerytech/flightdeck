@@ -32,6 +32,7 @@ const session = (sessionId: string, name: string): InterruptedSession => ({
 });
 const A = session("a", "Alpha");
 const B = session("b", "Bravo");
+const C = session("c", "Charlie");
 
 /**
  * The dialog over a store whose first run resumes Bravo and refuses Alpha, so Alpha offers Retry;
@@ -39,7 +40,7 @@ const B = session("b", "Bravo");
  */
 function open(lang: "en" | "pt-BR" = "en") {
   const asked: string[][] = [];
-  const held: Array<(done: Run) => void> = [];
+  const held: Array<{ resolve: (done: Run) => void; reject: (error: Error) => void }> = [];
   const store = {
     sessions: {
       resumeInterrupted: (_host: string, list: InterruptedSession[]) => {
@@ -47,7 +48,7 @@ function open(lang: "en" | "pt-BR" = "en") {
         if (asked.length === 1) {
           return Promise.resolve<Run>({ a: { ok: false, reason: "busy" }, b: { ok: true } });
         }
-        return new Promise<Run>((resolve) => held.push(resolve));
+        return new Promise<Run>((resolve, reject) => held.push({ resolve, reject }));
       },
       snoozeResumeOffer: () => undefined,
       dismissResumeOffer: () => undefined,
@@ -60,7 +61,7 @@ function open(lang: "en" | "pt-BR" = "en") {
         store={store as any}
         hostId="h1"
         hostName="alfa"
-        sessions={[A, B]}
+        sessions={[A, B, C]}
         resumed={[]}
       />
     </TContext.Provider>,
@@ -76,9 +77,16 @@ const press = async (name: string | RegExp) => {
   });
 };
 
+const tick = async (name: string) => {
+  await act(async () => {
+    fireEvent.click(screen.queryByRole("checkbox", { name }) as HTMLElement);
+  });
+};
+
 /** Runs the first batch: Bravo resumes, Alpha is refused and offers Retry. */
 async function firstRun() {
   const dialog = open();
+  await tick("Charlie");
   await press("Resume selected");
   await settle(() => button("Retry Alpha") !== null);
   return dialog;
@@ -104,10 +112,38 @@ describe("resume-offer-inflight: one session is in one run at a time (issue #484
     await press("Retry Alpha");
     const busy = button("Retry Alpha").hasAttribute("disabled");
     await act(async () => {
-      held[0]?.({ a: { ok: false, reason: "busy" } });
+      held[0]?.resolve({ a: { ok: false, reason: "busy" } });
     });
     await settle(() => !button("Retry Alpha").hasAttribute("disabled"));
     await press("Retry Alpha");
     expect([busy, asked.slice(1)]).toEqual([true, [["a"], ["a"]]]);
+  });
+
+  test("two presses in the same event resume the session once", async () => {
+    const { asked } = await firstRun();
+    await act(async () => {
+      fireEvent.click(button("Retry Alpha"));
+      fireEvent.click(button("Retry Alpha"));
+    });
+    expect(asked.slice(1)).toEqual([["a"]]);
+  });
+
+  test("a Retry that runs does not stop Resume selected from resuming the other sessions", async () => {
+    const { asked } = await firstRun();
+    await press("Retry Alpha");
+    await tick("Charlie");
+    await press("Resume selected");
+    expect(asked.slice(1)).toEqual([["a"], ["c"]]);
+  });
+
+  test("a run that fails leaves Retry usable again", async () => {
+    const { asked, held } = await firstRun();
+    await press("Retry Alpha");
+    await act(async () => {
+      held[0]?.reject(new Error("socket closed"));
+    });
+    await settle(() => !button("Retry Alpha").hasAttribute("disabled"));
+    await press("Retry Alpha");
+    expect(asked.slice(1)).toEqual([["a"], ["a"]]);
   });
 });
