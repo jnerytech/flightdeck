@@ -58,7 +58,8 @@ function Row(
       </label>
       <p className="flex flex-wrap gap-x-3 text-muted-foreground text-xs">
         <span>{item.projectName}</span>
-        {item.cardTitle && <span>{item.cardTitle}</span>}
+        {/* A title with no break point may shrink below its length and breaks inside it (#4685). */}
+        {item.cardTitle && <span className="min-w-0 break-words">{item.cardTitle}</span>}
         <span>
           {Math.floor(item.idleDays) === 1
             ? t("worktrees.idleOne")
@@ -201,6 +202,10 @@ export function HostWorktrees(props: Readonly<{ store: AppStore; host: HostView 
   return (
     <Panel title={t("worktrees.title")} label={t("worktrees.title")} slot="host-worktrees">
       {!data && reading && !failed && <LoadingState label={t("worktrees.loading")} />}
+      {/* An offline host that was never read has nothing to show: say why (#4684). */}
+      {!data && !failed && host.status === "offline" && (
+        <p className="text-muted-foreground text-sm">{t("worktrees.offline")}</p>
+      )}
       {!data && failed && (
         <ErrorState
           message={t("worktrees.readFailed")}

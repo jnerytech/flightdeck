@@ -627,6 +627,7 @@ export const board = {
     noMatch: "No worktree matches this filter.",
     loading: "Reading the worktrees…",
     readFailed: "The worktrees of this host could not be read.",
+    offline: "This host is offline, so its worktrees are not known yet.",
     retry: "Try again",
     scanFailed: "The scan failed. The list below is from the last scan.",
   },
