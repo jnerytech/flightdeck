@@ -17,6 +17,7 @@ const WORDS = {
   en: {
     pause: "Pause login",
     addWorker: "Add worker to login",
+    persona: "Persona of the new worker of login (optional)",
     addTo: "Add to login",
     cancel: "Cancel",
     model: "Model of the new worker of login",
@@ -28,6 +29,7 @@ const WORDS = {
   "pt-BR": {
     pause: "Pausar login",
     addWorker: "Adicionar executora a login",
+    persona: "Persona da nova executora de login (opcional)",
     addTo: "Adicionar a login",
     cancel: "Cancelar",
     model: "Modelo da nova executora de login",
@@ -165,5 +167,30 @@ describe.each(["en", "pt-BR"] as const)("the Add worker form after a refusal (%s
       [chosenIn(words.model), chosenIn(words.effort), chosenIn(words.permission)],
       "Cancel left the refused choices in the next form",
     ).toEqual(["", "", ""]);
+  });
+});
+
+describe.each(["en", "pt-BR"] as const)("the Add worker form's focus (%s, #4838)", (language) => {
+  test("Add worker puts the focus in the form's first control", async () => {
+    const { words } = await openRefusingTeam(language);
+    await click(words.addWorker);
+    const first = () => screen.queryByLabelText(words.persona);
+    await settleMaybe(() => first() !== null && document.activeElement === first(), 1500);
+    expect(
+      document.activeElement === first(),
+      `the focus is on ${document.activeElement?.tagName} ${focusedName()}`,
+    ).toBe(true);
+  });
+
+  test("Cancel puts the focus back on Add worker, not on the page body", async () => {
+    const { words } = await openRefusingTeam(language);
+    await click(words.addWorker);
+    await click(words.cancel);
+    const opener = () => screen.queryByRole("button", { name: words.addWorker });
+    await settleMaybe(() => opener() !== null && document.activeElement === opener(), 1500);
+    expect(
+      opener() !== null && document.activeElement === opener(),
+      `the focus is on ${document.activeElement?.tagName} ${focusedName()}`,
+    ).toBe(true);
   });
 });
