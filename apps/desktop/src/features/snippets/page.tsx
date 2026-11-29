@@ -328,7 +328,7 @@ export const SnippetsPage = memo(function SnippetsPage(props: {
                   {t(`snippets.origin.${originOf(snippet)}`)}
                 </span>
                 {snippet.tags.map((tag) => (
-                  <span key={tag} className="rounded bg-muted px-1.5 text-xs">
+                  <span key={tag} className="min-w-0 break-words rounded bg-muted px-1.5 text-xs">
                     {tag}
                   </span>
                 ))}
