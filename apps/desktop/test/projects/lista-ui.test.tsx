@@ -232,7 +232,11 @@ describe("projetos-lista-ui: the Projects overview", () => {
   test("after a Try again that leaves a host failed the focus stays on Try again", async () => {
     const { store, view, state } = setup();
     let loads = 0;
-    store.palette.load = async () => void loads++;
+    store.palette.load = async () => {
+      loads++;
+      // A browser drops the focus of a button that turns disabled while it reads.
+      (document.activeElement as HTMLElement | null)?.blur();
+    };
     render(view({ ...state, projects: {}, projectsFailed: { h1: true } } as never));
     await waitFor(() => expect(screen.queryByRole("button", { name: "Try again" })).not.toBeNull());
     const retry = screen.getByRole("button", { name: "Try again" });
@@ -242,6 +246,24 @@ describe("projetos-lista-ui: the Projects overview", () => {
     await waitFor(() => expect(loads).toBeGreaterThan(before));
     await act(async () => {});
     expect(document.activeElement === screen.getByRole("button", { name: "Try again" })).toBe(true);
+  });
+
+  test("a failed Try again does not take the focus from a control the person moved to", async () => {
+    const { store, view, state } = setup();
+    let loads = 0;
+    store.palette.load = async () => {
+      loads++;
+      screen.getByRole("searchbox").focus();
+    };
+    render(view({ ...state, projects: {}, projectsFailed: { h1: true } } as never));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Try again" })).not.toBeNull());
+    const retry = screen.getByRole("button", { name: "Try again" });
+    const before = loads;
+    retry.focus();
+    fireEvent.click(retry);
+    await waitFor(() => expect(loads).toBeGreaterThan(before));
+    await act(async () => {});
+    expect(document.activeElement === screen.getByRole("searchbox")).toBe(true);
   });
 
   test("a failed host that is offline says it is offline, not that its read failed, and its projects that loaded still show", async () => {

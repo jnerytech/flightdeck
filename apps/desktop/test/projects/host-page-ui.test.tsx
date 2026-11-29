@@ -134,6 +134,8 @@ describe.each([
       mount(
         (kind) => {
           if (kind === "project.list") asked++;
+          // A browser drops the focus of a button that turns disabled while it reads.
+          if (asked === 2) (document.activeElement as HTMLElement | null)?.blur();
           return kind === "project.list" ? null : {};
         },
         { language, focus },
