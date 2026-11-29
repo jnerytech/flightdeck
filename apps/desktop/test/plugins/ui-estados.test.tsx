@@ -131,7 +131,7 @@ describe.each(["en", "pt-BR"] as const)("the Plugins page states (%s)", (lang) =
       ...LIST,
       available: [{ id: "outro@acme", name: "outro", marketplace: "acme", version: "0.1.0" }],
     };
-    await page(lang, true, (type) => (type === "plugins.list" ? offered : null));
+    const { asked } = await page(lang, true, (type) => (type === "plugins.list" ? offered : null));
     await settle(() => screen.queryByText("deploy-tools") !== null);
     await act(async () => {
       fireEvent.mouseDown(screen.queryByRole("tab", { name: w.available }) as HTMLElement, {
@@ -144,6 +144,9 @@ describe.each(["en", "pt-BR"] as const)("the Plugins page states (%s)", (lang) =
     );
     expect(said).toBe(true);
     expect(screen.queryByRole("status")).toBeNull();
+    // The dialog has its own answer, so no toast retry that would drop it.
+    const previews = asked.filter((a) => a.type === "plugins.preview");
+    expect(previews.map((a) => JSON.stringify(a.options))).toEqual(['{"retry":false}']);
   });
 
   test("while a remove is running, Remove is off, so a second click cannot run it twice", async () => {
@@ -154,8 +157,9 @@ describe.each(["en", "pt-BR"] as const)("the Plugins page states (%s)", (lang) =
     await settle(() => screen.queryByText("deploy-tools") !== null);
     await click(w.remove);
     await click(w.removePlugin);
-    const off = (screen.queryByRole("button", { name: w.remove }) as HTMLButtonElement).disabled;
-    expect(off).toBe(true);
+    // Off but still focusable: a disabled button would drop the keyboard's place on the page.
+    const button = () => screen.queryByRole("button", { name: w.remove }) as HTMLButtonElement;
+    expect([button().getAttribute("aria-disabled"), button().disabled]).toEqual(["true", false]);
     // A click on the off button opens no second confirmation and sends nothing.
     await act(async () => {
       fireEvent.click(screen.queryByRole("button", { name: w.remove }) as HTMLElement);
@@ -163,8 +167,6 @@ describe.each(["en", "pt-BR"] as const)("the Plugins page states (%s)", (lang) =
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(asked.filter((a) => a.type === "plugins.uninstall").length).toBe(1);
     running.resolve({ outcome: "ok", message: "" });
-    await settle(
-      () => !(screen.queryByRole("button", { name: w.remove }) as HTMLButtonElement).disabled,
-    );
+    await settle(() => button().getAttribute("aria-disabled") === null);
   });
 });

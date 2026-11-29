@@ -62,8 +62,9 @@ const changes = (fake: FakeCli) =>
 const dialog = (name: string) => screen.queryByRole("dialog", { name });
 /** The marketplace buttons answer again: no change is running (#4656). */
 const marketplaceButtonsOn = () =>
-  (screen.queryByRole("button", { name: "Remover marketplace acme" }) as HTMLButtonElement | null)
-    ?.disabled === false;
+  screen
+    .queryByRole("button", { name: "Remover marketplace acme" })
+    ?.getAttribute("aria-disabled") === null;
 /** The text of every error notice on the page, as strings: a failed check never prints a DOM node. */
 const alerts = () => screen.queryAllByRole("alert").map((node) => node.textContent ?? "");
 
