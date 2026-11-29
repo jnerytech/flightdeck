@@ -109,6 +109,12 @@ describe("check for updates: the answer is at the button (#2597)", () => {
     expect(reported).toEqual([`notify:${notifyTo}`, `auto:${autoTo}`]);
   });
 
+  test("a failed check whose message is one long word breaks inside the panel (#4896)", () => {
+    const url = `https://updates.example.invalid/releases/${"a".repeat(80)}/latest.json`;
+    setup({ upToDate: false, error: `Falha ao procurar atualização: ${url}` }, () => {});
+    expect(screen.queryByRole("alert")?.classList.contains("wrap-anywhere") ?? false).toBe(true);
+  });
+
   test("no error, no alert", () => {
     setup({ upToDate: false, error: null }, () => {});
     expect(screen.queryByRole("alert")).toBeNull();
