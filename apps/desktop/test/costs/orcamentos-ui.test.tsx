@@ -679,5 +679,8 @@ describe("orcamentos-ui", () => {
     await settle(() => section()?.querySelector("[data-budget]") != null);
     const name = section()?.querySelector("[data-budget] span[title]");
     expect(name?.classList.contains("wrap-anywhere")).toBe(true);
+    // The title is a wrapping item: it is not clipped, and the row's buttons drop to their own line.
+    const title = section()?.querySelector("[data-budget] [data-row-title]");
+    expect(title?.classList.contains("truncate")).toBe(false);
   });
 });
