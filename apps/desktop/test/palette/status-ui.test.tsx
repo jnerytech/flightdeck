@@ -15,7 +15,7 @@ const WORDS = {
   en: {
     input: "Search the history",
     none: "Nothing matches “zzzz”. Press Enter to search the history.",
-    found: (n: number) => `Results: ${n}`,
+    found: (n: number) => (n === 1 ? "1 result" : `${n} results`),
     searching: "alfa: searching…",
     hint: "Enter searches the history.",
     placeholder: "Sessions, cards, projects, actions…",
@@ -26,11 +26,13 @@ const WORDS = {
     unread: "Could not read the projects and cards of beta: they may be missing from this list.",
     needsYou: "needs you",
     running: "running",
+    silentLine: (host: string) => `${host}: no answer`,
+    refusedLine: (host: string) => `${host}: refused the search`,
   },
   "pt-BR": {
     input: "Buscar no histórico",
     none: "Nada corresponde a “zzzz”. Pressione Enter para buscar no histórico.",
-    found: (n: number) => `Resultados: ${n}`,
+    found: (n: number) => (n === 1 ? "1 resultado" : `${n} resultados`),
     searching: "alfa: buscando…",
     hint: "Enter busca no histórico.",
     placeholder: "Sessões, cards, projetos, ações…",
@@ -41,11 +43,19 @@ const WORDS = {
     unread: "Não foi possível ler os projetos e cards de beta: podem faltar nesta lista.",
     needsYou: "precisa de você",
     running: "rodando",
+    silentLine: (host: string) => `${host}: sem resposta`,
+    refusedLine: (host: string) => `${host}: recusou a busca`,
   },
 } as const;
 
 /** The palette with one online host that has one session; `history` puts a history search in the state. */
-type Search = { query: string; hits: unknown[]; waiting: string[]; silent: string[] };
+type Search = {
+  query: string;
+  hits: unknown[];
+  waiting: string[];
+  silent: string[];
+  refused?: string[];
+};
 const SEARCHING: Search = { query: "x", hits: [], waiting: ["h1"], silent: [] };
 const NO_HIT: Search = { query: "x", hits: [], waiting: [], silent: [] };
 
@@ -125,6 +135,21 @@ describe.each(["en", "pt-BR"] as const)("palette status (%s)", (lang) => {
       says: status()?.textContent === WORDS[lang].none,
       seen: status() !== null && !status()?.classList.contains("sr-only"),
     }).toEqual({ says: true, seen: true });
+  });
+
+  test("a query with one row announces it in the singular, and none or many in the plural", async () => {
+    open(lang);
+    await type(lang, "api");
+    const one = screen.queryByRole("dialog")?.querySelectorAll('[role="option"]').length ?? 0;
+    const first = status()?.textContent;
+    await type(lang, "alfa");
+    const many = screen.queryByRole("dialog")?.querySelectorAll('[role="option"]').length ?? 0;
+    expect({ one, first, many: many > 1, second: status()?.textContent }).toEqual({
+      one: 1,
+      first: WORDS[lang].found(1),
+      many: true,
+      second: WORDS[lang].found(many),
+    });
   });
 
   test("a query with matches announces how many rows it left, out of sight", async () => {
@@ -345,5 +370,14 @@ describe.each(["en", "pt-BR"] as const)("palette status (%s)", (lang) => {
       says: status()?.textContent === WORDS[lang].noAnswer.replace("zzzz", "alfa"),
       seen: status() !== null && !status()?.classList.contains("sr-only"),
     }).toEqual({ says: true, seen: true });
+  });
+  test("a host that refused the search reads so, and one that gave no answer keeps reading no answer (#4649)", async () => {
+    open(lang, { ...NO_HIT, query: "zzzz", silent: ["h1", "h2"], refused: ["h1"] }, { beta: true });
+    await type(lang, "zzzz");
+    expect({
+      refused: screen.queryByText(WORDS[lang].refusedLine("alfa")) !== null,
+      refusedAsSilent: screen.queryByText(WORDS[lang].silentLine("alfa")) !== null,
+      silent: screen.queryByText(WORDS[lang].silentLine("beta")) !== null,
+    }).toEqual({ refused: true, refusedAsSilent: false, silent: true });
   });
 });

@@ -19,6 +19,21 @@ type InPlace =
   | "session-view"
   | "decide-oldest";
 
+/**
+ * Whether a target changes a setting or a view and nothing else: no screen opens, no dialog or
+ * terminal starts. The palette goes away, so the focus goes back to what opened it; for any other
+ * target the page or dialog it opens takes the focus.
+ */
+export function staysOnScreen(target: PaletteTarget): boolean {
+  return (
+    target.kind === "toggle-theme" ||
+    target.kind === "toggle-ui-mode" ||
+    target.kind === "switch-language" ||
+    target.kind === "switch-client" ||
+    target.kind === "session-view"
+  );
+}
+
 /** The screen of a palette target that opens one. */
 export function paletteRoute(target: Exclude<PaletteTarget, { kind: InPlace }>): Route {
   switch (target.kind) {

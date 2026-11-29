@@ -14,6 +14,7 @@ import {
   paletteScope,
   paletteSections,
 } from "./domain/palette.ts";
+import { staysOnScreen } from "./domain/palette-route.ts";
 import { PaletteScopeChips, PaletteSectionView } from "./palette-section.tsx";
 
 /** Characters of context kept before the first match: the line is one row, and a narrow window shows about 40. */
@@ -259,7 +260,11 @@ function HistoryHits(
           <span key={id}>{t("searchUi.searching", { host: props.name(id) })}</span>
         ))}
         {search.silent.map((id) => (
-          <span key={id}>{t("searchUi.silent", { host: props.name(id) })}</span>
+          <span key={id}>
+            {t(search.refused?.includes(id) ? "searchUi.refused" : "searchUi.silent", {
+              host: props.name(id),
+            })}
+          </span>
         ))}
       </output>
       {search.hits.length > 0 && (
@@ -437,6 +442,8 @@ export function GlobalSearch(
   /** Opens an entry and remembers it for the Recent section (an action of the Tab list is not one). */
   const choose = (item: PaletteItem) => {
     if (!actionsOf) store.palette.recordUse(item.id);
+    // A choice that opens nothing leaves the focus on the page body once the palette is gone (#4648).
+    if (staysOnScreen(item.target)) opener?.focus();
     props.onGo(item.target);
   };
 

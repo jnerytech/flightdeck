@@ -32,8 +32,10 @@ interface SearchState {
   hits: GlobalHit[];
   /** Hosts still being asked. */
   waiting: string[];
-  /** Hosts that were offline or did not answer in time. */
+  /** Hosts that were offline, did not answer in time or refused the search. */
   silent: string[];
+  /** The silent hosts that answered with a refusal, so a screen can tell them from the ones that said nothing. */
+  refused?: string[];
 }
 
 /** The history's part of the app's state (#1596): for now, the global search over every host. */
@@ -108,19 +110,35 @@ export class HistorySlice {
       .filter((h) => h.status !== "online" && h.status !== "incompatible")
       .map((h) => h.id);
     this.core.update({
-      search: { query, hits: [], waiting: online.map((h) => h.id), silent: offline },
+      search: { query, hits: [], waiting: online.map((h) => h.id), silent: offline, refused: [] },
     });
     const timeoutMs = this.core.timeoutMs();
     await Promise.all(
       online.map(async (host) => {
         const request = this.core.request(host.id, query);
-        const result = await withTimeout(request, timeoutMs).catch(() => null);
+        let refused = false;
+        const result = await withTimeout(request, timeoutMs).catch((error: unknown) => {
+          // The host's own refusal, matched by name: importing `RequestError` from hosts closes an import cycle.
+          // A connection lost mid-search is also a `RequestError`, coded `offline`: the host never saw the query.
+          refused =
+            error instanceof Error &&
+            error.name === "RequestError" &&
+            (error as { code?: string }).code !== "offline";
+          return null;
+        });
         // A newer search replaced this one.
         if (token !== this.searchSeq) return;
         const search = this.core.state().search as SearchState;
         const waiting = search.waiting.filter((id) => id !== host.id);
         if (!result) {
-          this.core.update({ search: { ...search, waiting, silent: [...search.silent, host.id] } });
+          this.core.update({
+            search: {
+              ...search,
+              waiting,
+              silent: [...search.silent, host.id],
+              refused: refused ? [...(search.refused ?? []), host.id] : search.refused,
+            },
+          });
           return;
         }
         const hits = [
