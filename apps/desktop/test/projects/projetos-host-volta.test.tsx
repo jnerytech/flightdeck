@@ -5,7 +5,7 @@ import { seedHosts } from "../fixtures.ts";
 import { settle, settleMaybe, stays } from "../wait.ts";
 
 registerDom();
-const { act, cleanup, render, within } = await import("@testing-library/react");
+const { act, cleanup, fireEvent, render, within } = await import("@testing-library/react");
 const screen = liveScreen(within);
 const { ProjectsPage } = await import("../../src/features/projects/page.tsx");
 const { TContext } = await import("../../src/i18n/context.tsx");
@@ -15,8 +15,18 @@ afterEach(cleanup);
 
 const api = { id: "p1", name: "api", path: "/work/api", baseBranch: "main", projectKey: "k:api" };
 const WORDS = {
-  en: { failed: "Could not read this host's projects.", open: "Open the board of api" },
-  "pt-BR": { failed: "Não foi possível ler os projetos deste host.", open: "Abrir board de api" },
+  en: {
+    failed: "Could not read this host's projects.",
+    open: "Open the board of api",
+    retry: "Try again",
+    limit: "Parallel runs",
+  },
+  "pt-BR": {
+    failed: "Não foi possível ler os projetos deste host.",
+    open: "Abrir board de api",
+    retry: "Tentar de novo",
+    limit: "Execuções em paralelo",
+  },
 };
 
 /** The Projects page of the host "alfa" in `language`; `answer` says what each read of the list gets. */
@@ -103,6 +113,49 @@ describe.each(["en", "pt-BR"] as const)(
       await settleMaybe(() => listed() && reads() === 2, 1500);
       expect(listed()).toBe(true);
       await stays(() => reads() === 2, 200, "one read, not two, when it is back");
+    });
+
+    const limitField = () => screen.getByLabelText(words.limit) as HTMLInputElement;
+    const answerLimit = (n: number) => ({ projects: [api], maxParallelRuns: n === 1 ? 3 : 5 });
+
+    test("a limit typed while the host was away is kept when the list is read again", async () => {
+      const { store, reads } = await openPage(language, (n) => answerLimit(n));
+      await settle(() => listed() && limitField().value === "3", 3000, "the first read");
+      await act(async () => {
+        fireEvent.change(limitField(), { target: { value: "7" } });
+      });
+      await hostIs(store, false);
+      await hostIs(store, true);
+      await settleMaybe(() => reads() === 2, 1500);
+      expect(reads()).toBe(2);
+      expect(limitField().value).toBe("7");
+    });
+
+    test("a limit nobody typed takes the host's new value when the list is read again", async () => {
+      const { store, reads } = await openPage(language, (n) => answerLimit(n));
+      await settle(() => listed() && limitField().value === "3", 3000, "the first read");
+      await hostIs(store, false);
+      await hostIs(store, true);
+      await settleMaybe(() => reads() === 2 && limitField().value === "5", 1500);
+      expect(limitField().value).toBe("5");
+    });
+
+    test("the focus on Try again goes to the page title when the read succeeds by itself", async () => {
+      const { store } = await openPage(language, (n) =>
+        n === 1 ? null : { projects: [api], maxParallelRuns: 3 },
+      );
+      await settle(
+        () => screen.queryByRole("button", { name: words.retry }) !== null,
+        3000,
+        "the notice",
+      );
+      screen.getByRole("button", { name: words.retry }).focus();
+      await hostIs(store, false);
+      await hostIs(store, true);
+      await settleMaybe(() => listed() && !failedShown(), 1500);
+      const title = document.querySelector("[data-slot=page-title]");
+      expect(title).not.toBeNull();
+      expect(document.activeElement === title).toBe(true);
     });
 
     test("a host that was refused (unauthorized) and is online again is read again", async () => {
