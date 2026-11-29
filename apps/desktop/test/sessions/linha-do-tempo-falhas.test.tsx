@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { liveScreen, registerDom } from "../dom.ts";
 import { memoryPlatform } from "../fixtures.ts";
-import { settle, settleMaybe } from "../wait.ts";
+import { settle, settleMaybe, stays } from "../wait.ts";
 
 registerDom();
 // Loaded after the DOM exists: react-dom and Testing Library read it on import.
@@ -1229,6 +1229,7 @@ describe("linha-do-tempo-falhas: where the keyboard starts (#4641)", () => {
         await click(names.fork);
         await tick(words[lang].files);
         await settle(() => shown("README.md"));
+        // Off, then on again: the second read starts and has not answered.
         await tick(words[lang].files);
         await tick(words[lang].files);
         // The second read has not answered: the old list is gone and the wait shows.
@@ -1249,15 +1250,15 @@ describe("linha-do-tempo-falhas: where the keyboard starts (#4641)", () => {
         "rewind.preview": async () => (++reads === 1 ? first.promise : second.promise),
       });
       await click("Fork from here (turn 1)");
+      // On (read 1, pending), off, on (read 2): the box ends ticked, and read 2 is the newest.
       await tick(words.en.files);
       await tick(words.en.files);
       await tick(words.en.files);
       await act(async () => second.settle(OTHER));
       await settle(() => shown("NEW.md"));
       await act(async () => first.settle(PREVIEW));
-      await settleMaybe(() => shown("README.md"), 1000);
-      expect(shown("README.md")).toBe(false);
-      expect(shown("NEW.md")).toBe(true);
+      // The late answer of the first read is applied by now if it is ever going to be: it must stay out.
+      await stays(() => !shown("README.md") && shown("NEW.md"), 300);
     });
 
     for (const lang of ["en", "pt-BR"] as const) {

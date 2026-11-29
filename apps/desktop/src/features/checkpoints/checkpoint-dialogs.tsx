@@ -81,14 +81,17 @@ function usePreview(read: () => Promise<HostResult<RewindPreview>>, enabled = tr
   // The last refusal stays until the host answers again, so Try again keeps its button while it reads (#4958).
   const load = useCallback(async () => {
     const mine = ++newest.current;
-    // A read that rejects (a dropped socket) is a refusal too: the dialog says so and offers Try again (#5000).
-    const result = await read().catch(
-      (error: unknown): Refused => ({
+    // A read that rejects or throws (a dropped socket) is a refusal too: the dialog says so and offers Try again (#5000).
+    let result: HostResult<RewindPreview>;
+    try {
+      result = await read();
+    } catch (error) {
+      result = {
         ok: false,
         code: "internal",
         message: error instanceof Error ? error.message : String(error),
-      }),
-    );
+      };
+    }
     if (mine !== newest.current) return;
     setPreview(result.ok ? result.data : null);
     setRefused(result.ok ? null : result);
@@ -99,6 +102,10 @@ function usePreview(read: () => Promise<HostResult<RewindPreview>>, enabled = tr
     setPreview(null);
     setRefused(null);
     void load();
+    // Another read, or the dialog going away, makes the answer still on its way stale.
+    return () => {
+      newest.current++;
+    };
   }, [enabled, load]);
   return { preview, refused, load };
 }
