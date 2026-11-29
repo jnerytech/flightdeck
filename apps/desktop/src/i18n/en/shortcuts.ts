@@ -101,6 +101,7 @@ export const shortcuts = {
     results: "Search results",
     noMatch: "Nothing matches “{query}”. Press Enter to search the history.",
     noAnswer: "No host answered the history search for “{query}”.",
+    allRefused: "Every host refused the history search for “{query}”.",
     historyPartial: "Nothing in the history of the hosts that answered matches “{query}”.",
     unread: "Could not read the projects and cards of {hosts}: they may be missing from this list.",
     found: { one: "{n} result", other: "{n} results" },
