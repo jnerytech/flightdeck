@@ -162,4 +162,27 @@ describe.each(["en", "pt-BR"] as const)("host projects page: the project form (%
       true,
     );
   });
+  test("two submits in one event register the project once", async () => {
+    let release: (value: unknown) => void = () => {};
+    const { count } = mount(language, (type) =>
+      type === "project.list"
+        ? { projects: [], maxParallelRuns: 3 }
+        : new Promise((resolve) => (release = resolve)),
+    );
+    await settle(() => screen.queryByLabelText(w.path) !== null);
+    const path = screen.getByLabelText(w.path);
+    await act(async () => {
+      fireEvent.change(path, { target: { value: "/work/web" } });
+    });
+    const form = path.closest("form");
+    expect(form).not.toBeNull();
+    if (form) {
+      await act(async () => {
+        fireEvent.submit(form);
+        fireEvent.submit(form);
+      });
+    }
+    expect(count("project.add")).toBe(1);
+    await act(async () => release({ id: "p2" }));
+  });
 });
