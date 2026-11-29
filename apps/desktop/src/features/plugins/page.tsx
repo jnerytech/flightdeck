@@ -93,6 +93,16 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
    * `needs-command-confirmation`; the last two show the CLI's message.
    */
   const [refusal, setRefusal] = useState<string | null>(null);
+  /** A change is running on the host: its buttons wait, so a second click cannot run it twice. */
+  const [changing, setChanging] = useState(false);
+  const whileChanging = async (run: () => Promise<void>) => {
+    setChanging(true);
+    try {
+      await run();
+    } finally {
+      setChanging(false);
+    }
+  };
 
   /** A change the CLI answered: its success text, or its reason when it refused; then the lists again. */
   const done = async (message: string, change: PluginChange | null | undefined) => {
@@ -103,8 +113,10 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
   };
   const pin = async (plugin: InstalledPlugin) => {
     if (!hostId) return;
-    await store.hostCommand(hostId, "plugins.pin", { plugin: plugin.id, pinned: !plugin.pinned });
-    await reload();
+    await whileChanging(async () => {
+      await store.hostCommand(hostId, "plugins.pin", { plugin: plugin.id, pinned: !plugin.pinned });
+      await reload();
+    });
   };
   const removePlugin = async (id: string, plugin: InstalledPlugin) => {
     const scope = isScope(plugin.scope) ? plugin.scope : undefined;
@@ -146,14 +158,18 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
     const asked = asking;
     setAsking(null);
     if (!asked || !hostId) return;
-    if (asked.kind === "remove") await removePlugin(hostId, asked.plugin);
-    else if (asked.kind === "add") await addMarketplace(hostId);
-    else await removeMarketplace(hostId, asked.name);
+    await whileChanging(async () => {
+      if (asked.kind === "remove") await removePlugin(hostId, asked.plugin);
+      else if (asked.kind === "add") await addMarketplace(hostId);
+      else await removeMarketplace(hostId, asked.name);
+    });
   };
   const refreshMarketplace = async (name: string) => {
     if (!hostId) return;
-    const result = await store.hostCommand(hostId, "plugins.marketplaceUpdate", { name });
-    await done(t("pluginsUi.marketplaceUpdated"), result);
+    await whileChanging(async () => {
+      const result = await store.hostCommand(hostId, "plugins.marketplaceUpdate", { name });
+      await done(t("pluginsUi.marketplaceUpdated"), result);
+    });
   };
 
   // The page has its own error and Try again (the toast's retry would drop the answer), so the
@@ -269,6 +285,7 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
                         <Button
                           size="sm"
                           variant="outline"
+                          disabled={changing}
                           aria-label={
                             plugin.pinned
                               ? t("pluginsUi.unpin", { name: plugin.name })
@@ -281,6 +298,7 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
                         <Button
                           size="sm"
                           variant="outline"
+                          disabled={changing}
                           aria-label={t("pluginsUi.remove", { name: plugin.name })}
                           onClick={() => setAsking({ kind: "remove", plugin })}
                         >
@@ -352,7 +370,11 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
                         value={source}
                         onChange={(e) => setSource(e.target.value)}
                       />
-                      <Button type="submit" variant="outline" disabled={source.trim() === ""}>
+                      <Button
+                        type="submit"
+                        variant="outline"
+                        disabled={changing || source.trim() === ""}
+                      >
                         {t("pluginsUi.addMarketplace")}
                       </Button>
                     </Inline>
@@ -381,6 +403,7 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
                         <Button
                           size="sm"
                           variant="outline"
+                          disabled={changing}
                           aria-label={t("pluginsUi.refreshMarketplace", { name: market.name })}
                           onClick={() => void refreshMarketplace(market.name)}
                         >
@@ -389,6 +412,7 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
                         <Button
                           size="sm"
                           variant="outline"
+                          disabled={changing}
                           aria-label={t("pluginsUi.dropMarketplace", { name: market.name })}
                           onClick={() => setAsking({ kind: "drop", name: market.name })}
                         >
