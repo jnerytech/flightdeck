@@ -189,6 +189,22 @@ describe.each(["en", "pt-BR"] as const)("needs-you-keyboard (%s)", (lang) => {
     expect(where(rowOf("echo r4"), "the row in its place")).toBe("the row in its place");
   });
 
+  test("the window losing focus does not drop the hand-over of the focused row", async () => {
+    const { update } = await mount(lang, { hosts: [hostWith(["r1", "r2", "r3"])] });
+    const own = rowOf("echo r2") as HTMLElement;
+    await act(async () => own.focus());
+    const hasFocus = document.hasFocus;
+    document.hasFocus = () => false;
+    try {
+      await act(async () => fireEvent.blur(own));
+      await update({ hosts: [hostWith(["r1", "r3"])] });
+      await settleMaybe(() => focusOn(rowOf("echo r3")), 1000);
+      expect(where(rowOf("echo r3"), "the next row")).toBe("the next row");
+    } finally {
+      document.hasFocus = hasFocus;
+    }
+  });
+
   test("a focus the person dropped on the page body stays there when a row goes", async () => {
     const { update } = await mount(lang, { hosts: [hostWith(["r1", "r2"])] });
     const own = rowOf("echo r1") as HTMLElement;
