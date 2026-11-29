@@ -42,6 +42,8 @@ async function mount(lang: "en" | "pt-BR", refusal: { ok: false; reason: string 
   const asked: string[] = [];
   store.respondTo = (async (_host: string, id: string) => {
     asked.push(id);
+    // A browser blurs the Approve button as it turns disabled; happy-dom does not.
+    (document.activeElement as HTMLElement | null)?.blur();
     if (refusal instanceof Error) throw refusal;
     return refusal;
   }) as never;
@@ -61,7 +63,7 @@ const rows = () =>
 const alertText = () => card()?.querySelector("[role='alert']")?.textContent ?? "";
 
 describe.each(["en", "pt-BR"] as const)("needs-you-refused-answer (%s)", (lang) => {
-  test("an answer the host refuses keeps the row, says why on the card and keeps the focus in it", async () => {
+  test("an answer the host refuses keeps the row, says why on the card and gives the focus back to it", async () => {
     const { asked } = await mount(lang, { ok: false, reason: "host busy" });
     const t = translator(lang);
     const row = [...document.querySelectorAll<HTMLElement>("main li button")].find((b) =>
@@ -75,14 +77,17 @@ describe.each(["en", "pt-BR"] as const)("needs-you-refused-answer (%s)", (lang) 
     approve.focus();
     await act(async () => fireEvent.click(approve));
     await settle(() => asked.length === 1, 3000, "the answer reached the store");
-    const inCard = () => card()?.contains(document.activeElement) === true;
-    const kept = await settleMaybe(inCard, 1000);
+    const said = await settleMaybe(
+      () => alertText().includes(t("approval.notDone", { reason: "host busy" })),
+      1000,
+    );
+    const back = await settleMaybe(() => card() === document.activeElement, 1000);
     expect({
-      said: alertText().includes(t("approval.notDone", { reason: "host busy" })),
-      kept,
+      said,
+      back,
       state: card()?.getAttribute("data-state"),
       rows: rows().length,
-    }).toEqual({ said: true, kept: true, state: "waiting", rows: 1 });
+    }).toEqual({ said: true, back: true, state: "waiting", rows: 1 });
   });
 
   test("an answer that throws says why the same way", async () => {
