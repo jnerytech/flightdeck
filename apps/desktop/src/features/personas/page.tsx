@@ -81,6 +81,10 @@ export const PersonasPage = memo(function PersonasPage(props: {
   const keyOf = (p: AppPersona | "new") => (p === "new" ? "new" : `${p.scope}:${p.id}`);
   /** The Edit button of a persona, or `new` for New persona: the controls that stay on while an action runs. */
   const editButton = (id: string) => document.querySelector<HTMLElement>(`[data-edit="${id}"]`);
+  /** The button that opened a question (Remove, Restore original, Publish): where Cancel puts the focus back. */
+  const pageTitle = () => document.querySelector<HTMLElement>("[data-slot=page-title]");
+  const actionButton = (id: string, action: string) =>
+    document.querySelector<HTMLElement>(`[data-act="${action}:${id}"]`);
   const scroller = () =>
     list.current?.closest<HTMLElement>("[data-slot='scroll-area-viewport']") ?? null;
   const openEditor = (p: AppPersona | "new") => {
@@ -391,6 +395,7 @@ export const PersonasPage = memo(function PersonasPage(props: {
                           size="sm"
                           variant="outline"
                           aria-label={t("personas.resetFor", { name: p.name })}
+                          data-act={`reset:${p.id}`}
                           pending={busy(p, "reset")}
                           disabled={pending !== null}
                           onClick={() => setResetting(p)}
@@ -403,6 +408,7 @@ export const PersonasPage = memo(function PersonasPage(props: {
                           size="sm"
                           variant="outline"
                           aria-label={t("personas.publishFor", { name: p.name })}
+                          data-act={`publish:${p.id}`}
                           pending={busy(p, "publish")}
                           disabled={pending !== null}
                           onClick={() => setPublishing(p)}
@@ -415,6 +421,7 @@ export const PersonasPage = memo(function PersonasPage(props: {
                           size="sm"
                           variant="outline"
                           aria-label={t("personas.removeFor", { name: p.name })}
+                          data-act={`remove:${p.id}`}
                           pending={busy(p, "remove")}
                           disabled={pending !== null}
                           onClick={() => setRemoving(p)}
@@ -437,8 +444,14 @@ export const PersonasPage = memo(function PersonasPage(props: {
           destructive
           onConfirm={() => void remove(removing)}
           onCancel={() => setRemoving(null)}
-          // The removed card is gone after the host answers: the focus goes to a control that stays.
-          onRestoreFocus={() => editButton("new")?.focus()}
+          // The removed card is gone after the host answers: the focus goes to a control that stays. New persona is
+          // hidden while an editor is open, so the page's title takes it then. A Cancel gives it back to Remove.
+          onRestoreFocus={(confirmed) =>
+            (confirmed
+              ? (editButton("new") ?? pageTitle())
+              : actionButton(removing.id, "remove")
+            )?.focus()
+          }
         />
       )}
       {resetting && (
@@ -451,7 +464,9 @@ export const PersonasPage = memo(function PersonasPage(props: {
             void reset(resetting);
           }}
           onCancel={() => setResetting(null)}
-          onRestoreFocus={() => editButton(resetting.id)?.focus()}
+          onRestoreFocus={(confirmed) =>
+            (confirmed ? editButton(resetting.id) : actionButton(resetting.id, "reset"))?.focus()
+          }
         />
       )}
       {publishing && (
@@ -460,7 +475,12 @@ export const PersonasPage = memo(function PersonasPage(props: {
           confirmLabel={t("personas.publish")}
           onConfirm={() => void publish(publishing)}
           onCancel={() => setPublishing(null)}
-          onRestoreFocus={() => editButton(publishing.id)?.focus()}
+          onRestoreFocus={(confirmed) =>
+            (confirmed
+              ? editButton(publishing.id)
+              : actionButton(publishing.id, "publish")
+            )?.focus()
+          }
         />
       )}
     </Page>
