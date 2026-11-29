@@ -124,6 +124,19 @@ describe("isolation: a DOM method a file patched is put back before the next fil
     expect(Object.hasOwn(HTMLElement.prototype, "getBoundingClientRect")).toBe(false);
   });
 
+  test("a member named like an Object.prototype one (toString) that a file added is named and removed", () => {
+    const snapshot = captureGlobals();
+    HTMLElement.prototype.toString = () => "patched";
+    let named: string[] = [];
+    try {
+      named = restoreGlobals(snapshot);
+    } finally {
+      Reflect.deleteProperty(HTMLElement.prototype, "toString");
+    }
+    expect(named).toContain("HTMLElement.prototype.toString");
+    expect(Object.hasOwn(HTMLElement.prototype, "toString")).toBe(false);
+  });
+
   test("a getter replaced on Element.prototype is the original getter again, and is named", () => {
     const before = Object.getOwnPropertyDescriptor(Element.prototype, "scrollWidth");
     const snapshot = captureGlobals();
