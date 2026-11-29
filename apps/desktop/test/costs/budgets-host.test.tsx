@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { Budgets } from "../../../daemon/src/costs/budgets.ts";
 import { seedDemoHosts } from "../../src/demo/boot.ts";
 import { liveScreen, registerDom } from "../dom.ts";
 import { daemon as makeDaemon, memoryPlatform, seedHosts, TOKEN } from "../fixtures.ts";
@@ -32,7 +33,7 @@ async function setup(kinds: Array<"costs" | "legacy">) {
       id: `h${i}`,
       name: names[i] ?? "",
       url: (kind === "costs"
-        ? makeDaemon(cleanups, { costs: true }).listen()
+        ? makeDaemon(cleanups, { costs: true, budgets: (db) => new Budgets({ db }) }).listen()
         : legacyDaemon(cleanups)
       ).url,
       token: TOKEN,
@@ -43,7 +44,11 @@ async function setup(kinds: Array<"costs" | "legacy">) {
   await settle(
     () =>
       store.getState().hosts.length === kinds.length &&
-      store.getState().hosts.every((h) => h.hostInfo != null),
+      store.getState().hosts.every((h) => h.hostInfo != null) &&
+      // A costs host's form waits for its budgets to be read (#4664).
+      kinds.every(
+        (kind, i) => kind === "legacy" || store.getState().budgets[`h${i}`] !== undefined,
+      ),
   );
   return { store };
 }
@@ -146,5 +151,25 @@ describe("budgets by host (#3912)", () => {
     view.rerender(section({ open: true }));
     view.rerender(section({ open: false }));
     expect(formOf("alfa")).toBeNull();
+  });
+
+  test("a host whose budgets were not read says so instead of 'no budgets yet' (#4664)", async () => {
+    const store = new AppStore(memoryPlatform(false, "pt-BR").platform, { baseDelayMs: 600_000 });
+    seedHosts(store, [{ id: "h1", name: "alfa", online: true, features: ["costs"] }]);
+    const section = (budgets: null | []) => (
+      <TContext.Provider value={store.i18n.t}>
+        <BudgetsSection store={store} hostId="h1" hostName="alfa" budgets={budgets} fold={null} />
+      </TContext.Provider>
+    );
+    const view = render(section([]));
+    const none = () => screen.queryByText("Nenhum orçamento ainda.");
+    const notRead = () => screen.queryByText(/^Os orçamentos deste host não foram lidos/);
+    expect([none() !== null, notRead() !== null]).toEqual([true, false]);
+    view.rerender(section(null));
+    expect([none() !== null, notRead() !== null]).toEqual([false, true]);
+    // A budget made now would stand alone in a list that never held the host's others.
+    expect(formOf("alfa")).toBeNull();
+    view.rerender(section([]));
+    expect(formOf("alfa")).not.toBeNull();
   });
 });

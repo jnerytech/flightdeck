@@ -209,6 +209,7 @@ export const costs = {
     estimateHelp: "A parte de um projeto é uma estimativa: o plano não diz quem usou.",
     action: "Ao passar do limite",
     none: "Nenhum orçamento ainda.",
+    notRead: "Os orçamentos deste host não foram lidos. Reconecte o host para tentar de novo.",
     formNew: "Novo orçamento em {host}",
     formEdit: "Editar {label} em {host}",
     cancelEdit: "Cancelar edição",
