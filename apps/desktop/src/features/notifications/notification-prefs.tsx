@@ -56,6 +56,9 @@ export function NotificationPrefs(
   useEffect(() => {
     if (off) setTest(null);
   }, [off]);
+  // A test sent before the switch went off may answer after it: that answer is dropped.
+  const switchedOff = useRef(off);
+  switchedOff.current = off;
   const offId = `${hintId}-off`;
   const describe = (...ids: Array<string | false>) => ids.filter(Boolean).join(" ") || undefined;
   const unlisted = unlistedMutes(prefs, props.hosts, props.projects);
@@ -293,7 +296,9 @@ export function NotificationPrefs(
           onClick={() => {
             // The answer of the last press is gone while the next one runs, so each is announced.
             setTest(null);
-            return store.inbox.sendTest().then(setTest);
+            return store.inbox.sendTest().then((answer) => {
+              if (!switchedOff.current) setTest(answer);
+            });
           }}
         >
           {t("notifyPrefs.test")}
