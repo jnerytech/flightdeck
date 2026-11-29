@@ -1,5 +1,4 @@
 import type { Card } from "@flightdeck/protocol";
-import { useRef } from "react";
 import { ConfirmDialog } from "@/shared/feedback/index.ts";
 import type { T } from "../../i18n/index.ts";
 import type { AppStore } from "../../lib/app-store.ts";
@@ -26,7 +25,6 @@ export function DeleteCardDialog(
 ) {
   const { t, card } = props;
   const started = hasStartedWork(card);
-  const confirmed = useRef(false);
   return (
     <ConfirmDialog
       message={
@@ -37,9 +35,8 @@ export function DeleteCardDialog(
       confirmLabel={started ? t("board.discardInstead") : t("board.deleteConfirm")}
       destructive
       onCancel={props.onClose}
-      onRestoreFocus={() => props.onRestoreFocus(confirmed.current ? null : card.id)}
+      onRestoreFocus={(confirmed) => props.onRestoreFocus(confirmed ? null : card.id)}
       onConfirm={() => {
-        confirmed.current = true;
         props.onClose();
         void props.store.hostCommand(props.hostId, discardCommand(card), {
           cardId: card.id,

@@ -81,6 +81,18 @@ describe("delete-card-dialog-ui: where the focus goes when the Delete dialog clo
       expect(returned).toEqual(["c1"]);
     });
 
+    test(`Escape asks for the focus on the card too (${language})`, async () => {
+      const returned = setup(language);
+      await settle(() => screen.queryByRole("alertdialog") !== null);
+      const open = screen.queryByRole("alertdialog");
+      expect(open).not.toBeNull();
+      await act(async () => {
+        if (open) fireEvent.keyDown(open, { key: "Escape" });
+      });
+      await settle(() => returned.length > 0);
+      expect(returned).toEqual(["c1"]);
+    });
+
     test(`Delete card asks for no card: it is gone (${language})`, async () => {
       const returned = setup(language);
       await press(words.confirm);
