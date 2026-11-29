@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { useState } from "react";
 import { liveScreen, registerDom } from "../dom.ts";
-import { settle, settleMaybe } from "../wait.ts";
+import { settle, settleMaybe, uiIdle } from "../wait.ts";
 
 registerDom();
 const { act, cleanup, fireEvent, render, within } = await import("@testing-library/react");
@@ -83,5 +83,16 @@ describe("sessao-foco: opening a session takes the focus to its title (#4899)", 
     await openSession();
     await settleMaybe(() => document.activeElement === heading(), 1500);
     expect(document.activeElement === heading()).toBe(true); // NOSONAR: the boolean keeps a DOM node out of the failure diff
+  });
+
+  test("a person who moves the focus off the title keeps it, whatever the page does next", async () => {
+    await openSession();
+    await settleMaybe(() => document.activeElement === heading(), 1500);
+    (document.activeElement as HTMLElement | null)?.blur();
+    await act(async () => {
+      document.body.append(document.createElement("p"));
+    });
+    await uiIdle();
+    expect(document.activeElement === heading()).toBe(false); // NOSONAR: the boolean keeps a DOM node out of the failure diff
   });
 });
