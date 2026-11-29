@@ -74,6 +74,9 @@ export const CostsPage = memo(function CostsPage(props: {
     false,
   );
   const withPersonas = personaHosts.length > 0;
+  // Hosts are set up and every one is offline: "no host" would name the wrong cause and offer Add a
+  // host. A host still connecting or needing a daemon update keeps the other text.
+  const allOffline = state.hosts.length > 0 && state.hosts.every((h) => h.status === "offline");
   const roiHosts = hostsOffering(hosts, hostIds, "roi").map((h) => h.id);
   const withRoi = roiHosts.length > 0;
   const personaKey = personaHosts.map((h) => h.id).join("|");
@@ -217,7 +220,10 @@ export const CostsPage = memo(function CostsPage(props: {
         )}
         {/* On a subscription the plan quota leads: the dollars are an estimate that is not charged. */}
         <CostsQuotaLead store={props.store} hostIds={hostIds} />
-        {hosts.length === 0 && (
+        {hosts.length === 0 && allOffline && (
+          <EmptyState icon={Coins} title={t("costsUi.allOffline")} />
+        )}
+        {hosts.length === 0 && !allOffline && (
           <EmptyState
             icon={Coins}
             title={t("costsUi.noHost")}
