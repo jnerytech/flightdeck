@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { ConfirmDialog } from "@/shared/feedback/index.ts";
-import { useMinLoading } from "@/shared/hooks/index.ts";
+import { focusPageTitle, useMinLoading } from "@/shared/hooks/index.ts";
 import { EmptyState, ErrorState, LoadingState, Page, Stack } from "@/shared/layout/index.ts";
 import type { Key } from "../../i18n/index.ts";
 import type { AppStore } from "../../lib/app-store.ts";
@@ -236,7 +236,10 @@ export function AutomationsPage(
               failed === "workflows" ? "automationsUi.failedWorkflows" : "automationsUi.failed",
             )}
             retryLabel={t("automationsUi.retry")}
-            onRetry={() => void load()}
+            onRetry={() => {
+              focusPageTitle();
+              void load();
+            }}
           />
         )}
         {loading && <LoadingState label={t("automationsUi.loading")} />}

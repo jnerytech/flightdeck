@@ -6,6 +6,7 @@ import type { AppStore } from "@/lib/app-store";
 import { useStoreSlice } from "@/lib/use-store";
 import { hostsWith } from "@/lib/version";
 import { ActionButton } from "@/shared/feedback/index.ts";
+import { useRetryFocus } from "@/shared/hooks/index.ts";
 import { ErrorState, LoadingState } from "@/shared/layout/index.ts";
 
 const DAYS = 30;
@@ -32,6 +33,7 @@ export const VaultReport = memo(function VaultReport(props: { store: AppStore })
     decisions: VaultDecisionInfo[];
   } | null>(null);
   const [failed, setFailed] = useState(false);
+  const retryFocus = useRetryFocus();
   // The newest read only: an older answer (another host, an earlier try) is dropped.
   const latest = useRef(0);
   const hostKey = host?.id;
@@ -74,7 +76,8 @@ export const VaultReport = memo(function VaultReport(props: { store: AppStore })
   };
 
   return (
-    <div className="flex flex-col gap-3 text-sm">
+    // With the error up, the holder is the error itself: Try again that fails again keeps the focus there (it is not the tab's first button, Export CSV is).
+    <div ref={failed ? undefined : retryFocus.holder} className="flex flex-col gap-3 text-sm">
       <div className="flex flex-wrap items-center gap-2">
         {hosts.length > 1 && (
           <select
@@ -96,11 +99,13 @@ export const VaultReport = memo(function VaultReport(props: { store: AppStore })
         </ActionButton>
       </div>
       {failed && (
-        <ErrorState
-          message={t("vaultAudit.failed")}
-          retryLabel={t("vaultAudit.retry")}
-          onRetry={() => void load()}
-        />
+        <div ref={retryFocus.holder} className="contents">
+          <ErrorState
+            message={t("vaultAudit.failed")}
+            retryLabel={t("vaultAudit.retry")}
+            onRetry={() => void retryFocus.retry(load)}
+          />
+        </div>
       )}
       {!failed && shown === null && <LoadingState label={t("vaultAudit.loading")} />}
       {!failed && shown !== null && (

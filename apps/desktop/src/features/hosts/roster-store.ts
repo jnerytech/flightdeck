@@ -37,6 +37,8 @@ export interface RosterCore {
   setAllowedRoots(hostId: string, allowedRoots: string[]): void;
   /** A success toast. */
   success(text: string): void;
+  /** An error toast: `text` is what the person reads, never the error's own message. */
+  fail(error: unknown, text: string): void;
   t(): T;
 }
 
@@ -75,9 +77,21 @@ export class HostRosterSlice {
     return { ok: true, hostId: await this.add(input) };
   }
 
+  /**
+   * Closes the host, deletes its token, forgets it. A token the store will not delete keeps the host:
+   * the person is told and the connection opens again, so the row tells the truth (#4766).
+   */
   async remove(hostId: string): Promise<void> {
     this.core.detach(hostId);
-    await this.core.secrets.delete(hostId);
+    try {
+      await this.core.secrets.delete(hostId);
+    } catch (error) {
+      const host = this.core.hosts().find((h) => h.id === hostId);
+      this.core.fail(error, this.core.t()("hostPage.removeFailed", { host: host?.name ?? hostId }));
+      // The store that refused the delete may refuse the read too: the person was told, the row stays.
+      await this.reconnect(hostId).catch(() => undefined);
+      return;
+    }
     this.core.forget(hostId);
     this.core.persist();
   }

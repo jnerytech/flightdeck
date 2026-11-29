@@ -1,5 +1,5 @@
 import { ChevronDown, Plane, Plus } from "lucide-react";
-import { type ReactNode, useMemo, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { ClientSwitcher } from "@/features/clients/ui.ts";
 import {
@@ -176,6 +176,9 @@ export function Sidebar(
   /** The host whose removal is being confirmed. */
   const [removing, setRemoving] = useState<HostView | null>(null);
   const [renaming, setRenaming] = useState<HostView | null>(null);
+  const addHost = useRef<HTMLButtonElement>(null);
+  /** Where the focus goes when the removal dialog closes: Add host once the host is gone, else its menu button (#4765). */
+  const afterRemoval = useRef<HTMLElement | null>(null);
 
   /** The host whose page is open. */
   const hereHost = props.route?.name === "host" ? props.route.host : null;
@@ -258,6 +261,7 @@ export function Sidebar(
             onToggle={() => toggle("machines")}
             action={
               <Button
+                ref={addHost}
                 variant="ghost"
                 size="icon"
                 className="size-6"
@@ -346,10 +350,17 @@ export function Sidebar(
           confirmLabel={t("sidebar.removeHost")}
           destructive
           onConfirm={() => {
+            afterRemoval.current = addHost.current;
             props.onRemoveHost(removing.id);
             setRemoving(null);
           }}
-          onCancel={() => setRemoving(null)}
+          onCancel={() => {
+            afterRemoval.current = document.querySelector<HTMLElement>(
+              `[data-host-menu="${removing.id}"]`,
+            );
+            setRemoving(null);
+          }}
+          onRestoreFocus={() => afterRemoval.current?.focus()}
         />
       )}
     </div>

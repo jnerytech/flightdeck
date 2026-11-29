@@ -37,10 +37,12 @@ export function HostVersionLine(
   props: Readonly<{ url: string; daemon: string | null; app: string; t: T }>,
 ) {
   const { t, daemon } = props;
-  if (!daemon) return <>{props.url}</>;
+  // An address is one long word: it breaks anywhere, so it never runs past the header (#4764).
+  const address = <span className="wrap-anywhere">{props.url}</span>;
+  if (!daemon) return address;
   return (
     <>
-      {props.url} · {t("hostPage.daemon", { version: daemon })}
+      {address} · {t("hostPage.daemon", { version: daemon })}
       {daemon !== props.app && (
         <>
           {" · "}

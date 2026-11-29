@@ -46,6 +46,13 @@ export function PersonaPicker(
   // The app's wait for the host's, so the list does not change under a choice.
   const hosts = state.personas[hostId];
   const apps = props.idsOnly || !hosts ? [] : store.personas.global.list();
+  // A value no list holds any more (a persona removed since it was stored) stays the chosen one, by its id.
+  const listed = new Set([
+    "",
+    ...(hosts ?? []).map((p) => (props.idsOnly ? p.id : `host:${p.id}`)),
+    ...apps.map((p) => `app:${p.id}`),
+  ]);
+  const unlisted = hosts && !listed.has(props.value) ? props.value : null;
   return (
     <div className="flex flex-col gap-1 text-sm">
       <label htmlFor={`${id}-persona`}>{props.label}</label>
@@ -66,6 +73,11 @@ export function PersonaPicker(
             {p.name}
           </option>
         ))}
+        {unlisted !== null && (
+          <option value={unlisted}>
+            {t("personas.picker.unlisted", { id: unlisted.replace(/^(?:host|app):/, "") })}
+          </option>
+        )}
       </select>
     </div>
   );

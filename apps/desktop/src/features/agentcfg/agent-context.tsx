@@ -1,7 +1,8 @@
 import type { ContextBudget } from "@flightdeck/protocol";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { InlineNotice } from "@/shared/feedback/index.ts";
+import { useRetryFocus } from "@/shared/hooks/index.ts";
 import { EmptyState, ErrorState, ListRow, LoadingState, Stack } from "@/shared/layout/index.ts";
 import { formatNumber } from "../../i18n/format.ts";
 import type { AppStore } from "../../lib/app-store.ts";
@@ -21,6 +22,13 @@ export function AgentContext(
   const [failed, setFailed] = useState(false);
   // Only the latest ask counts: a late answer of another project or host, or of an earlier try, is dropped.
   const asked = useRef(0);
+  const retryFocus = useRetryFocus();
+  /** One holder for every state, so Try again hands the focus to the tab once its button is gone (#4798). */
+  const holder = (node: ReactNode) => (
+    <div ref={retryFocus.holder} tabIndex={-1}>
+      {node}
+    </div>
+  );
 
   const load = useCallback(async () => {
     const mine = ++asked.current;
@@ -37,14 +45,18 @@ export function AgentContext(
   }, [load]);
 
   if (failed) {
-    return (
-      <ErrorState message={t("agent.loadFailed")} retryLabel={t("agent.retry")} onRetry={load} />
+    return holder(
+      <ErrorState
+        message={t("agent.loadFailed")}
+        retryLabel={t("agent.retry")}
+        onRetry={() => void retryFocus.retry(load)}
+      />,
     );
   }
-  if (!budget) return <LoadingState label={t("agent.loading")} />;
+  if (!budget) return holder(<LoadingState label={t("agent.loading")} />);
   const { memory } = budget;
   const cut = memory.cutBy !== null;
-  return (
+  return holder(
     <section aria-label={t("contextUi.title")}>
       <Stack>
         <p className="text-sm">{t("contextUi.start", { tokens: number(budget.startTokens) })}</p>
@@ -112,6 +124,6 @@ export function AgentContext(
           </Stack>
         )}
       </Stack>
-    </section>
+    </section>,
   );
 }

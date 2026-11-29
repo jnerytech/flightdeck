@@ -1,7 +1,8 @@
 import type { TelemetryItem, TelemetryPrompt } from "@flightdeck/protocol";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { formatMs } from "@/features/sessions/index.ts";
 import { useT } from "@/i18n/context";
+import { useRetryFocus } from "@/shared/hooks/index.ts";
 import {
   Bar,
   EmptyState,
@@ -87,31 +88,38 @@ export function TempoPanel(
   // A retry keeps the error and its button until the host answers, so the focus is not dropped.
   // The latest request wins: a slow answer for the session just left must not show on the new one.
   const latest = useRef(0);
+  const retryFocus = useRetryFocus();
   const load = useCallback(() => {
     const mine = ++latest.current;
-    void store.hostRequest(hostId, "telemetry.session", { claudeSessionId }).then((result) => {
+    return store.hostRequest(hostId, "telemetry.session", { claudeSessionId }).then((result) => {
       if (mine !== latest.current) return;
       setPrompts(result.ok ? result.data.prompts : result);
     });
   }, [store, hostId, claudeSessionId]);
   useEffect(() => {
     setPrompts(null);
-    load();
+    void load();
   }, [load]);
 
-  if (prompts === null) return <LoadingState label={t("states.loading")} />;
+  /** One holder for every state, so Try again hands the focus to the panel once its button is gone (#4799). */
+  const holder = (node: ReactNode) => (
+    <div ref={retryFocus.holder} tabIndex={-1}>
+      {node}
+    </div>
+  );
+  if (prompts === null) return holder(<LoadingState label={t("states.loading")} />);
   if (!Array.isArray(prompts)) {
-    return (
+    return holder(
       <ErrorState
         message={t("telemetry.loadFailed", {
           reason: refusalText(prompts.code, prompts.message, t, prompts),
         })}
         retryLabel={t("telemetry.retry")}
-        onRetry={load}
-      />
+        onRetry={() => void retryFocus.retry(load)}
+      />,
     );
   }
-  return (
+  return holder(
     <section aria-label={t("telemetry.region")}>
       <Stack gap={3}>
         {prompts.length === 0 ? (
@@ -132,6 +140,6 @@ export function TempoPanel(
           <p className="text-muted-foreground text-xs">{t("telemetry.note")}</p>
         </Inline>
       </Stack>
-    </section>
+    </section>,
   );
 }

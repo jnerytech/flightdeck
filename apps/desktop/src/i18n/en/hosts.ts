@@ -594,6 +594,8 @@ export const hosts = {
     renameDuplicate: "Another host already has this name.",
     reconnect: "Reconnect",
     remove: "Remove host",
+    removeFailed:
+      "Could not remove {host}: the system would not delete its token. The host is still listed; try again.",
     groupsLabel: "Settings groups",
     group_connection: "Connection",
     group_sessions: "Sessions and work",

@@ -32,6 +32,7 @@ export const personas = {
     picker: {
       label: "Persona",
       none: "None",
+      unlisted: "{id} (not listed)",
       card: "Card persona",
       here: "New terminal session with persona",
       hereNamed: "New terminal session with persona in {name}",

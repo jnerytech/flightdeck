@@ -79,4 +79,20 @@ describe.each(["en", "pt-BR"] as const)("the Context tab, a refused budget (%s)"
     expect(screen.queryByRole("region", { name: w.title })).not.toBeNull();
     expect(screen.queryByText(w.failed)).toBeNull();
   });
+
+  // #4798: Try again removes the button that was pressed, so the focus must stay in the tab, not drop to the body.
+  test("after Try again reads the budget, the focus is in the panel", async () => {
+    const { w, heal } = await mount(lang);
+    await act(async () => {});
+    const retry = screen.queryByRole("button", { name: w.retry }) as HTMLElement;
+    retry.focus();
+    heal();
+    await act(async () => {
+      fireEvent.click(retry);
+    });
+    const region = screen.queryByRole("region", { name: w.title });
+    expect(region).not.toBeNull();
+    expect(document.activeElement?.contains(region)).toBe(true);
+    expect(document.activeElement === document.body).toBe(false);
+  });
 });

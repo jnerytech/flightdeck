@@ -127,6 +127,22 @@ for (const w of LANGS) {
       await settle(() => screen.queryByText(w.empty, { exact: false }) !== null);
     });
 
+    // #4799: Try again removes the button that was pressed, so the focus must stay in the panel, not drop to the body.
+    test("after Try again reads the prompts, the focus is in the panel", async () => {
+      show(host([null, { prompts: [prompt([tool(1000, "Bash")])] }]), w.lang);
+      await settle(() => screen.queryByRole("alert") !== null);
+      const retry = screen.queryByRole("button", { name: w.retry }) as HTMLElement;
+      retry.focus();
+      await act(async () => {
+        fireEvent.click(retry);
+      });
+      await settle(() => screen.queryByRole("alert") === null);
+      const region = screen.queryByRole("region");
+      expect(region).not.toBeNull();
+      expect(document.activeElement?.contains(region)).toBe(true);
+      expect(document.activeElement === document.body).toBe(false);
+    });
+
     test("a slow answer for the session just left does not show on the new one", async () => {
       const waiting: Array<(value: { prompts: TelemetryPrompt[] }) => void> = [];
       const store = {

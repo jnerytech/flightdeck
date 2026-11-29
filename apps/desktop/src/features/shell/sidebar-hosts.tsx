@@ -133,6 +133,7 @@ export function HostsList(
                 size="icon"
                 className="size-6 opacity-0 focus-visible:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100"
                 aria-label={t("sidebar.hostMenu", { host: host.name })}
+                data-host-menu={host.id}
               >
                 <MoreHorizontal />
               </Button>
