@@ -26,6 +26,8 @@ export const personas = {
       project: "Only the project's",
       none: "None",
       hint: "The project's sessions get the personas as persona-<id> agents, for Claude to delegate to.",
+      loadFailed: "Could not read this project's subagent setting.",
+      retry: "Try again",
     },
     picker: {
       label: "Persona",

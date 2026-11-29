@@ -25,7 +25,7 @@ const WORDS = {
     label: "Personas como subagentes",
     failed: "Não foi possível ler os subagentes deste projeto.",
     retry: "Tentar de novo",
-    hint: "As sessões do projeto recebem as personas como agentes persona-<id>, para o Claude delegar.",
+    hint: "As sessões do projeto ganham as personas como agentes persona-<id>, para o Claude delegar.",
   },
 } as const;
 
