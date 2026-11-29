@@ -3,6 +3,7 @@ import {
   type ComponentProps,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -66,6 +67,15 @@ export function App({ store }: Readonly<{ store: AppStore }>) {
   const { router } = store;
   const route = useSyncExternalStore(router.subscribe, () => router.current);
   const { t } = store.i18n;
+  /**
+   * What the focus follows: a new route, or the first-run screen that replaces the page when the last
+   * host is removed with no route change (#4885). A start with no host yet is not that: the first page
+   * the app shows keeps the focus it has.
+   */
+  const hadHost = useRef(false);
+  if (state.hosts.length > 0) hadHost.current = true;
+  const emptied = hadHost.current && state.hosts.length === 0;
+  const pageKey = useMemo(() => ({ route, emptied }), [route, emptied]);
   /** The palette's Start card asks the same question as the card's own Start (issue #78). */
   const startAsk = useStartAsk({ t });
   /** The palette's terminal asks before a second `claude` on a conversation another terminal holds (#1736). */
@@ -274,7 +284,7 @@ export function App({ store }: Readonly<{ store: AppStore }>) {
             expand: t("shell.expand"),
             skip: t("shell.skip"),
           }}
-          navKey={route}
+          navKey={pageKey}
           folded={sidebarFolded}
           onFold={(folded) => store.sidebarFold.set(folded)}
           drawerTop={compact ? history : undefined}
