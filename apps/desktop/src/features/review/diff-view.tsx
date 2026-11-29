@@ -1,6 +1,7 @@
 import type { DiffFile, ReviewComment } from "@flightdeck/protocol";
 import { MessageSquare, MessageSquarePlus } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useState } from "react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n/context";
 import { cn } from "@/lib/utils";
@@ -197,7 +198,10 @@ function FileDiff(
       return (
         // biome-ignore lint/suspicious/noArrayIndexKey: rows are immutable and ordered
         <tr key={i} className="bg-muted text-muted-foreground">
-          <td colSpan={props.mode === "split" ? 2 : 1} className="px-2 py-0.5">
+          <td
+            colSpan={props.mode === "split" ? 2 : 1}
+            className="whitespace-pre-wrap break-all px-2 py-0.5"
+          >
             {row.header}
           </td>
         </tr>
@@ -246,7 +250,7 @@ function FileDiff(
   };
   return (
     <table
-      aria-label={t("diff.fileTable", { path })}
+      aria-label={t(file.uncommitted ? "diff.fileTableUncommitted" : "diff.fileTable", { path })}
       className="w-full table-fixed overflow-hidden rounded-md border font-mono text-xs"
     >
       {props.mode === "split" && (
@@ -260,6 +264,16 @@ function FileDiff(
       <tbody>{rows.map((row, i) => renderRow(row, i))}</tbody>
     </table>
   );
+}
+
+/** The id of the heading of the `index`-th file of a view named `anchor`. */
+const fileAnchor = (anchor: string, index: number) => `${anchor}:file:${index}`;
+
+/** Moves the focus to the heading of a file's diff and brings it into view (#4626). */
+export function showFileDiff(anchor: string, index: number) {
+  const heading = document.getElementById(fileAnchor(anchor, index));
+  heading?.scrollIntoView({ block: "start" });
+  heading?.focus({ preventScroll: true });
 }
 
 /** The changes of every file, stacked: each with its numbered lines and the open composer. */
@@ -276,6 +290,8 @@ export function DiffView(
     onShowInFolder?: (file: DiffFile) => void;
     /** The PR's comments by file (a card's): a file that has some shows how many, and leads to the first. */
     prComments?: PrCommentsByPath;
+    /** Names this view's file headings, so a list elsewhere can move the focus to one (#4626). */
+    anchor?: string;
   }>,
 ) {
   const t = useT();
@@ -291,7 +307,21 @@ export function DiffView(
       {props.files.map((file, index) => (
         <div key={`${file.path}:${file.uncommitted}`} className="flex flex-col gap-2">
           <Inline>
-            <h4 className="font-medium font-mono text-xs">{file.path}</h4>
+            <h4
+              id={props.anchor === undefined ? undefined : fileAnchor(props.anchor, index)}
+              tabIndex={props.anchor === undefined ? undefined : -1}
+              className="min-w-0 break-all rounded-sm font-medium font-mono text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {file.path}
+              {file.uncommitted && (
+                <>
+                  {" "}
+                  <Badge variant="outline" className="text-status-needs-you">
+                    {t("diff.uncommitted")}
+                  </Badge>
+                </>
+              )}
+            </h4>
             {/* A path can be listed twice (committed and not): its comments are marked once. */}
             {props.files.findIndex((f) => f.path === file.path) === index && (
               <PrCommentsMark path={file.path} marks={props.prComments} />

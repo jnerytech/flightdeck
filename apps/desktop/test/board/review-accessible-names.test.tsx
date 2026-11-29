@@ -25,7 +25,7 @@ const file = (path: string) =>
     status: "modified",
     additions: 1,
     deletions: 0,
-    uncommitted: true,
+    uncommitted: false,
     binary: false,
     tooLarge: false,
     hunks: [{ header: "@@ -0,0 +1,1 @@", lines: [{ op: "+", text: "line 1" }] }],

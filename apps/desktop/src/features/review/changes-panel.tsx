@@ -22,7 +22,7 @@ import { useBreakpoint } from "@/shared/hooks/index.ts";
 import { Inline, LoadingState, Stack } from "@/shared/layout/index.ts";
 import { formatBytes } from "@/shared/lib/index.ts";
 import type { AppStore } from "../../lib/app-store.ts";
-import { DiffView } from "./diff-view.tsx";
+import { DiffView, showFileDiff } from "./diff-view.tsx";
 import { prCommentsByPath, type Selection, select } from "./domain/review.ts";
 import { FileSessions } from "./file-sessions.tsx";
 import { ReviewList } from "./review-list.tsx";
@@ -96,6 +96,7 @@ export function ChangesPanel(
   const commentBox = useRef<HTMLTextAreaElement>(null);
   const hintId = useId();
   const splitOffId = useId();
+  const diffAnchor = useId();
   const panel = useRef<HTMLElement>(null);
   // Focus brings the draft into view: it sits after the whole diff (#1496). Once the drafts were
   // sent, the reviewer's first comment in the history is where they went.
@@ -321,10 +322,20 @@ export function ChangesPanel(
     </form>
   );
 
-  const fileRow = (file: DiffFile, root: string) => (
+  const fileRow = (file: DiffFile, root: string, index: number) => (
     <li key={`${file.path}:${file.uncommitted}`}>
       <Inline>
-        <span className="min-w-0 break-all font-mono text-xs">{file.path}</span>
+        <Button
+          variant="link"
+          size="xs"
+          className="h-auto min-w-0 whitespace-normal break-all text-start font-mono"
+          aria-label={t(file.uncommitted ? "changes.showDiffUncommitted" : "changes.showDiff", {
+            path: file.path,
+          })}
+          onClick={() => showFileDiff(diffAnchor, index)}
+        >
+          {file.path}
+        </Button>
         {!file.secret && (
           <span className="text-muted-foreground text-xs tabular-nums">
             {file.tooLarge && file.additions + file.deletions === 0 && file.bytes !== undefined
@@ -466,7 +477,7 @@ export function ChangesPanel(
       ) : (
         <>
           <ul aria-label={t("diff.changedFiles")} className="flex flex-col gap-1 text-sm">
-            {changes.files.map((file) => fileRow(file, changes.root))}
+            {changes.files.map((file, index) => fileRow(file, changes.root, index))}
           </ul>
           <DiffView
             files={changes.files}
@@ -474,6 +485,7 @@ export function ChangesPanel(
             selection={selection}
             onPick={onPick}
             composer={composer}
+            anchor={diffAnchor}
             prComments={prCommentsByPath(props.prComments ?? [])}
             {...folder}
           />
