@@ -17,8 +17,22 @@ afterEach(cleanup);
 
 type Lang = "en" | "pt-BR";
 const WORDS = {
-  en: { protectedFilter: "Protected", none: "No worktree matches this filter." },
-  "pt-BR": { protectedFilter: "Protegidas", none: "Nenhuma worktree corresponde a este filtro." },
+  en: {
+    protectedFilter: "Protected",
+    none: "No worktree matches this filter.",
+    removeOne: "Remove 1 worktree",
+    confirm: "Remove worktrees",
+    refused: "The host refused the removal.",
+    noAnswer: "The host did not answer",
+  },
+  "pt-BR": {
+    protectedFilter: "Protegidas",
+    none: "Nenhuma worktree corresponde a este filtro.",
+    removeOne: "Remover 1 worktree",
+    confirm: "Remover worktrees",
+    refused: "O host recusou a remoção.",
+    noAnswer: "O host não respondeu",
+  },
 } as const;
 
 const item = (name: string, over: Partial<WorktreeItem> = {}): WorktreeItem => ({
@@ -49,11 +63,13 @@ const host = {
 } as never;
 
 /** The panel over a host whose `worktree.list` answers `list`. */
-function opened(lang: Lang, list: WorktreesResult) {
+function opened(lang: Lang, list: WorktreesResult, removal?: unknown) {
   const store = new AppStore(memoryPlatform(false, lang).platform, { baseDelayMs: 600_000 });
   store.i18n.start();
   store.hostCommand = (async (_host: string, type: string) =>
-    type === "worktree.list" ? list : {}) as never;
+    type === "worktree.list" ? list : null) as never;
+  // A removal answers through `hostRequest`: the panel explains a refusal itself, with no banner.
+  store.hostRequest = (async () => removal) as never;
   render(
     <TContext.Provider value={store.i18n.t}>
       <HostWorktrees store={store} host={host} />
@@ -99,5 +115,37 @@ describe("a row's cut name carries its full text (#4669)", () => {
         folder: screen.queryByTitle(bare.path) !== null,
       }).toEqual({ branch: true, folder: true });
     });
+  }
+});
+
+describe("a removal the host refused is a refusal, not silence (#4670)", () => {
+  for (const lang of ["en", "pt-BR"] as const) {
+    for (const [what, removal, said, notSaid] of [
+      [
+        "a refusal says so, with the host's reason",
+        { ok: false, code: "unavailable", message: "git is busy" },
+        [WORDS[lang].refused, "git is busy"],
+        WORDS[lang].noAnswer,
+      ],
+      [
+        "a connection lost mid-removal keeps the line about no answer",
+        { ok: false, code: "offline", message: "connection lost" },
+        [WORDS[lang].noAnswer],
+        WORDS[lang].refused,
+      ],
+    ] as const) {
+      test(`${lang}: ${what}`, async () => {
+        const words = WORDS[lang];
+        opened(lang, { worktrees: [item("merged")], disks: [] }, removal);
+        expect(await settleMaybe(() => rows().length === 1)).toBe(true);
+        await click(screen.getByRole("checkbox"));
+        await click(screen.getByRole("button", { name: words.removeOne }));
+        await click(
+          within(screen.getByRole("alertdialog")).getByRole("button", { name: words.confirm }),
+        );
+        expect(await settleMaybe(() => said.every((line) => region().includes(line)))).toBe(true);
+        expect(region().includes(notSaid)).toBe(false);
+      });
+    }
   }
 });
