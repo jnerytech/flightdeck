@@ -60,7 +60,9 @@ export function ConfirmDialog(
           <AlertDialogDescription className="min-w-0 wrap-anywhere">
             {props.message}
           </AlertDialogDescription>
-          {props.warning && <p className="text-sm text-status-needs-you">{props.warning}</p>}
+          {props.warning && (
+            <p className="min-w-0 wrap-anywhere text-sm text-status-needs-you">{props.warning}</p>
+          )}
         </AlertDialogHeader>
         {props.children}
         <AlertDialogFooter>
