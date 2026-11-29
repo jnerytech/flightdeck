@@ -23,6 +23,7 @@ const WORDS = {
     save: "Save",
     discard: "Discard",
     reload: "Reload",
+    cancel: "Cancel",
   },
   "pt-BR": {
     a: "alfa (Do projeto)",
@@ -31,6 +32,7 @@ const WORDS = {
     save: "Salvar",
     discard: "Descartar",
     reload: "Recarregar",
+    cancel: "Cancelar",
   },
 } as const;
 
@@ -102,8 +104,9 @@ describe.each(["en", "pt-BR"] as const)("agent files: edits while a read is out 
     expect(release.alfa).toBeDefined();
     await act(async () => release.alfa?.());
     await act(async () => {});
-    expect(model(w.model)).toBe("opus");
     expect(screen.queryByRole("button", { name: w.discard })).not.toBeNull();
+    await click(w.cancel);
+    expect(model(w.model)).toBe("opus");
   });
 
   test("what is typed after Discard, while the read is out, is asked about again when it answers", async () => {
@@ -115,8 +118,9 @@ describe.each(["en", "pt-BR"] as const)("agent files: edits while a read is out 
     await type(w.model, "sonnet");
     await act(async () => release.alfa?.());
     await act(async () => {});
-    expect(model(w.model)).toBe("sonnet");
     expect(screen.queryByRole("button", { name: w.discard })).not.toBeNull();
+    await click(w.cancel);
+    expect(model(w.model)).toBe("sonnet");
   });
 
   test("an edit already discarded does not make the read ask a second time", async () => {
