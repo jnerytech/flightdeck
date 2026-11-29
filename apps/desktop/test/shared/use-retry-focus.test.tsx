@@ -1,0 +1,55 @@
+import { afterEach, describe, expect, test } from "bun:test";
+import { registerDom } from "../dom.ts";
+
+registerDom();
+const { act, cleanup, fireEvent, render, screen } = await import("@testing-library/react");
+const { useRetryFocus } = await import("../../src/shared/hooks/use-retry-focus.ts");
+
+afterEach(cleanup);
+
+/** A panel whose buttons are `first` and `second`; "Retry" is outside it, like the pressed Try again. */
+function Panel(props: Readonly<{ firstDisabled: boolean; secondDisabled?: boolean }>) {
+  const retryFocus = useRetryFocus();
+  return (
+    <div>
+      <button type="button" onClick={() => void retryFocus.retry(async () => {})}>
+        Retry
+      </button>
+      <div ref={retryFocus.holder} tabIndex={-1} data-testid="panel">
+        <button type="button" disabled={props.firstDisabled}>
+          First
+        </button>
+        <button type="button" disabled={props.secondDisabled === true}>
+          Second
+        </button>
+      </div>
+    </div>
+  );
+}
+
+const retry = async () => {
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+  });
+};
+
+/** #4778: a disabled button ignores focus(), so the hook must pick a control that can take it. */
+describe("useRetryFocus: where the focus goes after a retry", () => {
+  test("a disabled first button is skipped: the next enabled one takes the focus", async () => {
+    render(<Panel firstDisabled />);
+    await retry();
+    expect(document.activeElement === screen.getByRole("button", { name: "Second" })).toBe(true);
+  });
+
+  test("an enabled first button takes the focus", async () => {
+    render(<Panel firstDisabled={false} />);
+    await retry();
+    expect(document.activeElement === screen.getByRole("button", { name: "First" })).toBe(true);
+  });
+
+  test("with every button disabled, the panel itself takes the focus", async () => {
+    render(<Panel firstDisabled secondDisabled />);
+    await retry();
+    expect(document.activeElement === screen.getByTestId("panel")).toBe(true);
+  });
+});
