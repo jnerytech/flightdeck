@@ -1,7 +1,7 @@
 import type { CostsFilter, CostsStatus, CostsSummary } from "@flightdeck/protocol";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { loadCostsSummary } from "@/features/clients/index.ts";
-import { useKeyed } from "@/shared/hooks/index.ts";
+import { focusPageTitle, useKeyed } from "@/shared/hooks/index.ts";
 import type { AppStore } from "../../lib/app-store.ts";
 import { routeScopeOf } from "./domain/costs-scope.ts";
 import { ALL_SCOPE, activeScope, type DataScope } from "./domain/data-scope.ts";
@@ -127,6 +127,8 @@ export function useCostsRoute(
     setRouteProject(null);
   };
   const showAllHosts = () => {
+    // The notice that held the pressed button goes with the scope: the focus moves to the page title (#4948).
+    focusPageTitle();
     endVisit();
     store.dataScope.set({ kind: "all" });
   };

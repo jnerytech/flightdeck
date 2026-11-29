@@ -294,3 +294,39 @@ describe("costs-scope: a project scope", () => {
     expect(screen.queryByRole("combobox", { name: "Projeto" }) === null).toBe(true); // NOSONAR: toBeNull/toBeUndefined would print the DOM node on failure
   });
 });
+
+// Issue #4948: each of these buttons removes its own notice, so the focus goes to the page title, not the body.
+describe("costs-scope: the focus after a notice's button", () => {
+  const onTitle = () => document.activeElement === document.querySelector("[data-slot=page-title]");
+  const press = async (button: HTMLElement) => {
+    await act(async () => {
+      button.focus();
+      fireEvent.click(button);
+    });
+    await settleMaybe(onTitle);
+  };
+
+  test("Show all hosts in the no-costs host notice hands the focus to the page title", async () => {
+    const { store } = await setup({ kind: "host", hostId: "hc" });
+    await act(async () => store.router.push({ name: "costs" }));
+    await settle(() => screen.queryByRole("button", { name: ptBR.scope.showAll }) !== null);
+    await press(screen.getByRole("button", { name: ptBR.scope.showAll }));
+    expect(onTitle(), `the focus is on ${document.activeElement?.tagName}`).toBe(true);
+  });
+
+  test("Show all hosts in the empty-project notice hands the focus to the page title", async () => {
+    const { store } = await setup({ kind: "project", projectKey: "github.com/x/none" });
+    await act(async () => store.router.push({ name: "costs" }));
+    await settle(() => screen.queryByRole("button", { name: ptBR.scope.showAll }) !== null);
+    await press(screen.getByRole("button", { name: ptBR.scope.showAll }));
+    expect(onTitle(), `the focus is on ${document.activeElement?.tagName}`).toBe(true);
+  });
+
+  test("a host button of the quota notice hands the focus to the page title", async () => {
+    const { store } = await setup();
+    await act(async () => store.router.push({ name: "costs" }));
+    await settle(() => total() === "US$ 7,00");
+    await press(screen.getByRole("button", { name: "alfa" }));
+    expect(onTitle(), `the focus is on ${document.activeElement?.tagName}`).toBe(true);
+  });
+});

@@ -60,3 +60,34 @@ describe("cost-chart: each project of the cost chart has its own hue and its own
     }
   });
 });
+
+// Issue #4949: 30 bars of 8 px and 4 px gaps are wider than a card at 360 px; the chart scrolls, not the page.
+describe("cost-chart: a long period scrolls inside the chart", () => {
+  const days = Array.from({ length: 30 }, (_, i) => `2026-11-${String(i + 1).padStart(2, "0")}`);
+  const render30 = () =>
+    render(
+      <TContext.Provider value={translator("en")}>
+        <DayChart
+          days={days}
+          byDay={[{ day: "2026-11-01", projectKey: "web", costUsd: 2 }]}
+          projects={["web"]}
+          label={(key) => key}
+        />
+      </TContext.Provider>,
+    );
+
+  test("the bars and their day labels sit in one scroll container, so they scroll together", () => {
+    render30();
+    const scroll = document.querySelector("[data-day]")?.closest("[data-chart-scroll]") ?? null;
+    expect(scroll).not.toBeNull();
+    expect(scroll?.querySelectorAll("[data-day]")).toHaveLength(30);
+    expect(scroll?.querySelectorAll("[data-day-label]")).toHaveLength(30);
+  });
+
+  test("the scroll container scrolls sideways and keeps room for a bar's focus ring", () => {
+    const start = css.indexOf("@utility chart-scroll {");
+    const body = start < 0 ? "" : css.slice(start, css.indexOf("\n}", start));
+    expect(body.includes("overflow-x: auto")).toBe(true);
+    expect(/padding(-block|-top)?:/.test(body)).toBe(true);
+  });
+});

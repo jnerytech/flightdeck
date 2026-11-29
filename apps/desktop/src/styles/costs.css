@@ -47,3 +47,13 @@
       color-mix(in oklch, var(--card) 50%, transparent) 3px 4px
     );
 }
+
+/*
+ * The day chart's scroller (issue #4949): a long period keeps its 8 px bars and scrolls sideways inside
+ * the card. The padding keeps a bar's focus ring from being cut; the margin gives it back.
+ */
+@utility chart-scroll {
+  overflow-x: auto;
+  padding: 0.125rem;
+  margin: -0.125rem;
+}
