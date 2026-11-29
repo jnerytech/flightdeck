@@ -256,6 +256,7 @@ export function ApprovalDevicesPanel(props: Readonly<{ store: AppStore; host: Ho
             <li key={key.keyId}>
               <ListRow
                 boxed
+                wrap
                 title={`${key.name} · ${t(key.keyId === status.thisKeyId ? "approvalDevices.thisDevice" : "approvalDevices.elsewhere")}`}
                 meta={t("approvalDevices.detail", {
                   client: key.client,
