@@ -76,13 +76,17 @@ export function FileImport(
         <>
           <ul aria-label={t("snippets.file.found")} className="flex flex-col gap-1 font-mono">
             {found.snippets.map((s) => (
-              <li key={s.name}>{s.name}</li>
+              <li key={s.name} className="break-words">
+                {s.name}
+              </li>
             ))}
           </ul>
           {found.errors.length > 0 && (
             <ul aria-label={t("snippets.file.errors")} className="list-disc pl-5 text-destructive">
               {found.errors.map((error) => (
-                <li key={error}>{error}</li>
+                <li key={error} className="break-words">
+                  {error}
+                </li>
               ))}
             </ul>
           )}
@@ -110,7 +114,9 @@ export function FileImport(
           role="status"
         >
           {message.map((line) => (
-            <p key={line}>{line}</p>
+            <p key={line} className="break-words">
+              {line}
+            </p>
           ))}
         </div>
       )}
