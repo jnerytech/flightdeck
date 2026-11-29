@@ -136,4 +136,27 @@ describe("fork from here: the guard outlives the button", () => {
     await second;
     expect(host.asked).toHaveLength(2);
   });
+
+  test("another session, or the same transcript on another host, is not held back", async () => {
+    const host = fakeStore();
+    const jobs = [
+      forkSession(host.store as never, "demo-alfa", "claude-1", "/work/app"),
+      forkSession(host.store as never, "demo-alfa", "claude-2", "/work/app"),
+      forkSession(host.store as never, "demo-beta", "claude-1", "/work/app"),
+    ];
+    host.answer(null);
+    await Promise.all(jobs);
+    expect(host.asked).toHaveLength(3);
+  });
+
+  test("a refused fork frees the session to be asked again", async () => {
+    const host = fakeStore();
+    const first = forkSession(host.store as never, "demo-alfa", "claude-1", "/work/app");
+    host.answer(null);
+    await first;
+    const second = forkSession(host.store as never, "demo-alfa", "claude-1", "/work/app");
+    host.answer(null);
+    await second;
+    expect(host.asked).toHaveLength(2);
+  });
 });

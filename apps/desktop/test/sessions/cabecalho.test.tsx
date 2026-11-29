@@ -94,7 +94,9 @@ describe("sessao-cabecalho: the session header at narrow widths", () => {
     expect(path).not.toBeNull();
     const end = within(menu).getByRole("button", { name: "End" });
     // The path is read first: it comes before the End button in the menu.
-    expect(((path as HTMLElement).compareDocumentPosition(end) & 4) !== 0).toBe(true);
+    expect(
+      ((path as HTMLElement).compareDocumentPosition(end) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
+    ).toBe(true);
   });
 
   test("wide: no menu carries the path a second time", async () => {
