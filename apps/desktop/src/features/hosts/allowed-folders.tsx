@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { useT } from "@/i18n/context";
 import type { AppStore, HostView } from "@/lib/app-store";
@@ -13,6 +13,7 @@ export function AllowedFolders(props: Readonly<{ store: AppStore; host: HostView
   const t = useT();
   const [folder, setFolder] = useState("");
   const [asking, setAsking] = useState(false);
+  const field = useRef<HTMLInputElement>(null);
   const roots = host.info?.allowedRoots ?? [];
   // Issue #181: an offline host cannot take a folder; the row says so instead of "type the folder".
   const online = host.status === "online";
@@ -29,6 +30,7 @@ export function AllowedFolders(props: Readonly<{ store: AppStore; host: HostView
         <Input
           aria-label={t("hostPage.rootsInput")}
           data-folder-field
+          ref={field}
           placeholder={t("hostPage.rootsPlaceholder")}
           className="w-80"
           disabled={!online}
@@ -65,7 +67,12 @@ export function AllowedFolders(props: Readonly<{ store: AppStore; host: HostView
           onCancel={() => setAsking(false)}
           onConfirm={() => {
             setAsking(false);
-            void store.roster.allowRoot(host.id, folder.trim()).then((ok) => ok && setFolder(""));
+            void store.roster.allowRoot(host.id, folder.trim()).then((ok) => {
+              if (!ok) return;
+              setFolder("");
+              // Add turns off with the empty box and takes the focus with it: the field takes it, for the next folder (#4966).
+              field.current?.focus();
+            });
           }}
         />
       )}
