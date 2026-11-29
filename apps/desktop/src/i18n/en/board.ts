@@ -623,6 +623,7 @@ export const board = {
     keptItem: "Kept: {branch} ({reason})",
     lowDisk: "Free disk space is under 10%: {free} of {total} left.",
     empty: "No worktrees under .flightdeck/worktrees.",
+    noMatch: "No worktree matches this filter.",
     loading: "Reading the worktrees…",
     readFailed: "The worktrees of this host could not be read.",
     retry: "Try again",

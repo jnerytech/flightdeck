@@ -254,34 +254,43 @@ export function HostWorktrees(props: Readonly<{ store: AppStore; host: HostView 
             <p className="text-muted-foreground text-sm">{t("worktrees.empty")}</p>
           ) : (
             <>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setPicked(removable.filter((i) => i.suggested).map((i) => i.path))}
-                >
-                  {t("worktrees.selectSuggested")}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setPicked(removable.map((i) => i.path))}
-                >
-                  {t("worktrees.selectAll")}
-                </Button>
-              </div>
-              <ul className="flex flex-col">
-                {shown.map((item) => (
-                  <Row
-                    key={item.path}
-                    item={item}
-                    t={t}
-                    lang={lang}
-                    checked={picked.includes(item.path)}
-                    onToggle={() => toggle(item.path)}
-                  />
-                ))}
-              </ul>
+              {shown.length === 0 ? (
+                // A filter can hide every row: the select buttons and the list would sit over nothing.
+                <p className="text-muted-foreground text-sm">{t("worktrees.noMatch")}</p>
+              ) : (
+                <>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        setPicked(removable.filter((i) => i.suggested).map((i) => i.path))
+                      }
+                    >
+                      {t("worktrees.selectSuggested")}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setPicked(removable.map((i) => i.path))}
+                    >
+                      {t("worktrees.selectAll")}
+                    </Button>
+                  </div>
+                  <ul className="flex flex-col">
+                    {shown.map((item) => (
+                      <Row
+                        key={item.path}
+                        item={item}
+                        t={t}
+                        lang={lang}
+                        checked={picked.includes(item.path)}
+                        onToggle={() => toggle(item.path)}
+                      />
+                    ))}
+                  </ul>
+                </>
+              )}
               {/* The reason is a line of the panel, not ActionButton's box hung off the button: at 390 px
                   that box covered the next group (#3999, as #3862 for the host overview). */}
               <ActionButton
