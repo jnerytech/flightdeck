@@ -101,7 +101,7 @@ describe("board-delete-move-focus-ui: the focus after a delete or a move the hos
       await act(async () => {
         if (confirm) fireEvent.click(confirm);
       });
-      await settleMaybe(() => dialog() === null);
+      expect(await settleMaybe(() => dialog() === null)).toBe(true);
       // The person goes to B once the dialog's close is over: before it, the close would take the focus back.
       expect(await settleMaybe(onBoard)).toBe(true);
       await act(async () => {
