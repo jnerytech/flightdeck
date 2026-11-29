@@ -258,7 +258,7 @@ function HistoryHits(
   return (
     <section className="flex flex-col gap-1">
       <h3 className="px-2 font-medium text-muted-foreground text-xs">{t("searchUi.history")}</h3>
-      <output className="flex flex-col px-2 text-muted-foreground text-xs">
+      <output className="flex flex-col wrap-anywhere px-2 text-muted-foreground text-xs">
         {search.waiting.map((id) => (
           <span key={id}>{t("searchUi.searching", { host: props.name(id) })}</span>
         ))}
@@ -535,12 +535,12 @@ export function GlobalSearch(
       </form>
       <output
         data-slot="palette-status"
-        className={statusShown ? "text-muted-foreground text-sm" : "sr-only"}
+        className={statusShown ? "wrap-anywhere text-muted-foreground text-sm" : "sr-only"}
       >
         {status}
       </output>
       {unread.length > 0 && query.trim() !== "" && actionsOf === null && (
-        <output className="text-muted-foreground text-xs">
+        <output className="wrap-anywhere text-muted-foreground text-xs">
           {t("searchUi.unread", {
             hosts: hosts
               .filter((h) => unread.includes(h.id))
