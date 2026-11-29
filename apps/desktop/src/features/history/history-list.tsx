@@ -1,13 +1,13 @@
 import type { HistorySessionSummary } from "@flightdeck/protocol";
 import { History } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { HubView } from "@/features/sessions/index.ts";
 import { ViewToggle } from "@/features/sessions/ui.ts";
 import type { Density } from "@/features/shell/index.ts";
 import { cn } from "@/lib/utils";
-import { useMinLoading } from "@/shared/hooks/index.ts";
+import { useMinLoading, useRetryFocus } from "@/shared/hooks/index.ts";
 import {
   CardGrid,
   CheckField,
@@ -83,6 +83,9 @@ export function HistoryList(
   /** The last read was refused: the screen says so and offers Try again, not the skeleton for ever. */
   const [failed, setFailed] = useState(false);
   const loading = useMinLoading(sessions === null && !failed);
+  const retryFocus = useRetryFocus();
+  /** Ends the wait of a Try again when the read it started answers. */
+  const answered = useRef<(() => void) | null>(null);
   const { t } = store.i18n;
   /** Lines or cards: the same choice as the hub's. */
   const [view, setView] = useState<HubView>(() => store.viewPrefs.hubView());
@@ -115,13 +118,16 @@ export function HistoryList(
     setFailed(false);
     void store.history.list(hostId, { ...filter, hideAutomated }).then((result) => {
       if (!live) return;
-      if (!result) {
+      if (result) {
+        setSessions(result.sessions);
+        setAutomatedCount(result.automatedCount ?? 0);
+      } else {
         // The store sent the reason to the banner; the screen says it and offers another read.
         setFailed(true);
-        return;
       }
-      setSessions(result.sessions);
-      setAutomatedCount(result.automatedCount ?? 0);
+      // A Try again waits for this answer before it moves the focus.
+      answered.current?.();
+      answered.current = null;
     });
     return () => {
       live = false;
@@ -254,14 +260,22 @@ export function HistoryList(
           )}
         </Inline>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto p-2">
+      <div ref={retryFocus.holder} className="min-h-0 flex-1 overflow-y-auto p-2">
         {loading && <LoadingState label={t("states.loadingSessions")} />}
         {failed && (
           <ErrorState
             message={t("historyUi.loadFailed")}
             retryLabel={t("historyUi.retry")}
             // A copy of the applied filters is a new value, so the effect reads once more.
-            onRetry={() => setFilter({ ...filter })}
+            onRetry={() =>
+              void retryFocus.retry(
+                () =>
+                  new Promise<void>((done) => {
+                    answered.current = done;
+                    setFilter({ ...filter });
+                  }),
+              )
+            }
           />
         )}
         {/* Issue #180: an empty list says why: the hidden automated runs, the filters, or nothing yet. */}

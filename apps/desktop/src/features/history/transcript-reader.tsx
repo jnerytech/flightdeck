@@ -7,6 +7,7 @@ import { Message, SessionHeader, SessionPane, Timeline, ToolRow } from "@/featur
 import { useStoreState } from "@/lib/use-store";
 import { cn } from "@/lib/utils";
 import { ConfirmDialog, IconActionButton } from "@/shared/feedback/index.ts";
+import { useRetryFocus } from "@/shared/hooks/index.ts";
 import { EmptyState, ErrorState, LoadingState, Note } from "@/shared/layout/index.ts";
 import { basename, isInside } from "@/shared/lib/index.ts";
 import { Markdown } from "@/shared/markdown/index.ts";
@@ -75,6 +76,9 @@ export function TranscriptReader(
   // request that failed (with Try again). The screen only opens on an online host.
   const [load, setLoad] = useState<"loading" | "missing" | "failed" | "ready">("loading");
   const [attempt, setAttempt] = useState(0);
+  const retryFocus = useRetryFocus();
+  /** Ends the wait of a Try again when the read it started answers. */
+  const answered = useRef<(() => void) | null>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new attempt reads the page again
   useEffect(() => {
     let live = true;
@@ -88,8 +92,12 @@ export function TranscriptReader(
       })
       .then((page) => {
         if (!live) return;
+        // A Try again waits for this answer before it moves the focus.
+        const done = answered.current;
+        answered.current = null;
         if (!page) {
           setLoad(reason === "transcript_not_indexed" ? "missing" : "failed");
+          done?.();
           return;
         }
         setLoad("ready");
@@ -102,6 +110,7 @@ export function TranscriptReader(
         setNext(page.nextCursor);
         atEnd.current = page.nextCursor === null;
         setPrev(page.prevCursor);
+        done?.();
       });
     return () => {
       live = false;
@@ -188,194 +197,207 @@ export function TranscriptReader(
   const why = session ? t(whyKey, { folder: session.cwd }) : null;
   return (
     <SessionPane>
-      <SessionHeader
-        title={session?.title ?? t("external.untitled")}
-        {...(session ? { subtitle: `${props.hostName} · ${basename(session.cwd)}` } : {})}
-        {...(session
-          ? {
-              controls: (
-                <>
-                  {session.maybeActive && (
-                    <span className="text-status-needs-you text-xs">{t("reader.maybeActive")}</span>
-                  )}
-                  <Button
-                    size="sm"
-                    disabled={blocked}
-                    // Two processes writing the same conversation corrupt it: ask first.
-                    onClick={() =>
-                      session.maybeActive || live.held ? setConfirming(true) : void resume(false)
-                    }
-                  >
-                    {t("reader.continue")}
-                  </Button>
-                  <IconActionButton
-                    label={t("reader.copyCommand")}
-                    onClick={() =>
-                      void store.system
-                        .copyText(`claude --resume ${target.claudeSessionId}`)
-                        .then((ok) => setCopied(ok))
-                    }
-                  >
-                    <Copy aria-hidden="true" />
-                  </IconActionButton>
-                  {copied && (
-                    <span className="text-muted-foreground text-xs">{t("reader.copied")}</span>
-                  )}
-                  {store.terminals.embedded(target.hostId) && (
+      {/* The holder adds no box (`contents`): every state of the reader sits in it, so the focus can move once Try again has been answered. */}
+      <div ref={retryFocus.holder} className="contents">
+        <SessionHeader
+          title={session?.title ?? t("external.untitled")}
+          {...(session ? { subtitle: `${props.hostName} · ${basename(session.cwd)}` } : {})}
+          {...(session
+            ? {
+                controls: (
+                  <>
+                    {session.maybeActive && (
+                      <span className="text-status-needs-you text-xs">
+                        {t("reader.maybeActive")}
+                      </span>
+                    )}
                     <Button
-                      variant="outline"
                       size="sm"
                       disabled={blocked}
+                      // Two processes writing the same conversation corrupt it: ask first.
                       onClick={() =>
-                        live.guarded(() =>
-                          store.terminals.openClaude(target.hostId, {
-                            cwd: session.cwd,
-                            claudeSessionId: target.claudeSessionId,
-                          }),
-                        )
+                        session.maybeActive || live.held ? setConfirming(true) : void resume(false)
                       }
                     >
-                      {t("claudeHere.resume")}
+                      {t("reader.continue")}
                     </Button>
-                  )}
-                </>
-              ),
+                    <IconActionButton
+                      label={t("reader.copyCommand")}
+                      onClick={() =>
+                        void store.system
+                          .copyText(`claude --resume ${target.claudeSessionId}`)
+                          .then((ok) => setCopied(ok))
+                      }
+                    >
+                      <Copy aria-hidden="true" />
+                    </IconActionButton>
+                    {copied && (
+                      <span className="text-muted-foreground text-xs">{t("reader.copied")}</span>
+                    )}
+                    {store.terminals.embedded(target.hostId) && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={blocked}
+                        onClick={() =>
+                          live.guarded(() =>
+                            store.terminals.openClaude(target.hostId, {
+                              cwd: session.cwd,
+                              claudeSessionId: target.claudeSessionId,
+                            }),
+                          )
+                        }
+                      >
+                        {t("claudeHere.resume")}
+                      </Button>
+                    )}
+                  </>
+                ),
+              }
+            : {})}
+        />
+        {awaiting && (
+          <Note>
+            <output className="block text-status-needs-you">
+              {t(awaiting === "plan" ? "reader.awaitingPlan" : "reader.awaitingQuestion")}
+            </output>
+          </Note>
+        )}
+        {session && blocked && (
+          <Note>
+            <p className="text-status-needs-you">{why}</p>
+            {!gone && (
+              <Button size="sm" variant="outline" onClick={() => setAllowing(true)}>
+                {t("toast.allowRoot")}
+              </Button>
+            )}
+          </Note>
+        )}
+        {allowing && session && (
+          <ConfirmDialog
+            message={t("toast.allowRootMessage", { host: props.hostName, folder: session.cwd })}
+            confirmLabel={t("toast.allowRoot")}
+            onCancel={() => setAllowing(false)}
+            onConfirm={() => {
+              setAllowing(false);
+              void store.roster.allowRoot(target.hostId, session.cwd);
+            }}
+          />
+        )}
+        {live.dialog}
+        {confirming && (
+          <div className="m-3 flex flex-col gap-3 rounded-lg border border-status-needs-you/40 p-4 text-sm">
+            <p>{t("reader.confirm")}</p>
+            <div className="flex gap-2">
+              <Button size="sm" onClick={() => void resume(true)}>
+                {t("reader.continueAnyway")}
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => setConfirming(false)}>
+                {t("common.cancel")}
+              </Button>
+            </div>
+          </div>
+        )}
+        {load === "loading" && <LoadingState label={t("reader.loading")} />}
+        {load === "missing" && (
+          <EmptyState
+            icon={History}
+            title={t("reader.missing", { host: props.hostName })}
+            action={
+              <Button variant="outline" onClick={() => store.router.push({ name: "hub" })}>
+                {t("reader.back")}
+              </Button>
             }
-          : {})}
-      />
-      {awaiting && (
-        <Note>
-          <output className="block text-status-needs-you">
-            {t(awaiting === "plan" ? "reader.awaitingPlan" : "reader.awaitingQuestion")}
-          </output>
-        </Note>
-      )}
-      {session && blocked && (
-        <Note>
-          <p className="text-status-needs-you">{why}</p>
-          {!gone && (
-            <Button size="sm" variant="outline" onClick={() => setAllowing(true)}>
-              {t("toast.allowRoot")}
+          />
+        )}
+        {load === "failed" && (
+          <ErrorState
+            message={t("reader.failed", { host: props.hostName })}
+            retryLabel={t("reader.retry")}
+            onRetry={() =>
+              void retryFocus.retry(
+                () =>
+                  new Promise<void>((done) => {
+                    answered.current = done;
+                    setAttempt((n) => n + 1);
+                  }),
+              )
+            }
+          />
+        )}
+        <Timeline
+          role="log"
+          aria-label={t("reader.transcript")}
+          ref={log}
+          onScroll={(e) => {
+            const el = e.currentTarget;
+            following.current = el.scrollHeight - el.scrollTop - el.clientHeight <= END_SLACK_PX;
+            lastHeight.current = el.scrollHeight;
+            if (next && el.scrollTop + el.clientHeight >= el.scrollHeight - NEAR_END_PX) {
+              void loadPage(next, "after");
+            }
+          }}
+        >
+          {prev && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="self-center"
+              onClick={() => void loadPage(prev, "before")}
+            >
+              {t("reader.loadPrevious")}
             </Button>
           )}
-        </Note>
-      )}
-      {allowing && session && (
-        <ConfirmDialog
-          message={t("toast.allowRootMessage", { host: props.hostName, folder: session.cwd })}
-          confirmLabel={t("toast.allowRoot")}
-          onCancel={() => setAllowing(false)}
-          onConfirm={() => {
-            setAllowing(false);
-            void store.roster.allowRoot(target.hostId, session.cwd);
-          }}
-        />
-      )}
-      {live.dialog}
-      {confirming && (
-        <div className="m-3 flex flex-col gap-3 rounded-lg border border-status-needs-you/40 p-4 text-sm">
-          <p>{t("reader.confirm")}</p>
-          <div className="flex gap-2">
-            <Button size="sm" onClick={() => void resume(true)}>
-              {t("reader.continueAnyway")}
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => setConfirming(false)}>
-              {t("common.cancel")}
-            </Button>
-          </div>
-        </div>
-      )}
-      {load === "loading" && <LoadingState label={t("reader.loading")} />}
-      {load === "missing" && (
-        <EmptyState
-          icon={History}
-          title={t("reader.missing", { host: props.hostName })}
-          action={
-            <Button variant="outline" onClick={() => store.router.push({ name: "hub" })}>
-              {t("reader.back")}
-            </Button>
-          }
-        />
-      )}
-      {load === "failed" && (
-        <ErrorState
-          message={t("reader.failed", { host: props.hostName })}
-          retryLabel={t("reader.retry")}
-          onRetry={() => setAttempt((n) => n + 1)}
-        />
-      )}
-      <Timeline
-        role="log"
-        aria-label={t("reader.transcript")}
-        ref={log}
-        onScroll={(e) => {
-          const el = e.currentTarget;
-          following.current = el.scrollHeight - el.scrollTop - el.clientHeight <= END_SLACK_PX;
-          lastHeight.current = el.scrollHeight;
-          if (next && el.scrollTop + el.clientHeight >= el.scrollHeight - NEAR_END_PX) {
-            void loadPage(next, "after");
-          }
-        }}
-      >
-        {prev && (
-          <Button
-            variant="outline"
-            size="sm"
-            className="self-center"
-            onClick={() => void loadPage(prev, "before")}
-          >
-            {t("reader.loadPrevious")}
-          </Button>
-        )}
-        {messages.map((m) => {
-          const focused = m.uuid === target.focusUuid;
-          if (m.kind !== "message") {
+          {messages.map((m) => {
+            const focused = m.uuid === target.focusUuid;
+            if (m.kind !== "message") {
+              return (
+                <p
+                  key={m.uuid}
+                  data-uuid={m.uuid}
+                  className="text-center text-muted-foreground text-xs"
+                  aria-current={focused ? "true" : undefined}
+                >
+                  {m.text}
+                </p>
+              );
+            }
             return (
-              <p
+              <Message
                 key={m.uuid}
+                from={m.role === "user" ? "user" : "assistant"}
                 data-uuid={m.uuid}
-                className="text-center text-muted-foreground text-xs"
-                aria-current={focused ? "true" : undefined}
+                {...(focused ? { "aria-current": "true" as const } : {})}
+                className={cn(focused && "ring-2 ring-ring")}
               >
-                {m.text}
-              </p>
+                {m.role === "assistant"
+                  ? messageParts(m.text).map((part, index, parts) =>
+                      part.kind === "tool" ? (
+                        <ToolRow
+                          // biome-ignore lint/suspicious/noArrayIndexKey: the parts of a stored message do not move
+                          key={index} // NOSONAR: the parts of a stored message do not move
+                          name={part.name}
+                          input={part.input}
+                          label={t("reader.tool", { name: part.name })}
+                          load={toolLoad(
+                            m.uuid,
+                            parts.slice(0, index).filter((p) => p.kind === "tool").length,
+                          )}
+                        />
+                      ) : (
+                        <Markdown
+                          // biome-ignore lint/suspicious/noArrayIndexKey: same
+                          key={index} // NOSONAR: the parts of a stored message do not move
+                          text={part.text}
+                        />
+                      ),
+                    )
+                  : m.text}
+              </Message>
             );
-          }
-          return (
-            <Message
-              key={m.uuid}
-              from={m.role === "user" ? "user" : "assistant"}
-              data-uuid={m.uuid}
-              {...(focused ? { "aria-current": "true" as const } : {})}
-              className={cn(focused && "ring-2 ring-ring")}
-            >
-              {m.role === "assistant"
-                ? messageParts(m.text).map((part, index, parts) =>
-                    part.kind === "tool" ? (
-                      <ToolRow
-                        // biome-ignore lint/suspicious/noArrayIndexKey: the parts of a stored message do not move
-                        key={index} // NOSONAR: the parts of a stored message do not move
-                        name={part.name}
-                        input={part.input}
-                        label={t("reader.tool", { name: part.name })}
-                        load={toolLoad(
-                          m.uuid,
-                          parts.slice(0, index).filter((p) => p.kind === "tool").length,
-                        )}
-                      />
-                    ) : (
-                      <Markdown
-                        // biome-ignore lint/suspicious/noArrayIndexKey: same
-                        key={index} // NOSONAR: the parts of a stored message do not move
-                        text={part.text}
-                      />
-                    ),
-                  )
-                : m.text}
-            </Message>
-          );
-        })}
-      </Timeline>
+          })}
+        </Timeline>
+      </div>
     </SessionPane>
   );
 }

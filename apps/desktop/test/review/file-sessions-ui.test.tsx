@@ -90,6 +90,52 @@ describe("the file's sessions popover tells reading, failing and none apart (#42
       expect(screen.queryByText(w.failed)).toBeNull();
     });
 
+    // #4815: the pressed Try again leaves the popover; the focus must stay inside it.
+    test(`${lang}: after Try again lists the sessions, the popover's content holds the focus`, async () => {
+      await opened(lang, [new RequestError("unavailable", "no index"), { sessions: [session] }]);
+      expect(await settleMaybe(() => screen.queryByText(w.failed) !== null)).toBe(true);
+      const again = screen.getByRole("button", { name: w.retry });
+      await act(async () => {
+        again.focus();
+        fireEvent.click(again);
+      });
+      expect(await settleMaybe(() => screen.queryByText("Fix the parser") !== null)).toBe(true);
+      expect(
+        await settleMaybe(
+          () =>
+            document.activeElement?.getAttribute("tabindex") === "-1" &&
+            (document.activeElement?.textContent ?? "").includes("Fix the parser"),
+          1000,
+        ),
+      ).toBe(true);
+    });
+
+    test(`${lang}: after Try again is refused again, the new Try again takes the focus`, async () => {
+      let refuse = () => {};
+      const held = new Promise<unknown>((_, reject) => {
+        refuse = () => reject(new RequestError("unavailable", "no index"));
+      });
+      await opened(lang, [new RequestError("unavailable", "no index"), held]);
+      expect(await settleMaybe(() => screen.queryByText(w.failed) !== null)).toBe(true);
+      const again = screen.getByRole("button", { name: w.retry });
+      await act(async () => {
+        again.focus();
+        fireEvent.click(again);
+      });
+      expect(
+        await settleMaybe(() => screen.queryByRole("button", { name: w.retry }) === null),
+      ).toBe(true);
+      await act(async () => refuse());
+      expect(
+        await settleMaybe(
+          () =>
+            screen.queryByRole("button", { name: w.retry }) !== null &&
+            document.activeElement === screen.queryByRole("button", { name: w.retry }),
+          1000,
+        ),
+      ).toBe(true);
+    });
+
     test(`${lang}: a host that answers with none says so`, async () => {
       await opened(lang, [{ sessions: [] }]);
       await uiIdle();
