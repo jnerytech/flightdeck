@@ -124,6 +124,8 @@
   display: flex;
   min-width: 0;
   align-items: center;
+  /* A long model id and the mode chip share the line: it wraps when the window is narrow (#4920). */
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 0.75rem;
   border: 0;
@@ -165,6 +167,10 @@
 /* The mode chip under the composer and its menu: a pill that opens a list of rows (name, what it does, number). */
 @utility mode-chip {
   display: inline-flex;
+  /* A model id with no spaces breaks at the row's edge instead of overflowing it (#4920). */
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: left;
   align-items: center;
   gap: 0.25rem;
   border: 1px solid var(--color-border);
