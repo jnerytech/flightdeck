@@ -1071,6 +1071,7 @@ describe("linha-do-tempo-falhas: where the keyboard starts (#4641)", () => {
     await click("Try again");
     const list = screen.queryByRole("list", { name: "Turns" });
     expect(list).not.toBeNull();
-    expect(document.activeElement?.contains(list)).toBe(true);
+    // The scroll box that holds the list, not the body and not a turn's row.
+    expect(document.activeElement === list?.parentElement).toBe(true);
   });
 });
