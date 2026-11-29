@@ -2,6 +2,7 @@ import type { HooksStatusResult } from "@flightdeck/protocol";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useT } from "@/i18n/context";
 import { ActionButton, ConfirmDialog, InlineNotice } from "@/shared/feedback/index.ts";
+import { focusLost } from "@/shared/hooks/index.ts";
 import { ErrorState, FieldRow, Panel } from "@/shared/layout/index.ts";
 import type { Key } from "../../i18n/index.ts";
 import type { AppStore, HostView } from "../../lib/app-store.ts";
@@ -156,6 +157,15 @@ export function useHostHooks(
       destructive={confirming === "uninstall"}
       onConfirm={() => void apply()}
       onCancel={() => setConfirming(null)}
+      // The pressed button is off while its write runs, so the dialog's own return would drop the focus on
+      // the page: a cancel goes back to the button, and a confirmation leaves it to the effect that runs
+      // when the write ends (#4997).
+      onRestoreFocus={(confirmed) => {
+        if (confirmed) return;
+        buttons.current[confirming]?.focus();
+        // The host dropped while the dialog was open: both buttons are off and take none.
+        if (focusLost()) panel.current?.focus();
+      }}
     />
   );
   return { refresh, section, dialog };
