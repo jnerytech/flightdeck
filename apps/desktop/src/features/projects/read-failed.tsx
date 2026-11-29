@@ -15,7 +15,10 @@ export function ReadFailed(props: Readonly<{ store: AppStore; onRetry(): Promise
   const title = useRef<HTMLElement | null>(null);
   const [finished, setFinished] = useState(0);
   useEffect(() => {
-    if (finished > 0) button.current?.focus();
+    if (finished === 0) return;
+    // Only when the focus was lost with the busy button: a control the person moved to keeps it.
+    const focus = document.activeElement;
+    if (!focus || focus === document.body || focus === button.current) button.current?.focus();
   }, [finished]);
   useEffect(
     () => () => {
