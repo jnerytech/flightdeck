@@ -25,7 +25,7 @@ import { WorktreeChip } from "@/features/projects/ui.ts";
 import { RoiCard } from "@/features/roi/ui.ts";
 import { useStoreSlice } from "@/lib/use-store";
 import { InlineNotice } from "@/shared/feedback/index.ts";
-import { useMinLoading } from "@/shared/hooks/index.ts";
+import { useMinLoading, useRetryFocus } from "@/shared/hooks/index.ts";
 import { EmptyState, LoadingState, Page } from "@/shared/layout/index.ts";
 import { useWidth } from "@/shared/lib/index.ts";
 import type { Key } from "../../i18n/index.ts";
@@ -86,6 +86,8 @@ export const BoardView = memo(function BoardView(props: {
   const { store, hostId, projectId } = props;
   const state = useStoreSlice(store, BOARDVIEW_KEYS);
   const { project, setProject, loadFailed, loadBoard } = useBoardProject(store, hostId, projectId);
+  /** Try again on a failed load: when the board ends loading, the focus goes into the body (#4811). */
+  const { holder: bodyHolder, retry: retryLoad } = useRetryFocus();
   const contracts: ContractOverrides = project?.contractByColumn ?? {};
   /** Starting a card with no acceptance criteria asks first (issue #78). */
   const startAsk = useStartAsk({
@@ -97,6 +99,22 @@ export const BoardView = memo(function BoardView(props: {
   /** Phase 31: only the cards that wait for a blocker. */
   const [onlyBlocked, setOnlyBlocked] = useState(false);
   const loading = useMinLoading(project === null && !loadFailed);
+  /**
+   * Try again's read: it ends when the board or the new error is on screen, not when the host answers,
+   * because the loading shape is held a moment longer and the focus needs a button to go to (#4811).
+   */
+  const loadingNow = useRef(loading);
+  loadingNow.current = loading;
+  const shapeGone = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    if (loading) return;
+    shapeGone.current?.();
+    shapeGone.current = null;
+  }, [loading]);
+  const reloadBoard = async () => {
+    await loadBoard();
+    if (loadingNow.current) await new Promise<void>((done) => (shapeGone.current = done));
+  };
   /** The host while it is offline: the board on screen is its last state (#4507). An unauthorized or incompatible host has its own reason on its page. */
   const thisHost = state.hosts.find((h) => h.id === hostId);
   const hostOffline = thisHost?.status === "offline" ? thisHost : null;
@@ -389,11 +407,15 @@ export const BoardView = memo(function BoardView(props: {
         </>
       }
     >
-      <div className="board-body">
+      <div
+        className="board-body focus-visible:outline-2 focus-visible:outline-ring"
+        ref={bodyHolder}
+        tabIndex={-1}
+      >
         {withRoi && project && <RoiCard store={store} hostId={hostId} project={project} />}
         {loading && <LoadingState label={t("states.loadingBoard")} shape="columns" />}
         {!loading && !project && loadFailed && (
-          <BoardLoadError t={t} onRetry={() => void loadBoard()} />
+          <BoardLoadError t={t} onRetry={() => void retryLoad(reloadBoard)} />
         )}
         {!loading && project && all.length === 0 && (
           <EmptyState

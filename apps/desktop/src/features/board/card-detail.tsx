@@ -1,5 +1,5 @@
 import type { StepRun, WorkflowInfo } from "@flightdeck/protocol";
-import { memo, useEffect, useRef, useState } from "react";
+import { memo, type ReactNode, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { CardSyncLog } from "@/features/board/board-sync";
 import { CardAdjustment, CardRuns } from "@/features/board/card-adjustment";
@@ -18,6 +18,7 @@ import { reasonText, refusalText } from "@/i18n/errors";
 import { useStoreSlice } from "@/lib/use-store";
 import { cn } from "@/lib/utils";
 import { InlineNotice } from "@/shared/feedback/index.ts";
+import { useRetryFocus } from "@/shared/hooks/index.ts";
 import { EmptyState, ErrorState, LoadingState, Page, Stack } from "@/shared/layout/index.ts";
 import { type AppStore, sessionKey } from "../../lib/app-store.ts";
 import type { HostResult } from "../../lib/kernel.ts";
@@ -146,35 +147,50 @@ export const CardDetail = memo(function CardDetail(props: {
    * does not have is gone; any other refusal is a card that could not be read, with its reason (#4478).
    */
   const [lookup, setLookup] = useState<{ key: string; refused: Refused | null } | null>(null);
-  const [lookups, setLookups] = useState(0);
+  /** Counts the lookups: an answer that comes after a newer one was sent is dropped. */
+  const lookups = useRef(0);
+  const { holder: lookupHolder, retry: retryLookup } = useRetryFocus();
   /** Try again is asking: the failure block stays, so the focus stays on its button. */
   const [retrying, setRetrying] = useState(false);
   const key = sessionKey(hostId, cardId);
   const asked = lookup?.key === key;
   const refused = asked ? lookup.refused : null;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `lookups` only asks again, after Try again
+  const askHost = async () => {
+    lookups.current += 1;
+    const mine = lookups.current;
+    const result = await store.hostRequest(hostId, "card.get", { cardId });
+    if (mine !== lookups.current) return;
+    // A host before v0.37.22 sends the code `not_found` alone, with no reason.
+    const gone =
+      result.ok ||
+      result.reason === "card_not_found" ||
+      (result.reason === undefined && result.code === "not_found");
+    setLookup({ key, refused: gone ? null : result });
+    setRetrying(false);
+  };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `askHost` is made anew each render; the lookup restarts with the card
   useEffect(() => {
     if (!missing) return;
-    let live = true;
-    void store.hostRequest(hostId, "card.get", { cardId }).then((result) => {
-      if (!live) return;
-      // A host before v0.37.22 sends the code `not_found` alone, with no reason.
-      const gone =
-        result.ok ||
-        result.reason === "card_not_found" ||
-        (result.reason === undefined && result.code === "not_found");
-      setLookup({ key, refused: gone ? null : result });
-      setRetrying(false);
-    });
+    void askHost();
     return () => {
-      live = false;
+      lookups.current += 1;
     };
-  }, [store, hostId, cardId, missing, key, lookups]);
+  }, [store, hostId, cardId, missing, key]);
 
   if (!card) {
-    if (!asked) return <LoadingState label={t("cardUi.loadingTitle")} />;
+    // One holder for the three states, so the focus has a place to go when Try again removes its button (#4811).
+    const held = (body: ReactNode) => (
+      <div
+        ref={lookupHolder}
+        tabIndex={-1}
+        className="focus-visible:outline-2 focus-visible:outline-ring"
+      >
+        {body}
+      </div>
+    );
+    if (!asked) return held(<LoadingState label={t("cardUi.loadingTitle")} />);
     if (refused !== null) {
-      return (
+      return held(
         <Stack gap={3}>
           <ErrorState
             message={
@@ -186,16 +202,16 @@ export const CardDetail = memo(function CardDetail(props: {
             onRetry={() => {
               if (retrying) return;
               setRetrying(true);
-              setLookups((n) => n + 1);
+              void retryLookup(askHost);
             }}
           />
           <Button variant="outline" className="self-start" onClick={props.onBack}>
             {t("cardUi.back")}
           </Button>
-        </Stack>
+        </Stack>,
       );
     }
-    return (
+    return held(
       <EmptyState
         title={t("cardUi.notFound")}
         action={
@@ -203,7 +219,7 @@ export const CardDetail = memo(function CardDetail(props: {
             {t("cardUi.back")}
           </Button>
         }
-      />
+      />,
     );
   }
 

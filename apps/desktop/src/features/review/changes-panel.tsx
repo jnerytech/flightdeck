@@ -522,7 +522,7 @@ export function ChangesPanel(
         <ReviewList
           comments={comments}
           onUpdate={updateComment}
-          onRemove={(id) => void removeComment(id)}
+          onRemove={removeComment}
           onSend={send}
           {...(props.onCompose
             ? {

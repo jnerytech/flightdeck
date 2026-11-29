@@ -1,8 +1,9 @@
 import type { PrComment } from "@flightdeck/protocol";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { useT } from "@/i18n/context";
 import { ActionButton } from "@/shared/feedback/index.ts";
+import { useRetryFocus } from "@/shared/hooks/index.ts";
 import { ErrorState, LoadingState } from "@/shared/layout/index.ts";
 import type { AppStore } from "../../lib/app-store.ts";
 import { isExternalAuthor } from "./domain/review.ts";
@@ -33,32 +34,43 @@ export function PrComments(
   const { store, hostId, cardId } = props;
   const [comments, setComments] = useState<PrComment[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
   const [picked, setPicked] = useState<Set<string> | null>(null);
+  const { holder, retry } = useRetryFocus();
+  /** Counts the reads: an answer that comes after a newer read started (a retry, a new moment) is dropped. */
+  const reads = useRef(0);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `moment` is the trigger
+  const read = async () => {
+    reads.current += 1;
+    const mine = reads.current;
+    const result = await store.hostCommand(hostId, "pr.comments", { cardId });
+    if (mine !== reads.current) return;
+    // A refusal is `null`: it is a failed read, not a PR with no comments.
+    setFailed(result === null);
+    if (result) setComments(result.comments);
+    // A failed read leaves no marks: the diff must not count comments the list no longer shows.
+    props.onRead?.(result ? result.comments : []);
+  };
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `moment` is the trigger, and `read` is made anew each render
   useEffect(() => {
-    // An answer that comes after a newer read started (a retry, a new moment) is dropped.
-    let current = true;
-    void store.hostCommand(hostId, "pr.comments", { cardId }).then((result) => {
-      if (!current) return;
-      // A refusal is `null`: it is a failed read, not a PR with no comments.
-      setFailed(result === null);
-      if (result) setComments(result.comments);
-      // A failed read leaves no marks: the diff must not count comments the list no longer shows.
-      props.onRead?.(result ? result.comments : []);
-    });
+    void read();
     return () => {
-      current = false;
+      reads.current += 1;
     };
-  }, [store, hostId, cardId, props.moment, attempt]);
+  }, [store, hostId, cardId, props.moment]);
 
   // Gone from the screen (another tab): the diff marks nothing.
   // biome-ignore lint/correctness/useExhaustiveDependencies: only on unmount
   useEffect(() => () => props.onRead?.([]), []);
 
+  // One holder for every state, so the focus has a place to go when Try again removes its own button (#4807).
+  const held = (body: ReactNode) => (
+    <div ref={holder} tabIndex={-1} className="focus-visible:outline-2 focus-visible:outline-ring">
+      {body}
+    </div>
+  );
   if (failed) {
-    return (
+    return held(
       <ErrorState
         message={t("cardReview.prFailed")}
         retryLabel={t("cardReview.prRetry")}
@@ -66,12 +78,12 @@ export function PrComments(
           // Back to reading: the error goes while the host answers, so a second press is not needed.
           setFailed(false);
           setPicked(null);
-          setAttempt((n) => n + 1);
+          void retry(read);
         }}
-      />
+      />,
     );
   }
-  if (comments === null) return <LoadingState label={t("cardReview.prLoading")} />;
+  if (comments === null) return held(<LoadingState label={t("cardReview.prLoading")} />);
   // Until the user picks by hand, the open comments are the chosen ones.
   const chosen = picked ?? new Set(comments.filter((c) => !c.resolved).map((c) => c.id));
   const toggle = (id: string) => {
@@ -85,7 +97,7 @@ export function PrComments(
     if (result) store.success(t("cardReview.sentToAgent", { n: result.sent }));
   };
 
-  return (
+  return held(
     <section className="flex flex-col gap-2">
       <h3 className="font-semibold text-sm">{t("cardReview.prComments")}</h3>
       {comments.length === 0 ? (
@@ -143,6 +155,6 @@ export function PrComments(
           </div>
         </>
       )}
-    </section>
+    </section>,
   );
 }
