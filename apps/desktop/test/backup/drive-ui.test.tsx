@@ -153,4 +153,15 @@ describe("backup-drive-ui: Google Drive in Settings > Backup schedule (#1444)", 
     );
     expect([said, keyring.size]).toEqual([true, 0]);
   });
+
+  test("a sign-in failure is not shown again after the person switches the target away and back (#4735)", async () => {
+    open({ noBrowser: true });
+    await waitFor(() => radio("Google Drive") !== null);
+    await click("Google Drive");
+    await click("Sign in with Google");
+    await settleMaybe(() => screen.queryAllByRole("alert").length === 1);
+    await click("A folder");
+    await click("Google Drive");
+    expect(screen.queryAllByRole("alert").length).toBe(0);
+  });
 });
