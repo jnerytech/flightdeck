@@ -42,23 +42,26 @@ export function usePageFocus(navKey: unknown, content: RefObject<HTMLElement | n
     const root = content.current;
     if (!root) return;
     const heading = () => root.querySelector<HTMLElement>("[data-slot=page-title]");
-    /** True once the focus is on a heading this hook gave it to. */
-    let gave = false;
+    /** The heading this hook put the focus on, while it may still be swapped out. */
+    let given: HTMLElement | null = null;
     /** True when there is nothing more to do: the heading holds the focus, or the focus is elsewhere to stay. */
     const take = () => {
       if (!focusLost()) return true;
       const found = heading();
       found?.focus();
-      gave = found !== null && document.activeElement === found;
-      return gave;
+      const took = found !== null && document.activeElement === found;
+      given = took ? found : null;
+      return took;
     };
-    if (take() && !gave) return;
+    if (take() && given === null) return;
     // The page is still loading, or the browser refused the focus: try again as the page changes.
-    // A heading this hook focused is watched too: a header that is measured after it mounts swaps for
-    // its narrow form and takes the focused heading with it (#4899). A dialog sits outside the page, so
-    // the whole document is watched.
+    // A heading this hook focused is watched until it is removed, not for the person's own focus: a
+    // header that is measured after it mounts swaps for its narrow form and takes the focused title
+    // with it (#4899). A dialog sits outside the page, so the whole document is watched.
     const watch = new MutationObserver(() => {
-      if (take() && !gave) watch.disconnect();
+      if (given?.isConnected) return;
+      given = null;
+      if (take() && given === null) watch.disconnect();
     });
     watch.observe(document.body, { childList: true, subtree: true });
     const stop = setTimeout(() => watch.disconnect(), WAIT_MS);
