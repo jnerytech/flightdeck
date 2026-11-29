@@ -459,15 +459,13 @@ export function AgentFiles(
   const cancelReads = () => {
     settled.current = ++latestOpen.current;
   };
-  /** Counts the different files put in the editor: a save answer applies only while the file it wrote is still the one shown, however often it was reloaded meanwhile (#4982, #5013). */
+  /** Counts the files put in the editor, a Reload of the same file apart: a save answer applies only while the file it wrote is still the one shown (#4982, #5013). */
   const epoch = useRef(0);
-  const shownKey = useRef("");
-  const show = (file: Opened, content: string) => {
-    const key = `${file.origin}:${file.path}`;
-    if (key !== shownKey.current) {
-      shownKey.current = key;
-      epoch.current++;
-    }
+  /** The hash the editor holds now: a refused save is compared with it when its check comes back, not with the hash the write used. */
+  const hashNow = useRef<string | null>(null);
+  const show = (file: Opened, content: string, reloaded = false) => {
+    if (!reloaded) epoch.current++;
+    hashNow.current = file.hash;
     setShown((n) => n + 1);
     setOpened(file);
     setText(content);
@@ -543,6 +541,7 @@ export function AgentFiles(
     });
     if (result) {
       if (fileShown === epoch.current) {
+        hashNow.current = result.hash;
         setOpened((now) => (now ? { ...now, hash: result.hash, saved: text } : now));
         setJustSaved(true);
         setSaves((n) => n + 1);
@@ -552,7 +551,7 @@ export function AgentFiles(
     }
     // Refused: when the file changed on disk, say so and keep what the user wrote.
     const disk = await store.hostCommand(hostId, "agentcfg.read", common);
-    if (disk && disk.hash !== opened.hash && fileShown === epoch.current) {
+    if (disk && disk.hash !== hashNow.current && fileShown === epoch.current) {
       setStale({ content: disk.content, hash: disk.hash });
     }
   };
@@ -561,7 +560,7 @@ export function AgentFiles(
     if (!opened || !stale) return;
     replacing(() => {
       cancelReads();
-      show({ ...opened, hash: stale.hash, saved: stale.content }, stale.content);
+      show({ ...opened, hash: stale.hash, saved: stale.content }, stale.content, true);
     });
   };
 
