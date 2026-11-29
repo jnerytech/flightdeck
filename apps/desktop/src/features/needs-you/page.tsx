@@ -100,6 +100,13 @@ export function NeedsYou(
   };
   latest.current = { entries, open };
 
+  // The row under the cursor stays in view: the list scrolls by itself, so J can walk below the fold.
+  useEffect(() => {
+    listRef.current
+      ?.querySelector<HTMLElement>("[data-active='true']")
+      ?.scrollIntoView({ block: "nearest" });
+  }, [cursor]);
+
   // J and K move the cursor, Enter opens the row under it.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
