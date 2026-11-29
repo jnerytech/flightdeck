@@ -683,6 +683,28 @@ for (const lang of ["en", "pt-BR"] as const) {
       }).toEqual({ shown: true, wraps: true, shrinks: true });
     });
 
+    test("the chooser forgets a file that failed to read, so picking it again fires a change (#4742)", async () => {
+      settings(lang);
+      await act(async () => {
+        fireEvent.change(within(box()).getByLabelText(MODE), { target: { value: "file" } });
+      });
+      // A browser fires no change for the file already selected: the chooser has to be emptied.
+      const assigned: string[] = [];
+      Object.defineProperty(chooser(), "value", {
+        configurable: true,
+        get: () => "",
+        set: (v: string) => assigned.push(v),
+      });
+      const broken = new File([new Uint8Array([1])], "gone.mp3", { type: "audio/mpeg" });
+      const read = new Promise<ArrayBuffer>(() => {});
+      Reflect.set(read, "then", (_ok: unknown, fail?: (e: Error) => void) =>
+        fail?.(new Error("x")),
+      );
+      Object.defineProperty(broken, "arrayBuffer", { value: () => read });
+      await choose(broken);
+      expect(assigned).toEqual([""]);
+    });
+
     test("a file that passes the checks but cannot be read says so and keeps the earlier one (#4742)", async () => {
       const { store } = settings(lang);
       await act(async () => {
