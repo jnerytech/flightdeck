@@ -1,5 +1,5 @@
 import type { T } from "@/i18n/index.ts";
-import { ActionButton } from "@/shared/feedback/index.ts";
+import { ActionButton, InlineNotice } from "@/shared/feedback/index.ts";
 import { Panel } from "@/shared/layout/index.ts";
 import type { AppUpdateState } from "../appupdate/index.ts";
 import { check } from "./appearance-section.tsx";
@@ -51,11 +51,7 @@ export function UpdatesSection(
       {appUpdate.upToDate && (
         <output className="block text-muted-foreground text-sm">{t("prefs.upToDate")}</output>
       )}
-      {appUpdate.error && (
-        <p role="alert" className="text-status-needs-you">
-          {appUpdate.error}
-        </p>
-      )}
+      {appUpdate.error && <InlineNotice tone="error">{appUpdate.error}</InlineNotice>}
     </Panel>
   );
 }
