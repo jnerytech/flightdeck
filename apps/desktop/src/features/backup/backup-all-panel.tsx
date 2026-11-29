@@ -329,7 +329,9 @@ export function BackupAllPanel(props: Readonly<{ store: AppStore }>) {
                       // A host brings its address and token: name each one before it is added.
                       <Stack as="ul" gap={1} label={t("backupAll.newHosts")}>
                         {preview.hosts.added.map((name) => (
-                          <li key={name}>{name}</li>
+                          <li key={name} className="[overflow-wrap:anywhere]">
+                            {name}
+                          </li>
                         ))}
                       </Stack>
                     )}

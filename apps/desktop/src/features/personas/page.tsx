@@ -351,7 +351,7 @@ export const PersonasPage = memo(function PersonasPage(props: {
                 ) : (
                   <>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span data-name className="font-medium">
+                      <span data-name className="min-w-0 break-words font-medium">
                         {p.name}
                       </span>
                       <span className="rounded bg-muted px-1.5 text-xs">
@@ -363,7 +363,7 @@ export const PersonasPage = memo(function PersonasPage(props: {
                         </span>
                       )}
                     </div>
-                    <p className="text-muted-foreground text-sm">{p.description}</p>
+                    <p className="break-words text-muted-foreground text-sm">{p.description}</p>
                     <div data-slot="persona-actions" className="persona-actions">
                       <Button
                         size="sm"
