@@ -6,7 +6,7 @@ import { useRetryFocus } from "@/shared/hooks/index.ts";
 import { EmptyState, ErrorState, ListRow, LoadingState, Stack } from "@/shared/layout/index.ts";
 import { formatNumber } from "../../i18n/format.ts";
 import type { AppStore } from "../../lib/app-store.ts";
-import { contextPath } from "./domain/file-list.ts";
+import { contextPath, keyedLines } from "./domain/file-list.ts";
 
 /**
  * Phase 26: what enters Claude Code's context when a session starts, source by source, with an
@@ -112,8 +112,8 @@ export function AgentContext(
               label={t("contextUi.leftOutLines")}
               className="font-mono text-xs"
             >
-              {memory.leftOutLines.map((line) => (
-                <li key={line}>{line}</li>
+              {keyedLines(memory.leftOutLines).map(({ key, line }) => (
+                <li key={key}>{line}</li>
               ))}
             </Stack>
             {memory.leftOutFiles.length > 0 && (

@@ -27,7 +27,7 @@ export function SecretPicker(props: Readonly<SecretPickerProps>) {
       aria-required={props.required || undefined}
       value={props.value}
       onChange={(e) => props.onChange(e.target.value)}
-      className="h-9 rounded-md border border-input bg-transparent px-3 text-sm dark:bg-input/30"
+      className="h-9 min-w-0 rounded-md border border-input bg-transparent px-3 text-sm dark:bg-input/30"
     >
       <option value="">{t("vault.picker.none")}</option>
       {shown.map((s) => (

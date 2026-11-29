@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { liveScreen, registerDom } from "../dom.ts";
 import { memoryPlatform } from "../fixtures.ts";
-import { settle } from "../wait.ts";
+import { settle, settleMaybe, stays } from "../wait.ts";
 
 registerDom();
 // Loaded after the DOM exists: react-dom and Testing Library read it on import.
@@ -1201,5 +1201,85 @@ describe("linha-do-tempo-falhas: where the keyboard starts (#4641)", () => {
       await settle(() => screen.queryByText("README.md") !== null && inside());
       expect(inside()).toBe(true);
     });
+  });
+  describe("the file preview of a dialog: a rejected read and a read again (#5000, #5001)", () => {
+    const words = {
+      en: {
+        retry: "Try again",
+        failed: "Could not work out what the rewind changes",
+        files: "Also rewind the files",
+      },
+      "pt-BR": {
+        retry: "Tentar de novo",
+        failed: "Não deu para calcular o que a volta muda",
+        files: "Voltar os arquivos também",
+      },
+    } as const;
+    const OTHER = { ...PREVIEW, files: [{ path: "NEW.md", change: "created" }] };
+    const shown = (path: string) => screen.queryByText(path) !== null;
+
+    for (const lang of ["en", "pt-BR"] as const) {
+      test(`ticking the files again shows the wait, not the old files, until the new read answers (${lang})`, async () => {
+        const second = pending();
+        let reads = 0;
+        const { names } = await timeline(lang, {
+          "snapshots.list": async () => SNAPSHOTS,
+          "rewind.preview": async () => (++reads === 1 ? PREVIEW : second.promise),
+        });
+        await click(names.fork);
+        await tick(words[lang].files);
+        await settle(() => shown("README.md"));
+        // Off, then on again: the second read starts and has not answered.
+        await tick(words[lang].files);
+        await tick(words[lang].files);
+        // The second read has not answered: the old list is gone and the wait shows.
+        await settleMaybe(() => !shown("README.md"), 1500);
+        expect(shown("README.md")).toBe(false);
+        expect(screen.queryByRole("status")).not.toBeNull();
+        await act(async () => second.settle(OTHER));
+        await settle(() => shown("NEW.md"));
+      });
+    }
+
+    test("an older read that answers after a newer one does not replace it", async () => {
+      const first = pending();
+      const second = pending();
+      let reads = 0;
+      await timeline("en", {
+        "snapshots.list": async () => SNAPSHOTS,
+        "rewind.preview": async () => (++reads === 1 ? first.promise : second.promise),
+      });
+      await click("Fork from here (turn 1)");
+      // On (read 1, pending), off, on (read 2): the box ends ticked, and read 2 is the newest.
+      await tick(words.en.files);
+      await tick(words.en.files);
+      await tick(words.en.files);
+      await act(async () => second.settle(OTHER));
+      await settle(() => shown("NEW.md"));
+      await act(async () => first.settle(PREVIEW));
+      // The late answer of the first read is applied by now if it is ever going to be: it must stay out.
+      await stays(() => !shown("README.md") && shown("NEW.md"), 300);
+    });
+
+    for (const lang of ["en", "pt-BR"] as const) {
+      test(`a read that rejects shows the refused state with Try again, and Try again reads the files (${lang})`, async () => {
+        let reads = 0;
+        const { names } = await timeline(lang, {
+          "snapshots.list": async () => SNAPSHOTS,
+          "rewind.preview": async () => {
+            if (++reads === 1) throw new Error("socket closed");
+            return PREVIEW;
+          },
+        });
+        await click(names.rewind);
+        const retry = () => screen.queryByRole("button", { name: words[lang].retry });
+        const said = () => alerts().some((text) => text.includes(words[lang].failed));
+        await settleMaybe(() => said() && retry() !== null, 1500);
+        expect(said()).toBe(true);
+        expect(retry()).not.toBeNull();
+        await click(words[lang].retry);
+        await settle(() => shown("README.md"));
+      });
+    }
   });
 });

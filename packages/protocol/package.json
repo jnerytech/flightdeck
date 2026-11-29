@@ -1,6 +1,6 @@
 {
   "name": "@flightdeck/protocol",
-  "version": "0.38.23",
+  "version": "0.38.24",
   "private": true,
   "type": "module",
   "main": "src/index.ts",

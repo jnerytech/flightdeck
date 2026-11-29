@@ -67,6 +67,7 @@ function roster(
     persist: () => void log.push("persist"),
     connect: (config, token) => void log.push(`connect ${config.id} ${token}`),
     stop: (hostId) => void log.push(`stop ${hostId}`),
+    markUnauthorized: (hostId) => void log.push(`unauthorized ${hostId}`),
     detach: (hostId) => void log.push(`detach ${hostId}`),
     forget: (hostId) => {
       log.push(`forget ${hostId}`);
@@ -253,14 +254,45 @@ describe("host roster (#1596)", () => {
     });
   });
 
-  test("reconnecting stops the connection and opens a new one only when the token is kept", async () => {
-    const { slice, log, secrets } = roster([
-      { id: "a", name: "alfa", url: "ws://a" },
-      { id: "b", name: "beta", url: "ws://b" },
-    ]);
+  test("reconnecting stops the connection and opens a new one when the token is kept", async () => {
+    const { slice, log, secrets } = roster([{ id: "a", name: "alfa", url: "ws://a" }]);
     secrets.set("a", "tok-a");
     await slice.reconnect("a");
+    expect(log).toEqual(["stop a", "connect a tok-a"]);
+  });
+
+  test("reconnecting a host with no stored token says why and points to Pair again, and the row shows the refused state (#5002)", async () => {
+    const { slice, log } = roster([{ id: "b", name: "beta", url: "ws://b" }]);
     await slice.reconnect("b");
-    expect(log).toEqual(["stop a", "connect a tok-a", "stop b"]);
+    expect(log).toEqual([
+      "stop b",
+      "unauthorized b",
+      "fail Could not reconnect beta: this device holds no token for it. Use Pair again with the host's new link (flightdeckd pair).",
+    ]);
+  });
+
+  test("reconnecting a host that is no longer listed says nothing (a removal raced the press)", async () => {
+    const { slice, log } = roster();
+    await slice.reconnect("gone");
+    expect(log).toEqual(["stop gone"]);
+  });
+
+  test("a store that will not give the token up leaves reconnect resolved, the row refused and the person told, with no secret in the text (#5002)", async () => {
+    const { slice, log, secrets } = roster([{ id: "a", name: "alfa", url: "ws://a" }], {
+      readRefused: true,
+    });
+    secrets.set("a", "tok-secret");
+    const outcome = await slice.reconnect("a").then(
+      () => "resolved",
+      () => "rejected",
+    );
+    expect({ outcome, log }).toEqual({
+      outcome: "resolved",
+      log: [
+        "stop a",
+        "unauthorized a",
+        "fail Could not reconnect alfa: the system would not give up its token. Use Pair again with the host's link, or try again once the credential store opens.",
+      ],
+    });
   });
 });
