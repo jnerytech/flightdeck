@@ -763,7 +763,9 @@ describe("teleport-dialog-ui: a host that goes offline in the first step, a long
 const focusedOn = (name: string) =>
   screen
     .queryAllByRole("button", { name })
-    .some((button) => button === document.activeElement && button.getAttribute("type") === "submit");
+    .some(
+      (button) => button === document.activeElement && button.getAttribute("type") === "submit",
+    );
 
 /** Presses a button the way a keyboard does: it holds the focus first, and the step that follows takes it away. */
 const press = async (name: string) => {
