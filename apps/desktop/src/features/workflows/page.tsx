@@ -104,7 +104,13 @@ export function WorkflowsPage(
     setPending(name);
     inFlight.current = true;
     try {
-      const answer = await store.hostCommand(hostId, "workflow.trust", { projectId, name, hash });
+      // The page shows the refusal and offers Trust again: the toast's retry would drop the answer (#4968).
+      const answer = await store.hostCommand(
+        hostId,
+        "workflow.trust",
+        { projectId, name, hash },
+        { retry: false },
+      );
       setOutcome({ name, accepted: answer?.trusted === true });
       await reload();
     } finally {

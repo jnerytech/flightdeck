@@ -93,7 +93,10 @@ export function WorkflowTemplates(
     const key = addKey(template);
     setAdds((before) => ({ ...before, [key]: "busy" }));
     const payload = { projectId, templateId: template.id, confirm: true };
-    const result = await store.hostCommand(hostId, "workflow.template.add", payload);
+    // A refusal offers Add again: the toast's retry would add the file and drop the answer (#4968).
+    const result = await store.hostCommand(hostId, "workflow.template.add", payload, {
+      retry: false,
+    });
     // A refusal leaves nothing to remember: Add is offered again.
     setAdds(({ [key]: _, ...rest }) => (result ? { ...rest, [key]: result } : rest));
   };
