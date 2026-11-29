@@ -126,6 +126,16 @@ describe.each(["en", "pt-BR"] as const)("an action row (%s)", (language) => {
     expect(landed()).toBe(true);
   });
 
+  test("after a Trust the focus stays in the row, whose Trust button is gone (#4987)", async () => {
+    await openActions(language, { "actions.trust": () => ({ ...beta, trusted: true }) });
+    await press(w.trust("beta"));
+    await confirm(w.trustConfirm);
+    const row = () => screen.queryByRole("listitem", { name: /beta/ });
+    const landed = () => row()?.querySelector("button") === document.activeElement;
+    await settleMaybe(landed, 1500);
+    expect(landed()).toBe(true);
+  });
+
   test("after the last action is removed the focus goes to New action (#4987)", async () => {
     await openActions(language, { "actions.remove": () => ({ actions: [], errors: [] }) }, [alpha]);
     await press(w.remove("alpha"));

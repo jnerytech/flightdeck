@@ -76,8 +76,9 @@ describe.each(["en", "pt-BR"] as const)("a long action row (%s)", (language) => 
   test("the stylesheet breaks a word anywhere for the text and the destination badge", () => {
     expect({
       text: /@utility action-text \{[^}]*overflow-wrap:\s*anywhere/.test(css),
+      // The Badge's own `whitespace-nowrap` has the same specificity as a bare utility and comes later.
       badge:
-        /@utility action-badge \{[^}]*white-space:\s*normal[^}]*overflow-wrap:\s*anywhere/.test(
+        /@utility action-badge \{[\s\S]*&\[data-slot="badge"\]\s*\{[^}]*white-space:\s*normal[^}]*overflow-wrap:\s*anywhere/.test(
           css,
         ),
     }).toEqual({ text: true, badge: true });
