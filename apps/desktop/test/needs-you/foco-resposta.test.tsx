@@ -44,7 +44,7 @@ const LOOP = {
   at: "2026-11-04T13:00:00Z",
 };
 
-type Patch = { hosts?: object[]; loopAlerts?: object[] };
+type Patch = { hosts?: object[]; loopAlerts?: object[]; finished?: object[]; finishedLook?: null };
 
 async function mount(lang: "en" | "pt-BR", patch: Patch) {
   const store = new AppStore(memoryPlatform(false, lang).platform);
@@ -117,5 +117,29 @@ describe.each(["en", "pt-BR"] as const)("needs-you-focus-after-answer (%s)", (la
     await update({ loopAlerts: [] });
     const landed = await settleMaybe(() => document.activeElement === heading(), 1000);
     expect(landed).toBe(true);
+  });
+  test("closing the detail by hand is not an entry going: the heading takes no focus", async () => {
+    const finished = {
+      key: "h/s2",
+      hostId: "h",
+      sessionId: "s2",
+      name: "Docs rewrite",
+      outcome: "done",
+      at: "2026-11-04T12:00:00.000Z",
+      files: 2,
+    };
+    await mount(lang, { hosts: [hostWith([])], finished: [finished], finishedLook: null });
+    await act(async () => fireEvent.click(rowOf("Docs rewrite") as HTMLElement));
+    const inDetail = document.querySelector<HTMLElement>("main h2 ~ div button, main h2 ~ button");
+    expect(inDetail !== null).toBe(true);
+    inDetail?.focus();
+    await act(async () => fireEvent.keyDown(inDetail as HTMLElement, { key: "Escape" }));
+    const detailGone = await settleMaybe(
+      () =>
+        ![...document.querySelectorAll("main h2")].some((h) => h.textContent === "Docs rewrite"),
+      1000,
+    );
+    expect(detailGone).toBe(true);
+    await stays(() => document.activeElement !== heading(), 300, "the heading takes no focus");
   });
 });
