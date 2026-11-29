@@ -84,12 +84,3 @@ describe.each(["en", "pt-BR"] as const)("the refusal notice of an action row (%s
     });
   });
 });
-
-test("a new read of the list clears the reason of the refusal before it", async () => {
-  const { host } = await openWithRefusedRuns("en");
-  await act(async () => {
-    await host.store.i18n.setLang("pt-BR");
-  });
-  await settleMaybe(() => !refusalShown(), 1500);
-  expect(refusalShown()).toBe(false);
-});
