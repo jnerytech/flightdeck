@@ -29,5 +29,7 @@ describe("the status line under the message box fits a narrow window (#4920)", (
     expect(chip).toMatch(/max-width: 100%/);
     expect(chip).toMatch(/overflow-wrap: anywhere/);
     expect(chip).toMatch(/text-align: left/);
+    // A pill radius turns into half the height of a wrapped chip and bites into its text.
+    expect(chip).toMatch(/border-radius: 0\.75rem/);
   });
 });
