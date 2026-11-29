@@ -1,5 +1,5 @@
 import { type Card, specPathProblem, type ValidationTemplate } from "@flightdeck/protocol";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -51,6 +51,8 @@ function CardTextField(
   const t = useT();
   const { source } = props;
   const [value, setValue, saved, { stale, saving, drop }] = useDraft(source);
+  /** The text field: Save goes off once it has saved, so the field takes the keyboard back (#4694). */
+  const fieldRef = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
   // Typing the card's own text back is no edit any more: the field follows the card again.
   const edit = (text: string) => (text === source ? drop() : setValue(text));
   const problem =
@@ -65,6 +67,7 @@ function CardTextField(
             <Textarea
               {...control}
               {...assist}
+              ref={fieldRef}
               value={value}
               className="min-h-20 w-full"
               {...placeholder}
@@ -74,6 +77,7 @@ function CardTextField(
             <Input
               {...control}
               {...assist}
+              ref={fieldRef}
               className="w-full"
               value={value}
               {...placeholder}
@@ -101,12 +105,17 @@ function CardTextField(
               disabled={!props.savable(value) || stale || saving || problem !== null}
               {...(stale ? { disabledReason: t("cardUi.changedElsewhere") } : {})}
               {...(!stale && problem ? { disabledReason: problem } : {})}
-              onClick={async () => {
+              onClick={async (event) => {
                 const sent = value;
                 const stored = props.stored(sent);
+                const button = event.currentTarget;
                 // A refused save keeps the edit (the banner says why), and so does a newer edit
                 // typed while this one was on its way (it now starts from what was saved).
                 if (await props.save(stored)) saved(sent, stored);
+                // Save is off while it runs and once it has saved, and a disabled button holds no
+                // focus: the field takes it, unless the person moved on to somewhere else (#4694).
+                const now = document.activeElement;
+                if (now === button || now === document.body) fieldRef.current?.focus();
               }}
             >
               {props.saveLabel}
