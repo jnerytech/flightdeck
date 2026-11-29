@@ -778,6 +778,44 @@ const press = async (name: string) => {
 };
 
 describe("teleport-dialog-ui: each step puts the keyboard focus on a control of the step (#5008)", () => {
+  test("Try again with no host left to pick puts the focus on the form's button, not on the dialog box", async () => {
+    const dialog = (targets: ReadonlyArray<{ id: string; name: string }>) => (
+      <TContext.Provider value={translator("en")}>
+        <TeleportDialog
+          targets={targets}
+          repoField={(_hostId, value, onChange) => (
+            <input
+              aria-label="repo-path"
+              value={value}
+              onChange={(e) => onChange(e.target.value)}
+            />
+          )}
+          run={async (args) => {
+            // The move is refused once the person has said yes to the summary.
+            if (await args.confirm(SUMMARY))
+              throw new RequestError("invalid_state", "host says no", "teleport_no_project");
+            return new Promise<TeleportOutcome>(() => {});
+          }}
+          onOpen={() => {}}
+          onClose={() => {}}
+        />
+      </TContext.Provider>
+    );
+    const view = render(dialog([{ id: "h2", name: "pi" }]));
+    await start("en");
+    await shows(TEXT.en.secrets);
+    await press(TEXT.en.move);
+    await shows(TEXT.en.refused);
+    await act(async () => {
+      view.rerender(dialog([]));
+    });
+    await press("Try again");
+    const submit = () =>
+      screen.queryAllByRole("button").find((b) => b.getAttribute("type") === "submit");
+    await settleMaybe(() => submit() !== undefined && document.activeElement === submit(), 1500);
+    expect(submit() !== undefined && document.activeElement === submit()).toBe(true);
+  });
+
   for (const [lang, retry, closeLabel] of [
     ["en", "Try again", "Close"],
     ["pt-BR", "Tentar de novo", "Fechar"],

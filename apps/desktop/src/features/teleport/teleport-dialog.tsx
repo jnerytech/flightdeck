@@ -4,7 +4,7 @@
  * and opens the session on the other host. A refusal reads as the app's own text: the host's
  * message is never shown.
  */
-import { memo, type ReactNode, useEffect, useRef, useState } from "react";
+import { memo, type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { Dialog, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { RequestError } from "@/features/hosts/index.ts";
 import { Bar, Form, FormActions, NativeSelect } from "@/shared/layout/index.ts";
@@ -87,15 +87,15 @@ export const TeleportDialog = memo(function TeleportDialog(props: TeleportDialog
   // A step that replaces the form takes the pressed button with it, and the focus falls on the dialog box. The new
   // step's own button takes it (the host field after Try again); a control the person moved to keeps it (#5008).
   // The summary and the moving step are left out: a stray Enter there would move the session or cancel the move.
-  useEffect(() => {
+  useLayoutEffect(() => {
     const back = phase.at === "pick" && again.current;
     if (phase.at !== "failed" && phase.at !== "done" && !back) return;
     again.current = false;
     const now = document.activeElement;
     if (now && now !== box.current && now !== document.body && box.current?.contains(now)) return;
-    box.current
-      ?.querySelector<HTMLElement>(back ? "select:not(:disabled)" : "form button[type=submit]")
-      ?.focus();
+    // After Try again the host field; with no host left to pick (it went offline), the form's only button.
+    const field = back ? box.current?.querySelector<HTMLElement>("select:not(:disabled)") : null;
+    (field ?? box.current?.querySelector<HTMLElement>("form button[type=submit]"))?.focus();
   }, [phase.at]);
 
   /** The dialog closes once, whatever closes it: the person, then the run that ends after. */
