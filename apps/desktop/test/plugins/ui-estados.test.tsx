@@ -199,6 +199,20 @@ describe.each(["en", "pt-BR"] as const)("the Plugins page states (%s)", (lang) =
     await settle(() => button().getAttribute("aria-disabled") === null);
   });
 
+  test("a confirmation open when the host goes offline closes with the page, so nothing is confirmed that cannot run (#4858)", async () => {
+    const { asked, store } = await page(lang, true, () => LIST);
+    await settle(() => screen.queryByText("deploy-tools") !== null);
+    await click(w.remove);
+    expect(screen.queryByRole("alertdialog") !== null).toBe(true);
+    await act(async () => {
+      const hosts = store.getState().hosts.map((h) => ({ ...h, status: "offline" }));
+      (store as unknown as { update(p: object): void }).update({ hosts });
+    });
+    await settle(() => screen.queryByText(w.noHost) !== null);
+    expect(screen.queryByRole("alertdialog") === null).toBe(true);
+    expect(asked.filter((a) => a.type === "plugins.uninstall").length).toBe(0);
+  });
+
   test("a refused pin says why, keeps the row as it was and leaves the focus on Pin", async () => {
     const { asked } = await page(lang, true, (type) => (type === "plugins.pin" ? null : LIST));
     await settle(() => screen.queryByText("deploy-tools") !== null);
