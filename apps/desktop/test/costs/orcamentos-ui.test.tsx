@@ -660,4 +660,24 @@ describe("orcamentos-ui", () => {
     expect(legacy.asked.some((t) => t === "budget.list")).toBe(false);
     expect(store.getState().error).toBeNull();
   });
+
+  // Issue #4686: a project key with no space ran past the budget row on a narrow screen. happy-dom
+  // has no layout: the test reads the class that lets the name wrap.
+  test("the row of a budget wraps a long project name", async () => {
+    const { budgets } = await online();
+    const key = `github.com/acme/${"a-very-long-project-name-with-no-space-".repeat(3)}`;
+    await act(async () => {
+      budgets.set({
+        scope: "project",
+        projectKey: key,
+        period: "day",
+        limitUsd: 10,
+        action: "notify",
+      });
+    });
+    await chooseFromAccountMenu("Configurações");
+    await settle(() => section()?.querySelector("[data-budget]") != null);
+    const name = section()?.querySelector("[data-budget] span[title]");
+    expect(name?.classList.contains("wrap-anywhere")).toBe(true);
+  });
 });
