@@ -116,6 +116,7 @@ describe.each(["en", "pt-BR"] as const)("agent files: edits while a read is out 
     await click(w.a);
     await click(w.discard);
     await type(w.model, "sonnet");
+    expect(release.alfa).toBeDefined();
     await act(async () => release.alfa?.());
     await act(async () => {});
     expect(screen.queryByRole("button", { name: w.discard })).not.toBeNull();
@@ -129,6 +130,7 @@ describe.each(["en", "pt-BR"] as const)("agent files: edits while a read is out 
     await type(w.model, "opus");
     await click(w.a);
     await click(w.discard);
+    expect(release.alfa).toBeDefined();
     await act(async () => release.alfa?.());
     await settle(() => model(w.model) === "alfa-model");
     expect(screen.queryByRole("button", { name: w.discard })).toBeNull();
@@ -145,6 +147,7 @@ describe.each(["en", "pt-BR"] as const)("agent files: edits while a read is out 
     await click(w.reload);
     await click(w.discard);
     await settle(() => model(w.model) === "beta-model");
+    expect(release.alfa).toBeDefined();
     await act(async () => release.alfa?.());
     await act(async () => {});
     expect(model(w.model)).toBe("beta-model");
