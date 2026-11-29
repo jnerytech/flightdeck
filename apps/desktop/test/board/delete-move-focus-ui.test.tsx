@@ -61,6 +61,12 @@ const onCard = (id: string) => {
   return at.card === id && at.open;
 };
 
+/**
+ * The dialog's close has given the focus to the board. The dialog leaves the page a moment before its close
+ * runs, so "the dialog is gone" does not say it: a focus the person moves in that gap is taken back.
+ */
+const onBoard = () => focusAt().card === null && document.activeElement !== document.body;
+
 describe("board-delete-move-focus-ui: the focus after a delete or a move the host refuses, or whose card is out of sight (#4962, #4963, #4964)", () => {
   for (const language of ["en", "pt-BR"] as const) {
     const words = WORDS[language];
@@ -78,11 +84,7 @@ describe("board-delete-move-focus-ui: the focus after a delete or a move the hos
       });
       await settleMaybe(() => dialog() === null);
       // The dialog is gone and the focus is on the board; the host's refusal comes after.
-      expect(
-        await settleMaybe(
-          () => focusAt().card === null && document.activeElement !== document.body,
-        ),
-      ).toBe(true);
+      expect(await settleMaybe(onBoard)).toBe(true);
       await act(async () => answer());
       await settleMaybe(() => onCard("A"));
       expect(onCard("A")).toBe(true);
@@ -100,6 +102,8 @@ describe("board-delete-move-focus-ui: the focus after a delete or a move the hos
         if (confirm) fireEvent.click(confirm);
       });
       await settleMaybe(() => dialog() === null);
+      // The person goes to B once the dialog's close is over: before it, the close would take the focus back.
+      expect(await settleMaybe(onBoard)).toBe(true);
       await act(async () => {
         titleOf("B")?.focus();
       });
