@@ -412,6 +412,10 @@ export const secretsCommands = [
       secretId: z.string().min(1).optional(),
       days: z.number().int().min(1).max(365).optional(),
       limit: z.number().int().min(1).max(1000).optional(),
+      /** #3497: narrow by the host that recorded it, how it ended and how risky the command was. */
+      host: z.string().min(1).optional(),
+      outcome: VaultOutcome.optional(),
+      risk: z.enum(["low", "medium", "high"]).optional(),
     }),
   ),
   /** Uses by secret, requester and outcome; `csv` adds the same as a CSV text. */

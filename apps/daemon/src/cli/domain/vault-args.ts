@@ -3,9 +3,11 @@
  * `args.ts` adds the usage text to the problem this names. The words and ranges are the protocol's and
  * are checked as each flag is read; this is which verb takes which flag, and what a verb needs.
  */
+import { VaultOutcome } from "@flightdeck/protocol";
 import type { VaultCliArgs } from "../../vault/index.ts";
 import { type ArgReader, operand, subAction } from "./arg-reader.ts";
 import type { CliArgs } from "./cli-args.ts";
+import { type Handler, setValue } from "./flag-handlers.ts";
 import { USAGE } from "./usage.ts";
 
 /** The parsed arguments this check reads: `CliArgs` fits it. */
@@ -23,6 +25,7 @@ export interface VaultArgs {
   session?: string;
   tags?: string[];
   risk?: string;
+  outcome?: string;
   approval?: string;
   at?: number;
 }
@@ -33,6 +36,13 @@ export function oneOf<const T extends string>(flag: string, value: string, words
   const list = `${words.slice(0, -1).join(", ")} or ${words.at(-1)}`;
   throw new Error(`${flag}: ${list}, got ${value}\n${USAGE}`);
 }
+
+/** The flags of `vault` that only it reads, for the parser's table of flags (the shared ones stay in `args.ts`). */
+export const VAULT_FLAGS: Record<string, Handler> = {
+  "--outcome": setValue((args, v) => {
+    args.outcome = oneOf("--outcome", v, VaultOutcome.options);
+  }),
+};
 
 const PREVIEW = ["preview"] as const;
 
@@ -45,7 +55,8 @@ function vaultFlags(args: VaultArgs): Array<[string, unknown, readonly string[],
     ["--purpose", args.purpose, PREVIEW, false],
     ["--action", args.useAction, PREVIEW, false],
     ["--tag", args.tags, PREVIEW, false],
-    ["--risk", args.risk, PREVIEW, false],
+    ["--risk", args.risk, ["decisions", "preview"], false],
+    ["--outcome", args.outcome, ["decisions"], false],
     ["--approval", args.approval, PREVIEW, false],
     ["--at", args.at, PREVIEW, false],
     ["--limit", args.limit, ["decisions"], true],
@@ -137,6 +148,7 @@ export function vaultCliArgs(args: CliArgs): VaultCliArgs {
     session: args.session,
     tags: args.tags,
     risk: args.risk,
+    outcome: args.outcome,
     approval: args.approval,
     at: args.at,
     json: args.json || undefined,

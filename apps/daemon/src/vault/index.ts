@@ -3,7 +3,7 @@
  * may use which, the decisions and requests a person answers, and their CSV report. Another domain
  * imports from here, never a file inside.
  */
-export { Decisions } from "./decisions.ts";
+export { type DecisionFilter, Decisions } from "./decisions.ts";
 export { toCsv } from "./domain/report.ts";
 export { decideRequest, type RequestDecision, requesterOf } from "./domain/requests.ts";
 export {

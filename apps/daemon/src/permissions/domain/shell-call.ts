@@ -482,6 +482,7 @@ export const OPTIONS_WITH_VALUE = [
   "--terminal",
   "--value",
   "--risk",
+  "--outcome",
   "--approval",
   "--at",
   "--dir",

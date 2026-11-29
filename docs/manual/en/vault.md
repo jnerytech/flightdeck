@@ -83,7 +83,7 @@ get the same preview as for a file, and nothing changes until you confirm (#1462
 ## fd vault
 
 ```sh
-fd vault decisions [<secret>] [--days <1-365>] [--limit <1-1000>] [--json]
+fd vault decisions [<secret>] [--days <1-365>] [--limit <1-1000>] [--outcome <pending|allowed|approved|denied|expired|refused|failed>] [--risk <low|medium|high>] [--json]
 fd vault report [--days <1-365>] [--csv] [--json]
 fd vault rules <secret> [--json]
 fd vault rules preview <secret> --requester <you|claude|automation|workflow> --purpose <ssh|action|run_with_secret> [--action <name>] [--host <h>] [--project <p>] [--session <s>] [--tag <t>]... [--risk <low|medium|high>] [--approval <always|never|first-per-session>] [--at <time>] [--json]
@@ -96,8 +96,9 @@ anything, and it only refuses: handing a secret over and using it stay in the ap
 
 - **`decisions [<secret>]`:** one line per decision, newest first as the daemon sorts them: time, secret,
   requester, purpose (and the action) on a host, `decision/outcome` with who approved it, and the reason.
-  `--days` and `--limit` narrow it; `--json` prints the daemon's answer. The audit cannot be filtered by
-  risk or host from here, because the daemon does not filter on them.
+  `--days`, `--limit`, `--outcome` and `--risk` narrow it; `--json` prints the daemon's answer. The daemon
+  also filters by host, but `--host` here picks the paired host, so the host filter is not a flag (#3497).
+  A decision recorded before the risk was kept has none, so `--risk` never matches it.
 - **`report`:** uses counted by secret, requester and outcome. `--csv` prints the text the app saves.
 - **`rules <secret>`:** the secret's tags, then one line per rule as the daemon holds it.
 - **`rules preview <secret>`:** what a use would get, asked as a dry run: `allow`, `ask` or `deny`, the

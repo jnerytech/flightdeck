@@ -53,8 +53,11 @@ export async function runVaultCli(
     perform: async (daemon, note, flow) => {
       switch (args.action) {
         case "decisions": {
-          const { secretId, days, limit } = args;
-          const answer = await daemon.call("vault.decisions", given({ secretId, days, limit }));
+          const { secretId, days, limit, outcome, risk } = args;
+          const answer = await daemon.call(
+            "vault.decisions",
+            given({ secretId, days, limit, outcome, risk }),
+          );
           return shown(args.json, answer, (found) =>
             found.decisions.length ? found.decisions.map(decisionLine) : ["no decisions"],
           );

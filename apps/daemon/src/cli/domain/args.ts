@@ -58,7 +58,7 @@ import {
 } from "./terminal-args.ts";
 import { readUi, UI_FLAGS, uiProblem } from "./ui-args.ts";
 import { USAGE } from "./usage.ts";
-import { atTime, oneOf, readVault, vaultProblem } from "./vault-args.ts";
+import { atTime, oneOf, readVault, VAULT_FLAGS, vaultProblem } from "./vault-args.ts";
 import { readWatch, takeWatchFlags, WATCH_FLAGS, watchProblem } from "./watch-args.ts";
 import { readWorkflow, workflowProblem } from "./workflow-args.ts";
 import { readWorktree, worktreeProblem } from "./worktree-args.ts";
@@ -567,6 +567,7 @@ const HANDLERS: Record<string, Handler> = {
     args.limit = n;
   }),
   ...BUDGET_FLAGS,
+  ...VAULT_FLAGS,
   ...ACTION_FLAGS,
   ...AUTOMATION_FLAGS,
   ...PLUGINS_FLAGS,

@@ -4,6 +4,7 @@
  */
 import type {
   VaultDecisionInfo,
+  VaultOutcome,
   VaultReportRow,
   VaultRequester,
   VaultRequestFrame,
@@ -16,7 +17,14 @@ interface Printed {
   json?: boolean;
 }
 export type VaultCliArgs =
-  | (Printed & { action: "decisions"; secretId?: string; days?: number; limit?: number })
+  | (Printed & {
+      action: "decisions";
+      secretId?: string;
+      days?: number;
+      limit?: number;
+      outcome?: VaultOutcome;
+      risk?: "low" | "medium" | "high";
+    })
   | (Printed & { action: "report"; days?: number; csv?: boolean })
   | (Printed & { action: "rules"; secretId: string })
   | (Printed & { action: "watch" })

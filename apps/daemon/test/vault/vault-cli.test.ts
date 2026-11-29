@@ -88,6 +88,18 @@ describe("flightdeckd vault decisions (issue #3458)", () => {
     expect(result.out).toEqual(["no decisions"]);
   });
 
+  test("it sends the outcome and the risk when they were typed (#3497)", async () => {
+    const daemon = fakeDaemon({ "vault.decisions": () => ({ decisions: [] }) });
+    await runVaultCli(
+      { action: "decisions", outcome: "refused", risk: "high" },
+      config(daemon.port),
+    );
+    expect(calls(daemon, "vault.decisions")[0]?.payload).toEqual({
+      outcome: "refused",
+      risk: "high",
+    });
+  });
+
   test("--json prints the daemon's answer", async () => {
     const answer = { decisions: [decision("d1")] };
     const daemon = fakeDaemon({ "vault.decisions": () => answer });
@@ -277,6 +289,32 @@ describe("the arguments of vault (issue #3458)", () => {
     expect(parsed(["vault", "decisions", "--days", "7"])).toMatchObject({ days: 7 });
   });
 
+  test("decisions takes --outcome and --risk to narrow the audit (#3497)", () => {
+    expect(
+      parsed(["vault", "decisions", "db-pass", "--outcome", "refused", "--risk", "high"]),
+    ).toMatchObject({ action: "decisions", secretId: "db-pass", outcome: "refused", risk: "high" });
+  });
+
+  test("--outcome names one of the outcomes, and a bad word lists them (#3497)", () => {
+    expect(parsed(["vault", "decisions", "--outcome", "nope"])).toMatchObject({
+      refusedWith: expect.stringContaining(
+        "--outcome: pending, allowed, approved, denied, expired, refused or failed, got nope",
+      ),
+    });
+  });
+
+  test("--outcome belongs to decisions alone, and --risk to decisions and rules preview (#3497)", () => {
+    expect([
+      parsed(["vault", "report", "--outcome", "refused"]),
+      parsed(["vault", "rules", "s", "--risk", "low"]),
+      parsed(["card", "list", "--outcome", "refused"]),
+    ]).toMatchObject([
+      { refusedWith: expect.stringContaining("--outcome: this flag only applies") },
+      { refusedWith: expect.stringContaining("--risk: this flag only applies") },
+      { refusedWith: expect.stringContaining("--outcome: this flag only applies") },
+    ]);
+  });
+
   test("report takes --days, --csv and --json", () => {
     expect(parsed(["vault", "report", "--days", "30", "--csv"])).toMatchObject({
       command: "vault",
@@ -423,6 +461,7 @@ describe("the arguments of vault (issue #3458)", () => {
       ["--action", "deploy"],
       ["--tag", "prod"],
       ["--risk", "low"],
+      ["--outcome", "refused"],
       ["--approval", "never"],
       ["--at", "2026-11-20T03:00:00Z"],
     ];
