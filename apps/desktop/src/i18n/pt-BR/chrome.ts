@@ -76,6 +76,7 @@ export const chrome = {
     collapse: "Recolher barra lateral",
     expand: "Mostrar barra lateral",
     skip: "Pular para o conteúdo",
+    linkNotOpened: "Não foi possível abrir o link: {url}",
   },
   sidebar: {
     sessions: "Sessões",
