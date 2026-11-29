@@ -38,7 +38,7 @@ function FinishedDetail(
   const files = filesText(t, finish.files);
   return (
     <DetailColumn>
-      <h2 className="font-semibold text-base">{finish.name}</h2>
+      <h2 className="break-words font-semibold text-base">{finish.name}</h2>
       <p className="text-sm">
         {hostNameOf(store, finish.hostId)} · {outcome} ·{" "}
         {formatAgo(store.now() - Date.parse(finish.at), t)}
@@ -246,7 +246,7 @@ function RequestDetail(
         <p className="text-muted-foreground text-xs">
           {props.left === 1 ? t("needsYou.leftOne") : t("needsYou.leftMany", { n: props.left })}
         </p>
-        <p className="text-sm">{pendingWhere(item)}</p>
+        <p className="break-words text-sm">{pendingWhere(item)}</p>
         {item.waiting ? (
           <WaitDetail item={item} t={t} onOpen={props.onOpenRequest} />
         ) : (
