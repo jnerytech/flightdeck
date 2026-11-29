@@ -7,12 +7,13 @@ registerDom();
 const { act, cleanup, fireEvent, render } = await import("@testing-library/react");
 const { AppStore } = await import("../../src/lib/app-store.ts");
 const { App } = await import("../../src/app/App.tsx");
+const { translator } = await import("../../src/i18n/index.ts");
 
 afterEach(() => cleanup());
 
 /**
  * Needs you, an answer the host refuses: the request still waits, so its row stays, its card says
- * why and keeps the focus the person had, and nothing says the request was answered.
+ * why and keeps the focus the person had, and the card still waits (it is not marked answered).
  */
 const host = {
   id: "h",
@@ -60,23 +61,28 @@ const rows = () =>
 const alertText = () => card()?.querySelector("[role='alert']")?.textContent ?? "";
 
 describe.each(["en", "pt-BR"] as const)("needs-you-refused-answer (%s)", (lang) => {
-  test("an answer the host refuses keeps the row, says why on the card and keeps the focus there", async () => {
+  test("an answer the host refuses keeps the row, says why on the card and keeps the focus in it", async () => {
     const { asked } = await mount(lang, { ok: false, reason: "host busy" });
+    const t = translator(lang);
     const row = [...document.querySelectorAll<HTMLElement>("main li button")].find((b) =>
       b.textContent?.includes("echo r1"),
     ) as HTMLElement;
     await act(async () => fireEvent.click(row));
     await settle(() => card() === document.activeElement, 3000, "the chosen card is focused");
-    await act(async () => fireEvent.keyDown(card() as HTMLElement, { key: "a" }));
+    const approve = [...(card()?.querySelectorAll<HTMLElement>("button") ?? [])].find(
+      (b) => b.textContent === t("approval.approve"),
+    ) as HTMLElement;
+    approve.focus();
+    await act(async () => fireEvent.click(approve));
     await settle(() => asked.length === 1, 3000, "the answer reached the store");
-    const said = await settleMaybe(() => alertText().includes("host busy"), 1000);
-    const onBody = document.activeElement === document.body;
-    expect({ said, onBody, rows: rows().length, answered: card() === null }).toEqual({
-      said: true,
-      onBody: false,
-      rows: 1,
-      answered: false,
-    });
+    const inCard = () => card()?.contains(document.activeElement) === true;
+    const kept = await settleMaybe(inCard, 1000);
+    expect({
+      said: alertText().includes(t("approval.notDone", { reason: "host busy" })),
+      kept,
+      state: card()?.getAttribute("data-state"),
+      rows: rows().length,
+    }).toEqual({ said: true, kept: true, state: "waiting", rows: 1 });
   });
 
   test("an answer that throws says why the same way", async () => {
@@ -88,7 +94,14 @@ describe.each(["en", "pt-BR"] as const)("needs-you-refused-answer (%s)", (lang) 
     await settle(() => card() === document.activeElement, 3000, "the chosen card is focused");
     await act(async () => fireEvent.keyDown(card() as HTMLElement, { key: "a" }));
     await settle(() => asked.length === 1, 3000, "the answer reached the store");
-    const said = await settleMaybe(() => alertText().includes("host busy"), 1000);
-    expect({ said, rows: rows().length }).toEqual({ said: true, rows: 1 });
+    const said = await settleMaybe(
+      () => alertText().includes(translator(lang)("approval.notDone", { reason: "host busy" })),
+      1000,
+    );
+    expect({ said, state: card()?.getAttribute("data-state"), rows: rows().length }).toEqual({
+      said: true,
+      state: "waiting",
+      rows: 1,
+    });
   });
 });
