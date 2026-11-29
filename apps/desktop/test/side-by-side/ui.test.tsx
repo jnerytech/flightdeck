@@ -9,6 +9,7 @@ const { hubRows } = await import("../../src/features/sessions/domain/hub.ts");
 const { useStoreState } = await import("../../src/lib/use-store.ts");
 const { SessionTiles } = await import("../../src/features/projects/session-tiles.tsx");
 const { TContext } = await import("../../src/i18n/context.tsx");
+const { useWindowKeys } = await import("../../src/app/window-keys.ts");
 
 setDefaultTimeout(30_000);
 const cleanups: Array<() => unknown> = [];
@@ -37,6 +38,14 @@ function Live(props: {
       />
     </TContext.Provider>
   );
+}
+
+const noHelp = () => undefined;
+
+/** The window's own keys (Alt+←/→ walk the history), mounted beside the tiles as App mounts them. */
+function WindowKeys(props: { store: InstanceType<typeof AppStore> }) {
+  useWindowKeys(props.store, noHelp);
+  return null;
 }
 
 /** A host with `names.length` sessions of one folder, the first one asking for a permission. */
@@ -351,6 +360,33 @@ describe("lado-a-lado-ui: the tiles of a project", () => {
     expect(document.activeElement).toBe(all[0] as HTMLElement);
     expect(all[0]?.getAttribute("tabindex")).toBe("0");
     expect(all[0]?.getAttribute("aria-keyshortcuts")).toContain("Alt+ArrowRight");
+  });
+
+  test("Alt+arrows that move between tiles do not also walk the history, even at the edge of the grid", async () => {
+    const { store } = await setup(["a", "b"]);
+    render(<WindowKeys store={store} />);
+    await waitFor(() => tiles().length === 2, "two tiles");
+    store.router.push({ name: "hub" });
+    store.router.push({ name: "settings" });
+    const all = tiles();
+    const press = async (tile: HTMLElement, key: string) => {
+      tile.focus();
+      await act(async () => {
+        fireEvent.keyDown(tile, { key, altKey: true });
+      });
+    };
+    await press(all[1] as HTMLElement, "ArrowLeft");
+    const moved = { focus: document.activeElement === all[0], screen: store.router.current.name };
+    await press(all[0] as HTMLElement, "ArrowLeft");
+    const edge = { focus: document.activeElement === all[0], screen: store.router.current.name };
+    await press(all[0] as HTMLElement, "ArrowRight");
+    await press(all[1] as HTMLElement, "ArrowRight");
+    const right = { focus: document.activeElement === all[1], screen: store.router.current.name };
+    expect({ moved, edge, right }).toEqual({
+      moved: { focus: true, screen: "settings" },
+      edge: { focus: true, screen: "settings" },
+      right: { focus: true, screen: "settings" },
+    });
   });
 
   test("a project without sessions shows nothing", async () => {

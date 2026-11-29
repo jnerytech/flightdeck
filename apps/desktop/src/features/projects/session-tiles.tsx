@@ -262,10 +262,10 @@ export function SessionTiles(
       grid.current?.querySelectorAll<HTMLElement>("[data-slot='session-tile']") ?? [],
     );
     const at = tiles.findIndex((tile) => tile.contains(e.target as Node));
-    const next = tiles[step(at, columns)];
-    if (at < 0 || !next) return;
+    if (at < 0) return;
+    // The key is the grid's even at its edge: the window's Alt+←/→ (history) must not take it.
     e.preventDefault();
-    next.focus();
+    tiles[step(at, columns)]?.focus();
   };
   return (
     <section aria-labelledby="tiles-title" className="flex flex-col gap-3">

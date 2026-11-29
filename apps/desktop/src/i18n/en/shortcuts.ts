@@ -51,6 +51,12 @@ export const shortcuts = {
     boardMove: "Move between the board's cards",
     boardStart: "Start the focused card",
     boardActions: "Show the focused card's actions",
+    boardMenuKey: "Show the focused card's actions, as the Menu key does",
+    boardEdges: "Go to the first or the last card of the column",
+    boardSelect: "Add the focused card to the selection, or remove it",
+    boardExtend: "Extend the selection to another card (arrows, Home, End)",
+    boardClear: "Clear the selection",
+    tilesMove: "Move between the session tiles of a project",
   },
   tiles: {
     title: "Sessions side by side",

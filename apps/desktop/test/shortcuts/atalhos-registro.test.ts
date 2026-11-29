@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { boardKey } from "../../src/features/board/domain/board-keys.ts";
 import {
   CHORD_TIMEOUT_MS,
   type ChordState,
@@ -234,5 +235,67 @@ describe("atalhos-registro: the tab keys", () => {
     expect(pt(previous?.label ?? "shortcuts.title")).toMatch(
       /usada há mais tempo.*aba anterior.*Ordem das abas/i,
     );
+  });
+});
+
+// #4837: the sheet lists every key the board answers, and the tiles' Alt+arrows.
+describe("atalhos-registro: the board and tile keys", () => {
+  const CARDS = [["a1", "a2", "a3"], ["b1"]];
+  const CANDIDATES = [
+    ..."abcdefghijklmnopqrstuvwxyz0123456789".split(""),
+    "ArrowLeft",
+    "ArrowRight",
+    "ArrowUp",
+    "ArrowDown",
+    "Home",
+    "End",
+    "Escape",
+    "Enter",
+    "ContextMenu",
+    "F10",
+    "Delete",
+    "Backspace",
+    "Tab",
+    " ",
+    "PageUp",
+    "PageDown",
+    ..."ABCDEFGHIJKLMNOPQRSTUVWXYZ".split(""),
+  ];
+  /** The registry's spelling of what a key does on a card: one row per kind of key. */
+  const rowOf = (k: string, shift: boolean): string => {
+    if (k === "ContextMenu" || k === "F10") return "Shift+F10";
+    if (k.startsWith("Arrow")) return shift ? "Shift+←↑↓→" : "←↑↓→";
+    if (k === "Home" || k === "End") return shift ? "Shift+←↑↓→" : "Home / End";
+    return k === "Escape" ? "Esc" : k;
+  };
+  const answered = CANDIDATES.flatMap((k) =>
+    [false, true]
+      .filter(
+        (shiftKey) =>
+          boardKey(
+            CARDS,
+            "a2",
+            { key: k, shiftKey, ctrlKey: false, metaKey: false, altKey: false },
+            false,
+          ) !== null,
+      )
+      .map((shiftKey) => rowOf(k, shiftKey)),
+  );
+
+  test("the table of candidate keys finds the keys the board answers", () => {
+    expect([...new Set(answered)].sort()).toEqual(
+      ["Esc", "Home / End", "Shift+F10", "Shift+←↑↓→", "m", "s", "x", "←↑↓→"].sort(),
+    );
+  });
+
+  test("every key a board card answers has a row of the board group", () => {
+    const listed = SHORTCUTS.filter((s) => s.group === "board").map((s) => s.keys.join("+"));
+    expect([...new Set(answered)].filter((keys) => !listed.includes(keys)).sort()).toEqual([]);
+  });
+
+  test("Alt with the arrows moves between the session tiles, and the sheet says so", () => {
+    const tiles = SHORTCUTS.find((s) => s.keys.join("+") === "Alt+←↑↓→");
+    expect(tiles?.group).toBe("navigation");
+    expect(tiles?.action).toBeUndefined();
   });
 });
