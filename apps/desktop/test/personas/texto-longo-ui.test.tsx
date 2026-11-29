@@ -51,7 +51,7 @@ describe.each([
 ] as const)("personas-long-text (%s)", (lang, newLabel, bodyLabel) => {
   test("a persona row lets a long name and a long description break", async () => {
     mount(lang);
-    await settle(() => document.querySelector("[data-name]") !== null, "the row is listed");
+    await settle(() => document.querySelector("[data-name]") !== null);
     const name = document.querySelector("[data-name]");
     const description = document.querySelector("[data-slot='persona-row'] p");
     expect({
@@ -63,7 +63,7 @@ describe.each([
 
   test("the editor's preview of the instructions lets a long word break", async () => {
     mount(lang);
-    await settle(() => document.querySelector("[data-name]") !== null, "the row is listed");
+    await settle(() => document.querySelector("[data-name]") !== null);
     await act(async () => fireEvent.click(screen.getByRole("button", { name: newLabel })));
     const field = screen.getByLabelText(bodyLabel) as HTMLTextAreaElement;
     await act(async () => fireEvent.change(field, { target: { value: LONG } }));
