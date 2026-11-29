@@ -6,6 +6,7 @@ import type { Key } from "@/i18n/index";
 import type { AppStore } from "@/lib/app-store";
 import { useStoreSlice } from "@/lib/use-store";
 import { ActionButton, InlineNotice } from "@/shared/feedback/index.ts";
+import { useRetryFocus } from "@/shared/hooks/index.ts";
 import { LoadingState, WideTable } from "@/shared/layout/index.ts";
 import { usd } from "../costs/index.ts";
 import { roiMultiple } from "./domain/roi.ts";
@@ -62,6 +63,8 @@ export function RoiTable(
 ) {
   const { store, from, to, selection, projectName } = props;
   const t = useT();
+  /** Try again leaves with the error it answered: the focus stays in the table's region (#4810). */
+  const retryFocus = useRetryFocus();
   // The money is the app's own settings: a saved rate shows at once.
   useStoreSlice(store, ["roiRevision"]);
   // Null until a host answers, so a slow read is never shown as "no project".
@@ -126,7 +129,12 @@ export function RoiTable(
   };
 
   return (
-    <section aria-label={t("roiUi.tableTitle")} className="flex flex-col gap-2">
+    <section
+      ref={retryFocus.holder}
+      tabIndex={-1}
+      aria-label={t("roiUi.tableTitle")}
+      className="flex flex-col gap-2"
+    >
       <div className="flex items-center justify-between gap-2">
         <h2 className="font-medium text-sm">{t("roiUi.tableTitle")}</h2>
         {rows.length > 0 && (
@@ -140,7 +148,7 @@ export function RoiTable(
       )}
       {answers === null && <LoadingState label={t("roiUi.loading")} />}
       {failed.length > 0 && (
-        <RoiReadFailed store={store} hostIds={failed} onRetry={() => void load()} />
+        <RoiReadFailed store={store} hostIds={failed} onRetry={() => void retryFocus.retry(load)} />
       )}
       {answers !== null && rows.length === 0 && failed.length === 0 && (
         <p className="text-muted-foreground text-sm">{t("roiUi.table.empty")}</p>

@@ -11,6 +11,7 @@ import type { AppStore } from "@/lib/app-store";
 import { useStoreSlice } from "@/lib/use-store";
 import { cn } from "@/lib/utils";
 import { ActionButton } from "@/shared/feedback/index.ts";
+import { useRetryFocus } from "@/shared/hooks/index.ts";
 import { SwitchField } from "@/shared/layout/index.ts";
 import { periodRange, usd } from "../costs/index.ts";
 import { compare, EMPTY_PERIOD, figures, headline, mergePeriods } from "./domain/roi.ts";
@@ -49,6 +50,8 @@ const REFRESH_MS = 30_000;
 export function RoiCard(props: Readonly<{ store: AppStore; hostId: string; project: Project }>) {
   const { store, project } = props;
   const t = useT();
+  /** Try again leaves with the error it answered: the focus stays in the card (#4808). */
+  const retryFocus = useRetryFocus();
   const [choice, setChoice] = useState<Choice>("month");
   // Issue #178: folded to its headline unless the person opened it (the choice is kept).
   const [open, setOpen] = useState(() => store.viewPrefs.roiOpen());
@@ -104,16 +107,30 @@ export function RoiCard(props: Readonly<{ store: AppStore; hostId: string; proje
 
   if (!periods) {
     return (
-      <section aria-label={t("roiUi.title")} className="rounded-lg border bg-card p-4 text-sm">
+      <section
+        ref={retryFocus.holder}
+        tabIndex={-1}
+        aria-label={t("roiUi.title")}
+        className="rounded-lg border bg-card p-4 text-sm"
+      >
         {t("roiUi.loading")}
       </section>
     );
   }
   if (answered === 0) {
     return (
-      <section aria-label={t("roiUi.title")} className="rounded-lg border bg-card p-4 text-sm">
+      <section
+        ref={retryFocus.holder}
+        tabIndex={-1}
+        aria-label={t("roiUi.title")}
+        className="rounded-lg border bg-card p-4 text-sm"
+      >
         {failed.length > 0 ? (
-          <RoiReadFailed store={store} hostIds={failed} onRetry={() => void load()} />
+          <RoiReadFailed
+            store={store}
+            hostIds={failed}
+            onRetry={() => void retryFocus.retry(load)}
+          />
         ) : (
           t("roiUi.noHost")
         )}
@@ -156,6 +173,8 @@ export function RoiCard(props: Readonly<{ store: AppStore; hostId: string; proje
   const headlineText = t(line.key as Key, { ...line.vars, movedText });
   return (
     <section
+      ref={retryFocus.holder}
+      tabIndex={-1}
       aria-label={t("roiUi.title")}
       className={cn("flex flex-col gap-3 rounded-lg border bg-card", open ? "p-4" : "px-3 py-1")}
     >
