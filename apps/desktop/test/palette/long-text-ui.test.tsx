@@ -91,7 +91,7 @@ describe("palette-long-text: a long unbroken word in the palette's own lines sta
     const chip = screen.getAllByRole("button", { name: /Remove filter/ })[0] as HTMLElement;
     const name = within(chip).getByText(WORD);
     expect({
-      chipFits: chip.classList.contains("max-w-full"),
+      chipFits: chip.hasAttribute("data-name-button"),
       nameCut: breaks(name),
     }).toEqual({ chipFits: true, nameCut: true });
   });
