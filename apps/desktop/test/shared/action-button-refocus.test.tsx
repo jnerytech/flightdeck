@@ -112,3 +112,63 @@ describe("ActionButton gives the focus back when its work ends (#4826)", () => {
     });
   });
 });
+
+/** A Save the parent drives with `pending`: the click returns nothing and sets a state, #4845. */
+function PendingSave(props: Readonly<{ answer: Promise<void> }>) {
+  const [pending, setPending] = useState(false);
+  return (
+    <>
+      <ActionButton
+        pending={pending}
+        onClick={() => {
+          setPending(true);
+          void props.answer.then(() => setPending(false));
+        }}
+      >
+        Save
+      </ActionButton>
+      <button type="button">Other</button>
+    </>
+  );
+}
+
+describe("a button driven by the pending prop gives the focus back too (#4845)", () => {
+  test("the work ended: the button was busy, lost the focus, and has it again", async () => {
+    const answer = pending();
+    render(<PendingSave answer={answer.promise} />);
+    (save() as HTMLElement).focus();
+    await act(async () => void fireEvent.click(save() as HTMLElement));
+    (other() as HTMLElement).focus();
+    (other() as HTMLElement).blur();
+    expect({ busy: save()?.getAttribute("aria-busy"), onSave: focusOn(save()) }).toEqual({
+      busy: "true",
+      onSave: false,
+    });
+    await answer.settle();
+    expect({ busy: save()?.getAttribute("aria-busy") ?? null, onSave: focusOn(save()) }).toEqual({
+      busy: null,
+      onSave: true,
+    });
+  });
+
+  test("a person who moved the focus meanwhile keeps it where it is", async () => {
+    const answer = pending();
+    render(<PendingSave answer={answer.promise} />);
+    (save() as HTMLElement).focus();
+    await act(async () => void fireEvent.click(save() as HTMLElement));
+    (other() as HTMLElement).focus();
+    await answer.settle();
+    expect({ onOther: focusOn(other()), onSave: focusOn(save()) }).toEqual({
+      onOther: true,
+      onSave: false,
+    });
+  });
+
+  test("a press that did not have the focus takes none", async () => {
+    const answer = pending();
+    render(<PendingSave answer={answer.promise} />);
+    await act(async () => void fireEvent.click(save() as HTMLElement));
+    await answer.settle();
+    expect(focusOn(save())).toBe(false);
+  });
+});
