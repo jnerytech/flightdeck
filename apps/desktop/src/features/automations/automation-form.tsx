@@ -40,6 +40,8 @@ export function AutomationForm(
     workflows: WorkflowInfo[];
     initial: Automation | null;
     onClose(): void;
+    /** Radix returns the focus to the control that opened the form; the page takes over when that control is gone. */
+    onCloseAutoFocus?(event: Event): void;
     onSaved(automation: Automation): void;
   }>,
 ) {
@@ -120,7 +122,7 @@ export function AutomationForm(
 
   return (
     <Dialog open onOpenChange={(open) => !open && props.onClose()}>
-      <AppDialogContent aria-describedby={undefined}>
+      <AppDialogContent aria-describedby={undefined} onCloseAutoFocus={props.onCloseAutoFocus}>
         <DialogHeader>
           <DialogTitle>{t(initial ? "automationsUi.editTitle" : "automationsUi.new")}</DialogTitle>
         </DialogHeader>
