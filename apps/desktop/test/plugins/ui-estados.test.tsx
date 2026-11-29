@@ -272,6 +272,16 @@ describe.each(["en", "pt-BR"] as const)("the Plugins page after a removal (%s, #
     ).toBe(true);
   });
 
+  test("a removal the host refuses keeps the row and the focus on its Remove", async () => {
+    await page(lang, true, (type) => (type === "plugins.uninstall" ? null : LIST));
+    await settle(() => screen.queryByText("deploy-tools") !== null);
+    (screen.queryByRole("button", { name: w.remove }) as HTMLElement).focus();
+    await click(w.remove);
+    await click(w.removePlugin);
+    await settle(() => screen.queryByRole("dialog") === null);
+    expect(onButton(w.remove), `the focus is on ${where()}`).toBe(true);
+  });
+
   test("the only plugin removed leaves the focus on the folder field", async () => {
     let gone = false;
     await page(lang, true, (type) => {

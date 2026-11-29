@@ -1,5 +1,5 @@
 import type { InstalledPlugin, PluginChange, PluginList } from "@flightdeck/protocol";
-import { memo, useCallback, useEffect, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -173,33 +173,44 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
     await done(t("pluginsUi.marketplaceRemoved"), result);
   };
   /**
-   * A removal took its row, and the Remove button that had the focus with it: the focus goes to the Remove of
-   * the row now at that place (the last one when it was the last), or to the field above the list when the
-   * list is empty. Focus a person moved elsewhere meanwhile stays (#4844).
+   * Where a confirmed removal stood in its list. Once the lists are drawn again, a removal that took its row
+   * (and the Remove button that had the focus with it) sends the focus to the Remove of the row now at that
+   * place, or to the field above the list when it is empty; a refusal left the button, so nothing moves, and
+   * neither does focus a person put elsewhere meanwhile (#4844).
    */
-  const focusAfterRemoval = (at: number) => {
+  const removedAt = useRef<number | null>(null);
+  useEffect(() => {
+    if (changing || removedAt.current === null) return;
+    const at = removedAt.current;
+    removedAt.current = null;
     if (!focusLost()) return;
     const holder = retryFocus.holder.current;
     const rows = holder?.querySelectorAll<HTMLElement>("[data-remove]") ?? [];
-    const next = rows[Math.min(at, rows.length - 1)] ?? holder?.querySelector<HTMLElement>("input");
-    next?.focus();
-  };
+    const next = rows[Math.min(at, rows.length - 1)] ?? holder?.querySelector("[data-list-field]");
+    if (next instanceof HTMLElement) next.focus();
+  }, [changing, list, retryFocus.holder]);
   const confirmed = async () => {
     const asked = asking;
     setAsking(null);
     if (!asked || !hostId) return;
-    const at =
-      asked.kind === "remove"
-        ? list?.installed.findIndex(
-            (p) => p.id === asked.plugin.id && p.scope === asked.plugin.scope,
-          )
-        : list?.marketplaces.findIndex((m) => asked.kind === "drop" && m.name === asked.name);
     await whileChanging(async () => {
-      if (asked.kind === "remove") await removePlugin(hostId, asked.plugin);
-      else if (asked.kind === "add") await addMarketplace(hostId);
-      else await removeMarketplace(hostId, asked.name);
+      if (asked.kind === "remove") {
+        removedAt.current = Math.max(
+          0,
+          list?.installed.findIndex(
+            (p) => p.id === asked.plugin.id && p.scope === asked.plugin.scope,
+          ) ?? 0,
+        );
+        await removePlugin(hostId, asked.plugin);
+      } else if (asked.kind === "add") await addMarketplace(hostId);
+      else {
+        removedAt.current = Math.max(
+          0,
+          list?.marketplaces.findIndex((m) => m.name === asked.name) ?? 0,
+        );
+        await removeMarketplace(hostId, asked.name);
+      }
     });
-    if (asked.kind !== "add") focusAfterRemoval(at ?? 0);
   };
   const refreshMarketplace = async (name: string) => {
     if (!hostId) return;
@@ -271,6 +282,7 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
                       <Inline gap={2}>
                         <Input
                           {...control}
+                          data-list-field
                           className="flex-1"
                           value={folder}
                           onChange={(e) => setFolder(e.target.value)}
@@ -414,6 +426,7 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
                       <Inline gap={2}>
                         <Input
                           {...control}
+                          data-list-field
                           className="flex-1"
                           value={source}
                           onChange={(e) => setSource(e.target.value)}
