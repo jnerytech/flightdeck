@@ -62,7 +62,7 @@ function ErrorToast(
       }}
       className="flex w-80 flex-col gap-2 rounded-lg border border-destructive/40 bg-popover p-3 text-popover-foreground text-sm shadow-lg focus-visible:outline-2 focus-visible:outline-ring"
     >
-      <p className="font-medium">{props.title}</p>
+      <p className="wrap-anywhere font-medium">{props.title}</p>
       {open && <p className="break-words text-muted-foreground text-xs">{props.detail}</p>}
       <div className="flex flex-wrap justify-end gap-2">
         {props.action && (
