@@ -293,7 +293,7 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
                     <Panel as="li" size="sm" key={`${plugin.id}/${plugin.scope}`}>
                       <Inline gap={2} className="justify-between">
                         <Inline gap={2}>
-                          <span data-name className="font-medium">
+                          <span data-name className="min-w-0 wrap-anywhere font-medium">
                             {plugin.name}
                           </span>
                           <Badge variant="secondary">{plugin.version}</Badge>
@@ -356,7 +356,7 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
                         </Inline>
                       </Inline>
                       {plugin.errors.map((error) => (
-                        <p key={error} className="text-status-needs-you text-sm">
+                        <p key={error} className="wrap-anywhere text-status-needs-you text-sm">
                           {error}
                         </p>
                       ))}
@@ -372,14 +372,21 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
                   {list.available.map((plugin) => (
                     <Panel as="li" size="sm" key={plugin.id}>
                       <Inline gap={2}>
-                        <span data-name className="font-medium">
+                        <span data-name className="min-w-0 wrap-anywhere font-medium">
                           {plugin.name}
                         </span>
                         {plugin.version && <Badge variant="secondary">{plugin.version}</Badge>}
-                        <Badge variant="outline">{plugin.marketplace}</Badge>
+                        <Badge
+                          variant="outline"
+                          className="min-w-0 shrink whitespace-normal wrap-anywhere"
+                        >
+                          {plugin.marketplace}
+                        </Badge>
                       </Inline>
                       {plugin.description && (
-                        <p className="text-muted-foreground text-sm">{plugin.description}</p>
+                        <p className="wrap-anywhere text-muted-foreground text-sm">
+                          {plugin.description}
+                        </p>
                       )}
                       <Inline>
                         <Button
@@ -432,10 +439,15 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
                     <Panel as="li" size="sm" key={market.name}>
                       <Inline gap={2} className="justify-between">
                         <Inline gap={2}>
-                          <span data-name className="font-medium">
+                          <span data-name className="min-w-0 wrap-anywhere font-medium">
                             {market.name}
                           </span>
-                          <Badge variant="outline">{market.source}</Badge>
+                          <Badge
+                            variant="outline"
+                            className="min-w-0 shrink whitespace-normal wrap-anywhere"
+                          >
+                            {market.source}
+                          </Badge>
                           {market.origin && (
                             <span className="break-all text-muted-foreground text-sm">
                               {market.origin}
