@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useT } from "@/i18n/context";
@@ -63,12 +63,20 @@ export function HostOfflineBanner(
   const [pairing, setPairing] = useState(false);
   const pairField = useRef<HTMLInputElement>(null);
   const pairForm = useRef<HTMLFormElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   const pairErrorId = useId();
   // How many copies landed: the live region says "Copied" once per press, even on the same command.
   const [copied, setCopied] = useState(0);
   const trying = useRef(false);
   // How many times Reconnect now was pressed: a copy that resolves after one belongs to the old try.
   const reconnects = useRef(0);
+  // The screen this banner replaces took the focused control with it (a card of the board): the heading
+  // takes the focus, so the state is read out and the next Tab starts here (#4965). A focus that is on a
+  // control that stays is left alone.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, when the banner appears
+  useEffect(() => {
+    if (focusLost()) heading.current?.focus();
+  }, []);
   const retry = host.retry;
   const connecting = host.status === "connecting";
   const kind = retry?.kind ?? "refused";
@@ -111,7 +119,7 @@ export function HostOfflineBanner(
       className="rounded-md border border-status-needs-you/40 p-3 text-sm"
     >
       <Stack gap={2}>
-        <h3 className="font-semibold">
+        <h3 ref={heading} tabIndex={-1} className="font-semibold">
           {connecting ? t("hostOffline.connecting") : t("hostOffline.title")}
         </h3>
         <p>{reason}</p>
