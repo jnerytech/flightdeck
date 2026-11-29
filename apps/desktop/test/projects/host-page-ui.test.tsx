@@ -102,6 +102,26 @@ describe.each([
     await settle(() => screen.queryByRole("alert")?.textContent === words.failed);
     expect(screen.queryByRole("button", { name: words.retry })).not.toBeNull();
   });
+
+  // #4823, #4824: Try again leaves with the notice when the list loads, so the focus goes to the page title.
+  test.each([
+    ["the page", undefined],
+    ["the picker of Board", "board"],
+  ] as const)("after Try again on %s the focus is on the page title", async (_name, focus) => {
+    let asked = 0;
+    mount((kind) => (kind === "project.list" ? (++asked === 1 ? null : listOf()) : {}), {
+      language,
+      focus,
+    });
+    await settle(() => screen.queryByRole("button", { name: words.retry }) !== null);
+    const retry = screen.getByRole("button", { name: words.retry });
+    retry.focus();
+    await press(retry);
+    await settle(() => screen.queryByRole("alert") === null);
+    const title = document.querySelector("[data-slot=page-title]");
+    expect(title).not.toBeNull();
+    expect(document.activeElement === title).toBe(true);
+  });
 });
 
 describe("host projects page: a failed read next to the rest of the page", () => {
