@@ -25,7 +25,7 @@ export function focusRowActions(claudeSessionId: string | null) {
 export function RenameForm(
   props: Readonly<{
     title: string;
-    onSave(name: string): void;
+    onSave(name: string): void | Promise<void>;
     onCancel(): void;
   }>,
 ) {
@@ -44,7 +44,7 @@ export function RenameForm(
         props.onCancel();
       }}
     >
-      <Form variant="panel" onSubmit={() => props.onSave(name.trim())}>
+      <Form variant="panel" onSubmit={() => void props.onSave(name.trim())}>
         <Field label={t("hub.renameField", { title: props.title })}>
           {(control) => (
             <Input {...control} value={name} onChange={(e) => setName(e.target.value)} />

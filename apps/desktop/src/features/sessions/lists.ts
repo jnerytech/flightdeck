@@ -64,18 +64,19 @@ export interface SessionListsCore {
 export class SessionListsSlice {
   constructor(private readonly core: SessionListsCore) {}
 
-  /** Renames, pins or archives a session (managed or external) of a host. */
+  /** Renames, pins or archives a session (managed or external) of a host; false when the host refused it. */
   async setMeta(
     hostId: string,
     claudeSessionId: string,
     patch: Partial<SessionMeta>,
-  ): Promise<void> {
+  ): Promise<boolean> {
     const result = await this.core.setMeta(hostId, { claudeSessionId, ...patch });
-    if (!result) return;
+    if (!result) return false;
     const { claudeSessionId: _id, ...meta } = result;
     this.core.patch({
       meta: { ...this.core.state().meta, [sessionKey(hostId, claudeSessionId)]: meta },
     });
+    return true;
   }
 
   /**

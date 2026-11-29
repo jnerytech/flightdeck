@@ -308,9 +308,9 @@ export function SessionsHub(
           <RenameForm
             key={renaming.claudeSessionId}
             title={renaming.title}
-            onSave={(name) => {
-              setRowMeta(store, renaming, { name: name || null });
-              closeRename(renaming);
+            // The form stays while the host may still refuse the name: the refusal reaches the banner and the typed name is kept (#5045).
+            onSave={async (name) => {
+              if (await setRowMeta(store, renaming, { name: name || null })) closeRename(renaming);
             }}
             onCancel={() => closeRename(renaming)}
           />

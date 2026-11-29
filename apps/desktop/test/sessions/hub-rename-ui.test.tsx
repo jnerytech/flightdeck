@@ -22,6 +22,7 @@ function setup() {
   const saved: Array<{ id: string; name: string | null | undefined }> = [];
   store.sessionLists.setMeta = async (_host, id, patch) => {
     saved.push({ id, name: patch.name });
+    return true;
   };
   const history = [1, 2].map((n) => ({
     claudeSessionId: `c${n}`,
