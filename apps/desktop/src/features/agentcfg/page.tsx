@@ -24,7 +24,7 @@ export function AgentPage(
   const withMemory = hasFeature(host?.hostInfo?.features, "memory", false);
   const withPersonas = hasFeature(host?.hostInfo?.features, "personas", false);
   const [tab, setTab] = useState("mcp");
-  /** The file tabs the person has opened: they stay mounted (hidden), so an open file and its unsaved edits survive a visit to another tab. */
+  /** The file and memory tabs the person has opened: they stay mounted (hidden), so an open file and its unsaved edits survive a visit to another tab. */
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   const choose = (value: string) => {
     setTab(value);
@@ -53,8 +53,17 @@ export function AgentPage(
           </TabsContent>
         )}
         {withMemory && (
-          <TabsContent value="memory">
-            <AgentMemory store={store} hostId={hostId} projectId={projectId} />
+          <TabsContent
+            value="memory"
+            forceMount={opened.has("memory") || undefined}
+            hidden={tab !== "memory"}
+          >
+            <AgentMemory
+              store={store}
+              hostId={hostId}
+              projectId={projectId}
+              active={tab === "memory"}
+            />
           </TabsContent>
         )}
         {(["claudemd", "agent", "skill"] as const).map((kind) => (
