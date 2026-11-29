@@ -54,9 +54,11 @@ export function ConfirmDialog(
           props.onRestoreFocus();
         }}
       >
-        <AlertDialogHeader>
+        <AlertDialogHeader className="min-w-0">
           <AlertDialogTitle>{props.confirmLabel}</AlertDialogTitle>
-          <AlertDialogDescription>{props.message}</AlertDialogDescription>
+          <AlertDialogDescription className="min-w-0 break-words">
+            {props.message}
+          </AlertDialogDescription>
           {props.warning && <p className="text-sm text-status-needs-you">{props.warning}</p>}
         </AlertDialogHeader>
         {props.children}
