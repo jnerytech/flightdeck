@@ -149,7 +149,7 @@ describe("budgets by host (#3912)", () => {
   });
 
   test("a host whose budgets were not read says so instead of 'no budgets yet' (#4664)", async () => {
-    const { store } = await setup([]);
+    const store = new AppStore(memoryPlatform(false, "pt-BR").platform, { baseDelayMs: 600_000 });
     seedHosts(store, [{ id: "h1", name: "alfa", online: true, features: ["costs"] }]);
     const section = (budgets: null | []) => (
       <TContext.Provider value={store.i18n.t}>
