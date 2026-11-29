@@ -367,6 +367,7 @@ export function ActionsPage(
           onClose={() => setEditing(null)}
           onSaved={(saved) => {
             setEditing(null);
+            setRefused(null);
             setActions((list) => [
               ...(list ?? []).filter((a) => !(a.name === saved.name && a.source === saved.source)),
               saved,

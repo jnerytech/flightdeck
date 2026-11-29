@@ -125,7 +125,7 @@ export function ActionForm(
                 <div
                   // biome-ignore lint/suspicious/noArrayIndexKey: rows have no identity besides their place
                   key={i} // NOSONAR: rows have no identity besides their place
-                  className="flex items-center gap-2"
+                  className="action-form-row"
                 >
                   <Input
                     aria-label={t("actionsUi.form.envName", { n: i + 1 })}
@@ -178,7 +178,7 @@ export function ActionForm(
                   <div
                     // biome-ignore lint/suspicious/noArrayIndexKey: rows have no identity besides their place
                     key={i} // NOSONAR: rows have no identity besides their place
-                    className="flex items-center gap-2"
+                    className="action-form-row"
                   >
                     <Input
                       aria-label={t("actionsUi.form.paramName", { n: i + 1 })}
