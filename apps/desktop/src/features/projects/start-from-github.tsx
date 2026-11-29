@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -14,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { useT } from "@/i18n/context";
 import { refusalText } from "@/i18n/errors";
 import type { AppStore } from "@/lib/app-store";
-import { ActionButton, InlineNotice } from "@/shared/feedback/index.ts";
+import { ActionButton, AppDialogContent, InlineNotice } from "@/shared/feedback/index.ts";
 import { FieldRow, NativeSelect } from "@/shared/layout/index.ts";
 
 /**
@@ -148,7 +147,7 @@ export function StartFromGithub(
       </Button>
       {open && (
         <Dialog open onOpenChange={(next) => !next && setOpen(false)}>
-          <DialogContent>
+          <AppDialogContent>
             <DialogHeader>
               <DialogTitle>{t("githubStart.title")}</DialogTitle>
               <DialogDescription>{t("githubStart.description")}</DialogDescription>
@@ -291,7 +290,7 @@ export function StartFromGithub(
                 {t("githubStart.start")}
               </ActionButton>
             </DialogFooter>
-          </DialogContent>
+          </AppDialogContent>
         </Dialog>
       )}
     </>

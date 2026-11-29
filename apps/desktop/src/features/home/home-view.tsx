@@ -2,16 +2,10 @@ import type { Template, TemplateField } from "@flightdeck/protocol";
 import { FileText, FolderSearch, GitCompare, type LucideIcon, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import type { ConnectionStatus } from "@/features/hosts/index.ts";
-import { ActionButton, InlineNotice } from "@/shared/feedback/index.ts";
+import { ActionButton, AppDialogContent, InlineNotice } from "@/shared/feedback/index.ts";
 import { Field, FieldRow, NativeSelect, Note } from "@/shared/layout/index.ts";
 import type { T } from "../../i18n/index.ts";
 import { askedFor, stateLabel, stateNotice } from "./domain/simple-home-text.ts";
@@ -246,7 +240,7 @@ export function HomeView(props: Readonly<HomeViewProps>) {
       )}
 
       <Dialog open={chosen !== null} onOpenChange={(open) => !open && setChosen(null)}>
-        <DialogContent>
+        <AppDialogContent>
           {chosen && (
             <>
               <DialogHeader>
@@ -268,7 +262,7 @@ export function HomeView(props: Readonly<HomeViewProps>) {
               />
             </>
           )}
-        </DialogContent>
+        </AppDialogContent>
       </Dialog>
     </div>
   );

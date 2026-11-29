@@ -4,7 +4,6 @@ import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -12,7 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { useT } from "@/i18n/context";
 import type { AppStore } from "@/lib/app-store";
-import { ActionButton } from "@/shared/feedback/index.ts";
+import { ActionButton, AppDialogContent } from "@/shared/feedback/index.ts";
 import { Inline } from "@/shared/layout/index.ts";
 import { basename } from "@/shared/lib/index.ts";
 import { byProject, CONTINUATION } from "./domain/resume-offer.ts";
@@ -67,7 +66,7 @@ export function ResumeOfferDialog(
   };
   return (
     <Dialog open onOpenChange={(open) => !open && store.sessions.snoozeResumeOffer(hostId)}>
-      <DialogContent>
+      <AppDialogContent>
         <DialogHeader>
           <DialogTitle>{t("resumeOffer.title")}</DialogTitle>
           <DialogDescription>
@@ -167,7 +166,7 @@ export function ResumeOfferDialog(
             {t("resumeOffer.resumeSelected")}
           </ActionButton>
         </DialogFooter>
-      </DialogContent>
+      </AppDialogContent>
     </Dialog>
   );
 }
