@@ -32,7 +32,7 @@ const longOne = {
   scope: "host",
   source: "daemon",
   favorite: false,
-  tags: [],
+  tags: [LONG],
   vars: {},
 };
 
@@ -55,11 +55,17 @@ describe.each(["en", "pt-BR"] as const)("snippets-long-text (%s)", (lang) => {
     mount(lang, (store) => <SnippetsPage store={store} go={() => {}} />);
     await settle(() => document.querySelector("[data-name]") !== null);
     const name = document.querySelector("[data-name]");
+    const tag = Array.from(name?.parentElement?.querySelectorAll("span") ?? []).find(
+      (s) => s !== name && s.textContent === LONG,
+    );
+    // A flex item's minimum width is its longest word: only `min-w-0` lets it shrink below it.
+    const shrinks = (el: Element | null | undefined) =>
+      breaks(el) && el?.classList.contains("min-w-0") === true;
     expect({
-      shown: name?.textContent === LONG,
-      // A flex item's minimum width is its longest word: only `min-w-0` lets the name shrink below it.
-      nameBreaks: breaks(name) && name?.classList.contains("min-w-0") === true,
-    }).toEqual({ shown: true, nameBreaks: true });
+      shown: name?.textContent === LONG && tag !== undefined,
+      nameBreaks: shrinks(name),
+      tagBreaks: shrinks(tag),
+    }).toEqual({ shown: true, nameBreaks: true, tagBreaks: true });
   });
 
   test("the snippets file's path and its errors break inside the box", async () => {
