@@ -86,11 +86,20 @@ export function activityStage(
   return known === 0 && reaching ? "loading" : "board";
 }
 
-/** The names of the hosts that are offline: what the board shows of them is the last state read (#4721). */
+/**
+ * The names of the hosts the board cannot hear from: offline, refusing this app, needing an update,
+ * or reconnecting while their last cards are still on show. What the board shows of them is the
+ * last state read (#4721). A host reached for the first time has nothing on show: it is not named.
+ */
 export function offlineHostNames(state: {
-  hosts: readonly { name: string; status: string }[];
+  hosts: readonly { name: string; status: string; sessions: readonly unknown[] }[];
 }): string[] {
-  return state.hosts.filter((host) => host.status === "offline").map((host) => host.name);
+  return state.hosts
+    .filter(
+      (host) =>
+        host.status !== "online" && (host.status !== "connecting" || host.sessions.length > 0),
+    )
+    .map((host) => host.name);
 }
 
 /**

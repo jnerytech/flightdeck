@@ -658,10 +658,10 @@ export const board = {
     emptyAll: "Nothing here yet. Start a session and it shows on this board.",
     /** Hosts are saved but none is connected, so the empty board is not a quiet day (#4720). */
     noHostReached:
-      "No host is connected, so the board cannot show your sessions. Check that the computer is on and up to date.",
+      "No host is connected, so the board cannot show your sessions. Open Hosts to see why.",
     /** A host dropped after the board loaded: its cards are the last state read (#4721). */
     hostsOffline:
-      "Offline: {hosts}. What shows here is the last state read from each; answers need the host back.",
+      "Not connected: {hosts}. What shows here is the last state read from each; answers need the host back.",
     emptyFiltered: "No session matches these filters.",
     clearFilters: "Clear filters",
     answerFailed: "Could not send the answer: {reason}",

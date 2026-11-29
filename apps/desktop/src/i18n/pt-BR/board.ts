@@ -661,9 +661,9 @@ export const board = {
     denied: "Negado: {title}",
     emptyAll: "Nada por aqui ainda. Inicie uma sessão e ela aparece neste quadro.",
     noHostReached:
-      "Nenhum host está conectado, então o quadro não pode mostrar suas sessões. Confira se o computador está ligado e atualizado.",
+      "Nenhum host está conectado, então o quadro não pode mostrar suas sessões. Abra Hosts para ver o motivo.",
     hostsOffline:
-      "Offline: {hosts}. O que aparece aqui é o último estado lido de cada um; responder exige o host de volta.",
+      "Sem conexão: {hosts}. O que aparece aqui é o último estado lido de cada um; responder exige o host de volta.",
     emptyFiltered: "Nenhuma sessão atende a estes filtros.",
     clearFilters: "Limpar filtros",
     answerFailed: "Não foi possível enviar a resposta: {reason}",
