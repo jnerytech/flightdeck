@@ -46,6 +46,15 @@ function TurnRow(
   const noUuidId = useId();
   const turnId = useId();
   const filesId = useId();
+  // Try again leaves the page when the read works: the focus goes to the toggle that takes its
+  // place, "Hide files", so a keyboard person does not lose the row (#4746).
+  const toggleButton = useRef<HTMLButtonElement>(null);
+  const retried = useRef(false);
+  useEffect(() => {
+    if (!props.files || !retried.current) return;
+    retried.current = false;
+    toggleButton.current?.focus();
+  }, [props.files]);
   const summary = {
     changed: t("timeline.changed"),
     unchanged: t("timeline.unchanged"),
@@ -72,6 +81,7 @@ function TurnRow(
       {turn.files === "changed" && (
         <div className="flex flex-col gap-1">
           <ActionButton
+            ref={toggleButton}
             variant="ghost"
             size="sm"
             className="self-start"
@@ -86,7 +96,14 @@ function TurnRow(
           {props.filesFailed && (
             <InlineNotice tone="error">
               <span>{t("timeline.filesFailed", { n: turn.ordinal })}</span>{" "}
-              <ActionButton variant="outline" size="sm" onClick={props.onToggle}>
+              <ActionButton
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  retried.current = true;
+                  return props.onToggle();
+                }}
+              >
                 {t("timeline.retry")}
               </ActionButton>
             </InlineNotice>
