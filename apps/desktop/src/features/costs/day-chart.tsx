@@ -107,7 +107,10 @@ export function DayChart(
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
         <Inline as="ul" label={t("costsUi.legend")} gap={4}>
           {legend.map((projectKey) => (
-            <li key={projectKey ?? "other"} className="flex items-center gap-1.5">
+            <li
+              key={projectKey ?? "other"}
+              className="flex min-w-0 items-center gap-1.5 wrap-anywhere"
+            >
               <span
                 data-swatch
                 className={cn(
