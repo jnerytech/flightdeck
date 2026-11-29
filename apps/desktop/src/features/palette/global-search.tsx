@@ -476,8 +476,13 @@ export function GlobalSearch(
   };
 
   const chips = chipsOf(scope, props.state, t, name);
+  /** The pressed chip leaves the page with its scope: the focus goes to the search box, where the person goes on typing (#4952). */
+  const changeScope = (next: (before: PaletteScope) => PaletteScope) => {
+    inputRef.current?.focus();
+    setScope(next);
+  };
   const removeChip = (key: string) =>
-    setScope((before) =>
+    changeScope((before) =>
       key === "host" ? { hostId: null, projectId: null } : { ...before, projectId: null },
     );
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) =>
@@ -553,7 +558,7 @@ export function GlobalSearch(
         chips={chips}
         t={t}
         onRemove={removeChip}
-        onClear={() => setScope({ hostId: null, projectId: null })}
+        onClear={() => changeScope(() => ({ hostId: null, projectId: null }))}
       />
       {sections.map((section, i) => (
         <PaletteSectionView

@@ -183,5 +183,23 @@ for (const w of LANGS) {
         errors.mockRestore();
       }
     });
+
+    // Issue #4959: a long tool name has no break point, so it must be allowed to wrap inside the panel at 360 px.
+    test("a step with a long unbroken tool name may wrap inside the panel", async () => {
+      const long = "mcp__plugin_github_github__list_pull_requests_with_reviews_and_checks";
+      const permission: TelemetryItem = {
+        ...tool(6, long),
+        kind: "permission",
+        decision: "accept",
+        source: "user_temporary",
+        durationMs: null,
+      };
+      show(host([{ prompts: [prompt([tool(5, long), permission])] }]), w.lang);
+      await settle(() => screen.queryAllByText(long, { exact: false }).length === 2);
+      const wraps = screen
+        .queryAllByText(long, { exact: false })
+        .map((step) => step.className.split(" ").includes("wrap-anywhere"));
+      expect(wraps).toEqual([true, true]);
+    });
   });
 }
