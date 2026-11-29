@@ -92,7 +92,7 @@ describe("file-search-status: the search says what it found aloud (#5050)", () =
     };
     expect(await counted(1, "en")).toBe("1 match");
     expect(await counted(3, "en", true)).toBe(
-      "3 matches More matches than shown here. Narrow the search.",
+      "3 matches|More matches than shown here. Narrow the search.",
     );
     expect(await counted(1, "pt-BR")).toBe("1 resultado");
     expect(await counted(3, "pt-BR")).toBe("3 resultados");

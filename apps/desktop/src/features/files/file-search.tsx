@@ -185,7 +185,7 @@ function Matches(
           };
         });
   if (found === "searching") {
-    return <p className="text-muted-foreground text-xs">{t("files.searching")}</p>;
+    return <output className="text-muted-foreground text-xs">{t("files.searching")}</output>;
   }
   if ("refused" in found) {
     return (
@@ -193,10 +193,13 @@ function Matches(
     );
   }
   if (hits.length === 0) {
-    return <p className="text-muted-foreground text-sm">{t("files.nothingFound")}</p>;
+    return <output className="text-muted-foreground text-sm">{t("files.nothingFound")}</output>;
   }
   return (
     <>
+      <output className="text-muted-foreground text-xs">
+        {t("files.found", { n: hits.length })}
+      </output>
       <Stack as="ul" gap={1} label={t("files.results")}>
         {hits.map((hit) => (
           <li key={hit.key} className="file-hit">
@@ -218,7 +221,7 @@ function Matches(
         ))}
       </Stack>
       {found.truncated && (
-        <p className="text-muted-foreground text-xs">{t("files.searchTruncated")}</p>
+        <output className="text-muted-foreground text-xs">{t("files.searchTruncated")}</output>
       )}
     </>
   );
