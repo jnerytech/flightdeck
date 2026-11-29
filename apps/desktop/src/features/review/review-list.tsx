@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useT } from "@/i18n/context";
+import { ActionButton } from "@/shared/feedback/index.ts";
 import { Inline, Stack } from "@/shared/layout/index.ts";
 import { FindingSeverity } from "./finding-severity.tsx";
 
@@ -15,7 +16,8 @@ export function ReviewList(
     /** `false` (or a promise of it) says the host refused the text: the edit box stays open. */
     onUpdate(id: string, body: string): Promise<boolean> | boolean | undefined;
     onRemove(id: string): void;
-    onSend(): void;
+    /** A returned promise keeps Send review busy until the host answers, so a second press sends nothing (#4770). */
+    onSend(): void | Promise<void>;
     /** Puts the review in the message box instead of sending it; absent where there is none. */
     onCompose?: () => void;
   }>,
@@ -181,7 +183,9 @@ export function ReviewList(
       </ul>
       {drafts > 0 && (
         <Inline gap={2}>
-          <Button onClick={props.onSend}>{t("changes.send", { n: drafts })}</Button>
+          <ActionButton onClick={() => props.onSend()}>
+            {t("changes.send", { n: drafts })}
+          </ActionButton>
           {props.onCompose && (
             <Button variant="outline" onClick={props.onCompose}>
               {t("changes.compose", { n: drafts })}

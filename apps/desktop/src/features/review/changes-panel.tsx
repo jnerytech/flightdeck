@@ -212,20 +212,30 @@ export function ChangesPanel(
     setSelection((current) => select(current, path, side, line, extend));
   };
 
+  // A ref too: Ctrl+Enter twice in one event sees the first before React renders it (#4770).
+  const adding = useRef(false);
+  const [addPending, setAddPending] = useState(false);
   const addComment = async () => {
-    if (!selection || !body.trim()) return;
-    const added = await store.hostCommand(hostId, "review.add", {
-      target,
-      path: selection.path,
-      side: selection.side,
-      lineStart: selection.start,
-      lineEnd: selection.end,
-      body: body.trim(),
-    });
-    if (!added) return;
-    closeComposer();
-    say(t("changes.commentAdded"));
-    await loadComments();
+    if (!selection || !body.trim() || adding.current) return;
+    adding.current = true;
+    setAddPending(true);
+    try {
+      const added = await store.hostCommand(hostId, "review.add", {
+        target,
+        path: selection.path,
+        side: selection.side,
+        lineStart: selection.start,
+        lineEnd: selection.end,
+        body: body.trim(),
+      });
+      if (!added) return;
+      closeComposer();
+      say(t("changes.commentAdded"));
+      await loadComments();
+    } finally {
+      adding.current = false;
+      setAddPending(false);
+    }
   };
 
   /** Whether the host took the new text: a refused save leaves the edit box open for the person. */
@@ -306,15 +316,16 @@ export function ChangesPanel(
         {blank ? t("changes.commentBlank") : t("changes.commentShortcut")}
       </p>
       <div className="flex gap-2">
-        <Button
+        <ActionButton
           type="button"
           size="sm"
           disabled={blank}
+          pending={addPending}
           aria-describedby={hintId}
           onClick={() => void addComment()}
         >
           {t("changes.addComment")}
-        </Button>
+        </ActionButton>
         <Button type="button" variant="outline" size="sm" onClick={closeComposer}>
           {t("common.cancel")}
         </Button>
@@ -462,14 +473,14 @@ export function ChangesPanel(
             `${t("changes.reverted", { path: undo.path })} ${t("changes.undoFor", { n: undo.seconds })}`}
         </output>
         {undo && (
-          <Button
+          <ActionButton
             ref={undoButton}
             variant="outline"
             size="sm"
-            onClick={() => void undoRevert(undo.path)}
+            onClick={() => undoRevert(undo.path)}
           >
             {t("changes.undo")}
-          </Button>
+          </ActionButton>
         )}
       </div>
       {changes.files.length === 0 ? (
@@ -500,7 +511,7 @@ export function ChangesPanel(
           comments={comments}
           onUpdate={updateComment}
           onRemove={(id) => void removeComment(id)}
-          onSend={() => void send()}
+          onSend={send}
           {...(props.onCompose
             ? {
                 onCompose: () =>
