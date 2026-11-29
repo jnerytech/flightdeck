@@ -316,6 +316,8 @@ export const CostsPage = memo(function CostsPage(props: {
                     variant="outline"
                     size="sm"
                     onClick={() => {
+                      // The notice goes with the scope, and the button with it (#4948).
+                      focusPageTitle();
                       setRouteHost(null);
                       store.dataScope.set({ kind: "host", hostId: h.id });
                     }}
