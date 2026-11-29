@@ -428,6 +428,32 @@ describe("assistant-settings-ui: the models and the profiles", () => {
     );
   });
 
+  test("a control the person moved to while the list loaded keeps the focus", async () => {
+    let attempts = 0;
+    let release: () => void = () => {};
+    setup({
+      api: {
+        models: (() => {
+          attempts++;
+          if (attempts === 1) throw { reason: "assistant_offline" };
+          return new Promise<ModelOption[]>((resolve) => {
+            release = () => resolve(ANTHROPIC_MODELS);
+          });
+        }) as unknown as () => ModelOption[],
+      },
+    });
+    await click(radio("Anthropic (API key)"));
+    await settle(() => screen.queryAllByRole("alert").length > 0);
+    await click(screen.getAllByRole("button", { name: "Try again" })[0] as HTMLElement);
+    await settle(() => screen.queryAllByRole("alert").length === 0);
+    const other = radio("Anthropic (API key)");
+    other.focus();
+    await act(async () => release());
+    await settle(() => screen.queryByRole("combobox", { name: "Quick model" }) !== null);
+    await act(async () => {});
+    expect(document.activeElement === other).toBe(true);
+  });
+
   test("a list that cannot be read gives the reason, and with no key says to save one", async () => {
     setup({
       api: {
