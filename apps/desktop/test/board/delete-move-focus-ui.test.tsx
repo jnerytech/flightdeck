@@ -78,7 +78,11 @@ describe("board-delete-move-focus-ui: the focus after a delete or a move the hos
       });
       await settleMaybe(() => dialog() === null);
       // The dialog is gone and the focus is on the board; the host's refusal comes after.
-      await settleMaybe(() => focusAt().card === null && document.activeElement !== document.body);
+      expect(
+        await settleMaybe(
+          () => focusAt().card === null && document.activeElement !== document.body,
+        ),
+      ).toBe(true);
       await act(async () => answer());
       await settleMaybe(() => onCard("A"));
       expect(onCard("A")).toBe(true);

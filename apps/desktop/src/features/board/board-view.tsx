@@ -272,6 +272,7 @@ export const BoardView = memo(function BoardView(props: {
   const runMove = (cardId: string, column: BoardColumn, targetId?: string, force = false) => {
     const others = columnOf(column).filter((card) => card.id !== cardId);
     const position = targetId ? positionBefore(others, targetId) : undefined;
+    const sent = refocus.current;
     void store
       .hostCommand(hostId, "card.move", {
         cardId,
@@ -281,7 +282,7 @@ export const BoardView = memo(function BoardView(props: {
       })
       .then((answer) => {
         // A refused move leaves the card where it is: no focus is owed when it moves for another reason (#4964).
-        if (answer === null && refocus.current?.cardId === cardId) refocus.current = null;
+        if (answer === null && sent !== null && refocus.current === sent) refocus.current = null;
       });
   };
   /** A person's move of one card: a column that asks for something asks first (issue #78). */
@@ -556,8 +557,8 @@ export const BoardView = memo(function BoardView(props: {
         deleting={deleting}
         onDeleteClose={() => setDeleting(null)}
         onDeleteRestoreFocus={(cardId) => {
-          // A narrow board first shows the card's column (#4963).
-          if (cardId && all.some((card) => card.id === cardId)) focusCard(cardId);
+          // A narrow board first shows the card's column (#4963); a card the filter hides has no title.
+          if (cardId && titleOf(cardId)) focusCard(cardId);
           else boardRef.current?.focus();
         }}
         onDeleteRefused={(cardId) => {
