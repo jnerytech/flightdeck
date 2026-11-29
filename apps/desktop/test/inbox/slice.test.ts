@@ -16,6 +16,8 @@ function inbox(
     showFails?: boolean;
     saved?: string;
     badgeFails?: boolean;
+    /** The storage refuses a write (full, or a private window). */
+    saveFails?: boolean;
   } = {},
 ) {
   let entries: InboxEntry[] = [];
@@ -27,7 +29,10 @@ function inbox(
   const slice = new InboxSlice({
     storage: {
       getItem: (key) => kept.get(key) ?? null,
-      setItem: (key, value) => void kept.set(key, value),
+      setItem: (key, value) => {
+        if (over.saveFails) throw new Error("QuotaExceededError");
+        kept.set(key, value);
+      },
     },
     entries: () => entries,
     setEntries: (next) => {
@@ -196,5 +201,43 @@ describe("inbox slice", () => {
     const answer = await failing.slice.sendTest().catch(() => "rejected");
     expect(answer).toBe("blocked");
     expect(failing.plays()).toBe(0);
+  });
+
+  test("a system notification that fails to show leaves no unhandled rejection", async () => {
+    const loose: unknown[] = [];
+    const catcher = (reason: unknown) => void loose.push(reason);
+    process.on("unhandledRejection", catcher);
+    try {
+      const failing = inbox({ showFails: true });
+      failing.slice.notify({ title: "a", body: "" });
+      // A rejection is reported once the microtasks are done: let the event loop turn.
+      await new Promise((done) => setImmediate(done));
+      expect([failing.entries().length, loose.length]).toEqual([1, 0]);
+    } finally {
+      process.off("unhandledRejection", catcher);
+    }
+  });
+
+  test("a storage that refuses the save still shows, sounds and keeps the notification in the bell", () => {
+    const full = inbox({
+      saveFails: true,
+      prefs: { sound: { mode: "system", volume: 0.5, fileName: null } },
+    });
+    expect(() => full.slice.notify({ title: "a", body: "" })).not.toThrow();
+    expect([full.entries().map((e) => e.title), full.shown, full.plays()]).toEqual([
+      ["a"],
+      ["a"],
+      1,
+    ]);
+  });
+
+  test("marking, dismissing and clearing do not throw when the storage refuses the save", () => {
+    const full = inbox({ saveFails: true });
+    full.slice.notify({ title: "a", body: "" });
+    const id = full.entries()[0]?.id ?? "";
+    expect(() => full.slice.markRead(id)).not.toThrow();
+    expect(full.entries()[0]?.read).toBe(true);
+    expect(() => full.slice.dismiss([id])).not.toThrow();
+    expect(full.entries()).toHaveLength(0);
   });
 });
