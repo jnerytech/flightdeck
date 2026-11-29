@@ -379,9 +379,13 @@ describe("lado-a-lado-ui: the tiles of a project", () => {
     const moved = { focus: document.activeElement === all[0], screen: store.router.current.name };
     await press(all[0] as HTMLElement, "ArrowLeft");
     const edge = { focus: document.activeElement === all[0], screen: store.router.current.name };
-    expect({ moved, edge }).toEqual({
+    await press(all[0] as HTMLElement, "ArrowRight");
+    await press(all[1] as HTMLElement, "ArrowRight");
+    const right = { focus: document.activeElement === all[1], screen: store.router.current.name };
+    expect({ moved, edge, right }).toEqual({
       moved: { focus: true, screen: "settings" },
       edge: { focus: true, screen: "settings" },
+      right: { focus: true, screen: "settings" },
     });
   });
 

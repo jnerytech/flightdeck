@@ -189,7 +189,8 @@ their English equivalents.
 and then a letter within about a second and a half: `g s` Sessions, `g n` Needs you, `g p`
 Projects, `g c` Costs, `g a` Activity, `g ,` Settings. Other shortcuts: `Ctrl+K` palette, `Alt+←`/`Alt+→` back and
 forward, `Alt+Shift+C` next client, `Ctrl+T`/`W`/`Tab`/`1…9` tabs, `j`/`k`/`Enter` in lists and
-`A`/`N` on a request. None of them fires while you type in a field.
+`A`/`N` on a request. None of them fires while you type in a field. Inside the session tiles of a
+project, `Alt` with an arrow moves between the tiles instead of going back or forward.
 
 The first `Tab` on any screen shows **Skip to content** at the top left; `Enter` moves the focus past
 the title bar and the sidebar to the screen itself (#1430).

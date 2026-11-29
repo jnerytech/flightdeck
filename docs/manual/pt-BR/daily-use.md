@@ -181,6 +181,8 @@ para pressionam `g` e depois uma letra em até um segundo e meio: `g s` Sessões
 você, `g p` Projetos, `g c` Custos, `g a` Atividade, `g ,` Configurações. Outros atalhos: `Ctrl+K` paleta,
 `Alt+←`/`Alt+→` voltar e avançar, `Alt+Shift+C` próximo cliente, `Ctrl+T`/`W`/`Tab`/`1…9` abas,
 `j`/`k`/`Enter` nas listas e `A`/`N` em um pedido. Nenhum dispara enquanto você digita em um campo.
+Dentro dos blocos de sessão de um projeto, `Alt` com uma seta passa de um bloco a outro, em vez de
+voltar ou avançar.
 
 O primeiro `Tab` em qualquer tela mostra **Pular para o conteúdo** no canto superior esquerdo; `Enter`
 leva o foco além da barra de título e da barra lateral, para a própria tela (#1430).

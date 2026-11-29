@@ -156,7 +156,7 @@ describe("atalhos-ui: the ? sheet and the go-to chords", () => {
 
   describe("opened from a button, the focus goes back to that button", () => {
     const closeWithEscape = async (press: (key: string) => Promise<void>) => {
-      await settleMaybe(() => sheet() !== null, 1000);
+      expect(await settleMaybe(() => sheet() !== null, 1000)).toBe(true);
       await press("Escape");
       await settleMaybe(() => sheet() === null, 1000);
     };
@@ -177,7 +177,7 @@ describe("atalhos-ui: the ? sheet and the go-to chords", () => {
       store.dispose();
     });
 
-    test("the account menu's Keyboard shortcuts item, back on the menu's button", async () => {
+    test("the account menu's Keyboard shortcuts item (characterization: Radix gives the focus back too)", async () => {
       const { store, press } = await mount();
       const trigger = document.querySelector<HTMLElement>("[data-slot='account-trigger']");
       trigger?.focus();

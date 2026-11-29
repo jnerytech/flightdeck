@@ -240,7 +240,7 @@ describe("atalhos-registro: the tab keys", () => {
 
 // #4837: the sheet lists every key the board answers, and the tiles' Alt+arrows.
 describe("atalhos-registro: the board and tile keys", () => {
-  const CARDS = [["a1", "a2"], ["b1"]];
+  const CARDS = [["a1", "a2", "a3"], ["b1"]];
   const CANDIDATES = [
     ..."abcdefghijklmnopqrstuvwxyz0123456789".split(""),
     "ArrowLeft",
@@ -253,6 +253,13 @@ describe("atalhos-registro: the board and tile keys", () => {
     "Enter",
     "ContextMenu",
     "F10",
+    "Delete",
+    "Backspace",
+    "Tab",
+    " ",
+    "PageUp",
+    "PageDown",
+    ..."ABCDEFGHIJKLMNOPQRSTUVWXYZ".split(""),
   ];
   /** The registry's spelling of what a key does on a card: one row per kind of key. */
   const rowOf = (k: string, shift: boolean): string => {
@@ -267,7 +274,7 @@ describe("atalhos-registro: the board and tile keys", () => {
         (shiftKey) =>
           boardKey(
             CARDS,
-            "a1",
+            "a2",
             { key: k, shiftKey, ctrlKey: false, metaKey: false, altKey: false },
             false,
           ) !== null,
