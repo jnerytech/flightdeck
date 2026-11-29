@@ -38,14 +38,17 @@ const serve = (mode: "ok" | "refuse") => {
 /** A roster over stand-ins: the order of what it did, and the secrets it kept. */
 function roster(
   hosts: Array<{ id: string; name: string; url: string }> = [],
-  options: { deleteRefused?: boolean } = {},
+  options: { deleteRefused?: boolean; readRefused?: boolean } = {},
 ) {
   const log: string[] = [];
   const secrets = new Map<string, string>();
   const listed = [...hosts];
   const slice = new HostRosterSlice({
     secrets: {
-      get: async (id) => secrets.get(id) ?? null,
+      get: async (id) => {
+        if (options.readRefused) throw new Error("credential store locked");
+        return secrets.get(id) ?? null;
+      },
       set: async (id, value) => {
         log.push(`secret.set ${id}`);
         secrets.set(id, value);
@@ -151,6 +154,27 @@ describe("host roster (#1596)", () => {
       ],
       listed: ["a"],
       secret: true,
+    });
+  });
+
+  test("a store that refuses the token read too still leaves remove resolved and the host listed (#4766)", async () => {
+    const { slice, log, secrets, listed } = roster([{ id: "a", name: "alfa", url: "ws://a" }], {
+      deleteRefused: true,
+      readRefused: true,
+    });
+    secrets.set("a", "tok");
+    const outcome = await slice.remove("a").then(
+      () => "resolved",
+      () => "rejected",
+    );
+    expect({
+      outcome,
+      listed: listed.map((h) => h.id),
+      told: log.filter((l) => l.startsWith("fail")).length,
+    }).toEqual({
+      outcome: "resolved",
+      listed: ["a"],
+      told: 1,
     });
   });
 
