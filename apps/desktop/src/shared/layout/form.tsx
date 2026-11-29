@@ -115,7 +115,7 @@ export function Field(
         </p>
       )}
       {props.error && (
-        <p id={errorId} role="alert" className="text-destructive text-xs">
+        <p id={errorId} role="alert" className="wrap-anywhere text-destructive text-xs">
           {props.error}
         </p>
       )}

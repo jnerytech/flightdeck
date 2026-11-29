@@ -225,7 +225,7 @@ export function HostForm(
         </Stack>
       </details>
       {error && (
-        <p role="alert" className="text-sm text-status-error">
+        <p role="alert" className="wrap-anywhere text-sm text-status-error">
           {error}
         </p>
       )}

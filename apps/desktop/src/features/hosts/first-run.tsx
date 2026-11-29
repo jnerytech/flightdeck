@@ -11,12 +11,12 @@ function CommandText(props: Readonly<{ command: string }>) {
 function Command(props: Readonly<{ command: string; onCopy(text: string): void }>) {
   const t = useT();
   return (
-    <span className="mt-1 flex items-center gap-2">
+    <Inline className="mt-1">
       <CommandText command={props.command} />
       <Button type="button" variant="outline" size="xs" onClick={() => props.onCopy(props.command)}>
         {t("welcome.copy", { command: props.command })}
       </Button>
-    </span>
+    </Inline>
   );
 }
 
@@ -51,14 +51,14 @@ export function FirstRun(props: Readonly<{ onCopy(text: string): void }>) {
         <li>{t("welcome.step3")}</li>
         <li>{t("welcome.step4")}</li>
       </ol>
-      <p className="text-muted-foreground">
+      <div className="text-muted-foreground">
         {t("welcome.lost")}
         <Command command="flightdeckd pair" onCopy={props.onCopy} />
-      </p>
-      <p className="text-muted-foreground">
+      </div>
+      <div className="text-muted-foreground">
         {t("welcome.trouble")}
         <Command command="flightdeckd doctor" onCopy={props.onCopy} />
-      </p>
+      </div>
     </div>
   );
 }
