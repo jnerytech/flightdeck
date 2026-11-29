@@ -39,6 +39,9 @@ function slice(
   const events: string[] = [];
   /** The marks the screens were told, each as the JSON of the whole map. */
   const shown: string[] = [];
+  /** The secret's allowed hosts and the hosts that are offline: a test changes them after the slice is built. */
+  const allowed = [...SECRET.allowedHosts];
+  const offline = new Set<string>();
   const idsOf = (rules: unknown) => (rules as Array<{ id: string }>).map((r) => r.id).join(",");
   const core: VaultRulesCore = {
     rules: {
@@ -48,10 +51,10 @@ function slice(
       },
       all: () => saved,
     },
-    secrets: () => [SECRET],
+    secrets: () => [{ ...SECRET, allowedHosts: allowed }],
     hosts: () => [
-      { id: "a", name: "host-a", status: "online" },
-      { id: "b", name: "host-b", status: "online" },
+      { id: "a", name: "host-a", status: offline.has("a") ? "offline" : "online" },
+      { id: "b", name: "host-b", status: offline.has("b") ? "offline" : "online" },
     ],
     clients: () => [],
     projectKeysOf: () => [],
@@ -88,7 +91,7 @@ function slice(
     success: () => {},
     t: () => ((key: string) => key) as never,
   };
-  return { rules: new VaultRulesSlice(core), saved, asked, sent, events, shown };
+  return { rules: new VaultRulesSlice(core), saved, asked, sent, events, shown, allowed, offline };
 }
 
 describe("vault rules proof: saving rules that loosen asks the device to sign them (#3754)", () => {
@@ -315,6 +318,50 @@ describe("vault rules proof: rules a host did not take are shown as not applied 
     const result = await s.rules.resend("s1");
     expect({ result, marked: s.rules.refusedHosts("s1") }).toEqual({
       result: { ok: false, code: "refused", message: "a says no" },
+      marked: ["a"],
+    });
+  });
+
+  test("a host that refused but already holds the saved rules is not marked, and no failure is shown", async () => {
+    const s = slice({ saved: ALLOW });
+    const holding = {
+      request: async (type: string) => {
+        if (type === "vault.rules.get") return { rules: ALLOW };
+        throw new Error("approval_proof_required");
+      },
+    };
+    s.rules.onConnect("a", holding as never);
+    await flush();
+    expect({ marked: s.rules.refusedHosts("s1"), shown: s.shown, events: s.events }).toEqual({
+      marked: [],
+      shown: [],
+      events: [],
+    });
+  });
+
+  test("a marked host that is no longer allowed the secret is not sent the rules again", async () => {
+    const s = slice({ saved: ALLOW, answers: { b: { kind: "proof", proof: PROOF } } });
+    s.rules.onConnect("b", REFUSING as never);
+    await flush();
+    s.allowed.splice(0, s.allowed.length, "a");
+    const result = await s.rules.resend("s1");
+    expect({ result, sent: s.sent, asked: s.asked, marked: s.rules.refusedHosts("s1") }).toEqual({
+      result: { ok: true },
+      sent: [],
+      asked: [],
+      marked: [],
+    });
+  });
+
+  test("signing again when every marked host is offline says so instead of doing nothing", async () => {
+    const s = slice({ saved: ALLOW });
+    s.rules.onConnect("a", REFUSING as never);
+    await flush();
+    s.offline.add("a");
+    const result = await s.rules.resend("s1");
+    expect({ result, asked: s.asked, marked: s.rules.refusedHosts("s1") }).toEqual({
+      result: { ok: false, code: "offline", message: "host-a is offline" },
+      asked: [],
       marked: ["a"],
     });
   });
