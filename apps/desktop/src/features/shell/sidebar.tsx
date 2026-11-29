@@ -342,6 +342,10 @@ export function Sidebar(
           name={renaming.name}
           onRename={(name) => props.onRenameHost(renaming.id, name)}
           onClose={() => setRenaming(null)}
+          // The menu item that opened it is gone with its menu: the host's menu button takes the focus (#4828).
+          returnFocus={() =>
+            document.querySelector<HTMLElement>(`[data-host-menu="${renaming.id}"]`)?.focus()
+          }
         />
       )}
       {removing && (

@@ -14,6 +14,8 @@ export function RenameHostDialog(
     /** Saves the name; the error says why it was refused, null means it is saved. */
     onRename(name: string): HostNameError | null;
     onClose(): void;
+    /** The control that opened the dialog is not a `DialogTrigger`: it takes the focus back when the dialog closes (#4828). */
+    returnFocus?(): void;
   }>,
 ) {
   const t = useT();
@@ -21,7 +23,7 @@ export function RenameHostDialog(
   const [error, setError] = useState<HostNameError | null>(null);
   return (
     <Dialog open onOpenChange={(open) => !open && props.onClose()}>
-      <AppDialogContent aria-describedby={undefined}>
+      <AppDialogContent aria-describedby={undefined} returnFocus={props.returnFocus}>
         <DialogHeader>
           <DialogTitle>{t("hostPage.renameTitle")}</DialogTitle>
         </DialogHeader>
