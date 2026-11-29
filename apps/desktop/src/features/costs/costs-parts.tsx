@@ -32,7 +32,7 @@ export function Breakdown(
           <tbody>
             {props.rows.map((row) => (
               <tr key={row.id ?? row.label} className="border-t first:border-t-0">
-                <td className="py-1">{row.label}</td>
+                <td className="wrap-anywhere py-1">{row.label}</td>
                 <td className="py-1 text-right">{usd(row.costUsd, t.lang)}</td>
               </tr>
             ))}

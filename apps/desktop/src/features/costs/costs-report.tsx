@@ -126,7 +126,9 @@ export function CostsTopSessions(
                 aria-describedby={opensId}
                 onClick={() => props.onOpen(s)}
               >
-                {`${s.title ?? basename(s.cwd ?? s.claudeSessionId)} · ${props.projectName(s.projectKey)} · ${usd(s.costUsd, t.lang)}`}
+                <span className="min-w-0 wrap-anywhere">
+                  {`${s.title ?? basename(s.cwd ?? s.claudeSessionId)} · ${props.projectName(s.projectKey)} · ${usd(s.costUsd, t.lang)}`}
+                </span>
                 <ChevronRight aria-hidden="true" className="text-muted-foreground" />
               </Button>
             </li>
