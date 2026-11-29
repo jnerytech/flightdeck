@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ActionButton, ConfirmDialog, InlineNotice } from "@/shared/feedback/index.ts";
+import { useRetryFocus } from "@/shared/hooks/index.ts";
 import {
   EmptyState,
   ErrorState,
@@ -67,6 +68,8 @@ export function AgentMemory(
   const editor = useRef<HTMLTextAreaElement>(null);
   const nameField = useRef<HTMLInputElement>(null);
   const newButton = useRef<HTMLButtonElement>(null);
+  /** Try again removes the button that was pressed: the focus goes to the first button of the list pane (#4797). */
+  const retryFocus = useRetryFocus();
 
   const load = useCallback(async () => {
     const listed = await store.hostCommand(hostId, "memory.list", { projectId });
@@ -192,97 +195,99 @@ export function AgentMemory(
   const label = (suggestion: MemorySuggestion) => t(`memoryUi.suggestion.${suggestion.kind}`);
 
   const side = (
-    <Stack gap={3}>
-      <Inline>
-        <Button ref={newButton} variant="outline" size="sm" onClick={() => setCreating(true)}>
-          <Plus aria-hidden="true" />
-          {t("memoryUi.new")}
-        </Button>
-      </Inline>
-      {creating && (
-        <Panel size="sm">
-          <Form variant="inline" onSubmit={create}>
-            <Field
-              label={t("memoryUi.fileName")}
-              help={problem === null ? t("memoryUi.nameRule") : undefined}
-              error={problem === null ? undefined : t(`memoryUi.name.${problem}`)}
-            >
-              {(control) => (
-                <Input
-                  {...control}
-                  ref={nameField}
-                  onKeyDown={(event) => {
-                    if (event.key !== "Escape") return;
-                    // The form closes alone: a screen around it must not also close on this key.
-                    event.stopPropagation();
-                    cancelCreate();
-                  }}
-                  value={typed}
-                  onChange={(e) => setTyped(e.target.value)}
-                />
-              )}
-            </Field>
-            <FormActions
-              submit={t("memoryUi.create")}
-              disabled={!canCreate}
-              cancel={t("common.cancel")}
-              onCancel={cancelCreate}
-            />
-          </Form>
-        </Panel>
-      )}
-      {failed && (
-        <ErrorState
-          message={t("memoryUi.loadFailed")}
-          retryLabel={t("agent.retry")}
-          onRetry={() => void load()}
-        />
-      )}
-      {!failed && (!exists || files.length === 0) && <EmptyState title={t("memoryUi.empty")} />}
-      <Stack as="ul" gap={1} label={t("memoryUi.list")}>
-        {files.map((file) => (
-          <li key={file.name}>
-            <ListRow
-              boxed
-              selected={opened?.name === file.name}
-              leading={
-                opened?.name === file.name ? (
-                  <ChevronRight aria-hidden="true" className="size-4" />
-                ) : undefined
-              }
-              title={
-                <button
-                  type="button"
-                  aria-label={t("memoryUi.open", { name: file.name })}
-                  aria-current={opened?.name === file.name ? "true" : undefined}
-                  onClick={() => open(file.name)}
-                  className="hit-inline text-left"
-                >
-                  <span data-name className="font-medium">
-                    {file.name}
-                  </span>
-                </button>
-              }
-              meta={[typeWord(file.type), file.inIndex ? null : t("memoryUi.outOfIndex")]
-                .filter(Boolean)
-                .join(" · ")}
-              trailing={
-                file.name !== "MEMORY.md" && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    aria-label={t("memoryUi.delete", { name: file.name })}
-                    onClick={() => setConfirming({ remove: file })}
+    <div ref={retryFocus.holder}>
+      <Stack gap={3}>
+        {failed && (
+          <ErrorState
+            message={t("memoryUi.loadFailed")}
+            retryLabel={t("agent.retry")}
+            onRetry={() => void retryFocus.retry(load)}
+          />
+        )}
+        <Inline>
+          <Button ref={newButton} variant="outline" size="sm" onClick={() => setCreating(true)}>
+            <Plus aria-hidden="true" />
+            {t("memoryUi.new")}
+          </Button>
+        </Inline>
+        {creating && (
+          <Panel size="sm">
+            <Form variant="inline" onSubmit={create}>
+              <Field
+                label={t("memoryUi.fileName")}
+                help={problem === null ? t("memoryUi.nameRule") : undefined}
+                error={problem === null ? undefined : t(`memoryUi.name.${problem}`)}
+              >
+                {(control) => (
+                  <Input
+                    {...control}
+                    ref={nameField}
+                    onKeyDown={(event) => {
+                      if (event.key !== "Escape") return;
+                      // The form closes alone: a screen around it must not also close on this key.
+                      event.stopPropagation();
+                      cancelCreate();
+                    }}
+                    value={typed}
+                    onChange={(e) => setTyped(e.target.value)}
+                  />
+                )}
+              </Field>
+              <FormActions
+                submit={t("memoryUi.create")}
+                disabled={!canCreate}
+                cancel={t("common.cancel")}
+                onCancel={cancelCreate}
+              />
+            </Form>
+          </Panel>
+        )}
+        {!failed && (!exists || files.length === 0) && <EmptyState title={t("memoryUi.empty")} />}
+        <Stack as="ul" gap={1} label={t("memoryUi.list")}>
+          {files.map((file) => (
+            <li key={file.name}>
+              <ListRow
+                boxed
+                selected={opened?.name === file.name}
+                leading={
+                  opened?.name === file.name ? (
+                    <ChevronRight aria-hidden="true" className="size-4" />
+                  ) : undefined
+                }
+                title={
+                  <button
+                    type="button"
+                    aria-label={t("memoryUi.open", { name: file.name })}
+                    aria-current={opened?.name === file.name ? "true" : undefined}
+                    onClick={() => open(file.name)}
+                    className="hit-inline text-left"
                   >
-                    {t("memoryUi.deleteShort")}
-                  </Button>
-                )
-              }
-            />
-          </li>
-        ))}
+                    <span data-name className="font-medium">
+                      {file.name}
+                    </span>
+                  </button>
+                }
+                meta={[typeWord(file.type), file.inIndex ? null : t("memoryUi.outOfIndex")]
+                  .filter(Boolean)
+                  .join(" · ")}
+                trailing={
+                  file.name !== "MEMORY.md" && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-label={t("memoryUi.delete", { name: file.name })}
+                      onClick={() => setConfirming({ remove: file })}
+                    >
+                      {t("memoryUi.deleteShort")}
+                    </Button>
+                  )
+                }
+              />
+            </li>
+          ))}
+        </Stack>
       </Stack>
-    </Stack>
+    </div>
   );
 
   return (
