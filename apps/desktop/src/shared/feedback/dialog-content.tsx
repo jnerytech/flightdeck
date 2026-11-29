@@ -30,7 +30,12 @@ export function AppDialogContent({
         props.onOpenAutoFocus?.(event);
       }}
       onCloseAutoFocus={(event) => {
-        if (!returnFocus) return (props.onCloseAutoFocus ?? focus.restore)(event);
+        if (!returnFocus) {
+          // A caller's handler that takes over (preventDefault) owns the focus; one that does not still gets it back.
+          props.onCloseAutoFocus?.(event);
+          if (!event.defaultPrevented) focus.restore(event);
+          return;
+        }
         event.preventDefault();
         if (document.activeElement === document.body) returnFocus();
       }}
