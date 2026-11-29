@@ -81,17 +81,21 @@ const DRAFT = {
 /** The panel over a host that answers `review.add`, `review.send` and `changes.undoRevert` when the test says so. */
 function opened(lang: Lang, drafts: boolean) {
   const asked: string[] = [];
+  let holdList = false;
   const waiting: Array<{ type: string; resolve: (value: unknown) => void }> = [];
   const answers: Record<string, unknown> = {
     "review.add": DRAFT,
     "review.send": { via: "session", text: "" },
+    "review.list": { comments: [] },
     "changes.undoRevert": { path: "src/a.ts" },
   };
   const store = {
     hostRequest: async () => ({ ok: true, data: CHANGES }),
     hostCommand: (_host: string, type: string) => {
       asked.push(type);
-      if (type === "review.list") return Promise.resolve({ comments: drafts ? [DRAFT] : [] });
+      if (type === "review.list" && !holdList) {
+        return Promise.resolve({ comments: drafts ? [DRAFT] : [] });
+      }
       if (type === "changes.revert") {
         return Promise.resolve({ undoUntil: new Date(Date.now() + 30_000).toISOString() });
       }
@@ -111,6 +115,10 @@ function opened(lang: Lang, drafts: boolean) {
   );
   return {
     count: (type: string) => asked.filter((t) => t === type).length,
+    /** From now on `review.list` waits for `answer`, as a slow host does. */
+    holdList: () => {
+      holdList = true;
+    },
     /** Answers what waits; `refuse`: the host takes none of it. */
     answer: async (refuse = false) => {
       await act(async () => {
@@ -191,6 +199,19 @@ describe("a second press before the host answers sends nothing (#4770)", () => {
         fireEvent.click(undo);
       });
       expect(host.count("changes.undoRevert")).toBe(1);
+      await host.answer();
+    });
+
+    test(`${lang}: a comment typed while the list reloads after the last one can be added`, async () => {
+      const host = opened(lang, false);
+      await typed(lang);
+      host.holdList();
+      await act(async () => void fireEvent.click(screen.getByRole("button", { name: w.add })));
+      // The host took the comment; the list of drafts is still loading.
+      await host.answer();
+      await typed(lang);
+      await act(async () => void fireEvent.click(screen.getByRole("button", { name: w.add })));
+      expect(host.count("review.add")).toBe(2);
       await host.answer();
     });
 
