@@ -19,9 +19,10 @@ import { WhileAway } from "./while-away.tsx";
 const inSummary = (target: EventTarget | null) =>
   (target as HTMLElement | null)?.closest?.("[data-slot='while-away']") != null;
 
-/** A key pressed with no control focused: on the window or the page body. */
-const onBody = (target: EventTarget | null) =>
-  !(target instanceof Element) || target === document.body;
+/** A button or a link: Enter activates it. */
+const isControl = (target: EventTarget | null) =>
+  target instanceof Element &&
+  target.closest("button, a[href], summary, [role='button'], [role='menuitem']") !== null;
 
 const NOTE = `${ROW_PAD} text-muted-foreground text-sm`;
 const HEADING = `${ROW_PAD} font-medium text-muted-foreground text-xs`;
@@ -108,9 +109,11 @@ export function NeedsYou(
 
   // The row under the cursor stays in view: the list scrolls by itself, so J can walk below the fold.
   useEffect(() => {
-    listRef.current
-      ?.querySelector<HTMLElement>("[data-active='true']")
-      ?.scrollIntoView({ block: "nearest" });
+    const row = listRef.current?.querySelector<HTMLElement>("[data-active='true']");
+    // A person on a row of the list keeps the focus on the row the cursor is on.
+    if (row && listRef.current?.contains(document.activeElement))
+      row.focus({ preventScroll: true });
+    row?.scrollIntoView({ block: "nearest" });
   }, [cursor]);
 
   // J and K move the cursor, Enter opens the row under it.
@@ -119,10 +122,12 @@ export function NeedsYou(
       if (e.ctrlKey || e.metaKey || e.altKey || typing(e.target) || inSummary(e.target)) return;
       if (e.key === "j") setCursor(Math.min(entries.length - 1, cursor + 1));
       else if (e.key === "k") setCursor(Math.max(0, cursor - 1));
-      // Enter opens the cursor row from the page body or from a row of the list; a button of the
-      // detail pane keeps its own Enter. On a row the key is taken, so the click does not follow.
-      else if (e.key === "Enter" && entries[cursor] && (onBody(e.target) || inList(e.target))) {
-        if (inList(e.target)) e.preventDefault();
+      // Enter opens the cursor row, unless a button or link outside the list has the key: the card
+      // and the heading may hold the focus. On a row the key is taken, so the click does not follow.
+      else if (e.key === "Enter" && entries[cursor]) {
+        const fromRow = inList(e.target);
+        if (!fromRow && isControl(e.target)) return;
+        if (fromRow) e.preventDefault();
         open(entries[cursor] as Entry);
       }
     };
@@ -171,7 +176,9 @@ export function NeedsYou(
     const was = rowFocus.current;
     if (!was) return;
     if (was.el.isConnected) {
-      if (document.activeElement !== was.el) rowFocus.current = null;
+      const rows = [...(listRef.current?.querySelectorAll<HTMLElement>("button") ?? [])];
+      rowFocus.current =
+        document.activeElement === was.el ? { el: was.el, at: rows.indexOf(was.el) } : null;
       return;
     }
     rowFocus.current = null;
