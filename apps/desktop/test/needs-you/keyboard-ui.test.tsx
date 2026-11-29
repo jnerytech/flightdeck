@@ -193,7 +193,6 @@ describe.each(["en", "pt-BR"] as const)("needs-you-keyboard (%s)", (lang) => {
     const { update } = await mount(lang, { hosts: [hostWith(["r1", "r2", "r3"])] });
     const own = rowOf("echo r2") as HTMLElement;
     await act(async () => own.focus());
-    const hasFocus = document.hasFocus;
     document.hasFocus = () => false;
     try {
       await act(async () => fireEvent.blur(own));
@@ -201,7 +200,8 @@ describe.each(["en", "pt-BR"] as const)("needs-you-keyboard (%s)", (lang) => {
       await settleMaybe(() => focusOn(rowOf("echo r3")), 1000);
       expect(where(rowOf("echo r3"), "the next row")).toBe("the next row");
     } finally {
-      document.hasFocus = hasFocus;
+      // Drop the own property: the prototype's hasFocus is the real one.
+      delete (document as { hasFocus?: unknown }).hasFocus;
     }
   });
 
