@@ -90,7 +90,11 @@ describe("sessao-cabecalho: the session header at narrow widths", () => {
     await act(async () => {});
     await act(async () => void fireEvent.click(more() as HTMLElement));
     const menu = screen.getByRole("dialog", { name: "Mais ações" });
-    expect(within(menu).queryByText("/tmp/alfa/projects/flightdeck-web") !== null).toBe(true);
+    const path = within(menu).queryByText("/tmp/alfa/projects/flightdeck-web");
+    expect(path).not.toBeNull();
+    const end = within(menu).getByRole("button", { name: "End" });
+    // The path is read first: it comes before the End button in the menu.
+    expect(((path as HTMLElement).compareDocumentPosition(end) & 4) !== 0).toBe(true);
   });
 
   test("wide: no menu carries the path a second time", async () => {
