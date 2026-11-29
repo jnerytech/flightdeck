@@ -276,6 +276,8 @@ export function DiffView(
     onShowInFolder?: (file: DiffFile) => void;
     /** The PR's comments by file (a card's): a file that has some shows how many, and leads to the first. */
     prComments?: PrCommentsByPath;
+    /** Names this view's file headings, so a list elsewhere can move the focus to one (#4626). */
+    anchor?: string;
   }>,
 ) {
   const t = useT();
