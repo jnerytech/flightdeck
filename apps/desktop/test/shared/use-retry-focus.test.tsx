@@ -53,3 +53,28 @@ describe("useRetryFocus: where the focus goes after a retry", () => {
     expect(document.activeElement === screen.getByTestId("panel")).toBe(true);
   });
 });
+
+/** #4810: a read that fails again keeps its Try again, which must not lose the focus to a control above it. */
+describe("useRetryFocus: an error still on screen", () => {
+  test("the error's button takes the focus before a control that comes earlier in the panel", async () => {
+    function Failing() {
+      const retryFocus = useRetryFocus();
+      return (
+        <div>
+          <button type="button" onClick={() => void retryFocus.retry(async () => {})}>
+            Retry
+          </button>
+          <div ref={retryFocus.holder} tabIndex={-1}>
+            <button type="button">Export</button>
+            <div role="alert">
+              <button type="button">Try again</button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+    render(<Failing />);
+    await retry();
+    expect(document.activeElement === screen.getByRole("button", { name: "Try again" })).toBe(true);
+  });
+});
