@@ -507,6 +507,8 @@ export function AgentFiles(
   const save = async () => {
     if (!opened) return;
     const common = { projectId, kind, path: opened.path, origin: opened.origin };
+    // Another file opened while the answer is out: the editor is theirs now (#4982).
+    const mine = latestOpen.current;
     const result = await store.hostCommand(hostId, "agentcfg.write", {
       ...common,
       content: text,
@@ -514,15 +516,19 @@ export function AgentFiles(
       confirm: true,
     });
     if (result) {
-      setOpened({ ...opened, hash: result.hash, saved: text });
-      setJustSaved(true);
-      setSaves((n) => n + 1);
+      if (mine === latestOpen.current) {
+        setOpened({ ...opened, hash: result.hash, saved: text });
+        setJustSaved(true);
+        setSaves((n) => n + 1);
+      }
       await load();
       return;
     }
     // Refused: when the file changed on disk, say so and keep what the user wrote.
     const now = await store.hostCommand(hostId, "agentcfg.read", common);
-    if (now && now.hash !== opened.hash) setStale({ content: now.content, hash: now.hash });
+    if (now && now.hash !== opened.hash && mine === latestOpen.current) {
+      setStale({ content: now.content, hash: now.hash });
+    }
   };
 
   const reload = () => {
