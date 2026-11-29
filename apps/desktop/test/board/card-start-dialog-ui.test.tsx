@@ -38,12 +38,7 @@ function setup(
   /** The options each `workflow.list` was sent with. */
   const listOptions: string[] = [];
   const calls = { closed: 0, started: 0 };
-  store.hostCommand = (async (
-    _host: string,
-    type: string,
-    payload: unknown,
-    options?: unknown,
-  ) => {
+  store.hostCommand = (async (_host: string, type: string, payload: unknown, options?: unknown) => {
     commands.push([type, payload]);
     if (type === "workflow.list") listOptions.push(JSON.stringify(options ?? null));
     return type === "workflow.list" ? list() : {};
