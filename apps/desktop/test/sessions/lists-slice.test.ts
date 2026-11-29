@@ -3,7 +3,10 @@ import type { HostConnection } from "../../src/features/hosts/host-connection.ts
 import { SessionListsSlice } from "../../src/features/sessions/index.ts";
 import type { AppState } from "../../src/lib/app-store.ts";
 
-type Held = Pick<AppState, "hosts" | "hub" | "names" | "meta" | "externals" | "background">;
+type Held = Pick<
+  AppState,
+  "hosts" | "hub" | "hubFailed" | "names" | "meta" | "externals" | "background"
+>;
 
 /** What a host answers to each list, by request type; a type left out answers "busy" (it throws). */
 type Answers = Record<string, unknown>;
@@ -29,6 +32,7 @@ function lists(hosts: ReturnType<typeof host>[], answers: Record<string, Answers
   let held = {
     hosts,
     hub: {},
+    hubFailed: {},
     names: {},
     meta: {},
     externals: {},
@@ -118,6 +122,35 @@ describe("the session lists slice", () => {
     answers.h1 = { ...answers.h1, "session.list": { sessions: [] } };
     await slice.refresh();
     expect(held().hub.h1?.managed).toEqual([]);
+  });
+
+  // #5062: a refused first read is not an empty host.
+  test("a host that refuses both lists with none held is marked unread and gets no empty list; an answer clears it", async () => {
+    const answers: Record<string, Answers> = { h1: { "external.list": { sessions: [] } } };
+    const { slice, held } = lists([host("h1", { features: [] })], answers);
+    await slice.refresh();
+    expect(held().hubFailed.h1 === true).toBe(true);
+    expect(held().hub.h1 === undefined).toBe(true);
+    answers.h1 = {
+      "session.list": { sessions: [] },
+      "history.list": { sessions: [] },
+      "external.list": { sessions: [] },
+    };
+    await slice.refresh();
+    expect(held().hubFailed.h1 === true).toBe(false);
+    expect(held().hub.h1 === undefined).toBe(false);
+  });
+
+  test("a refused refresh over a list already held keeps the list and marks nothing", async () => {
+    const answers: Record<string, Answers> = {
+      h1: { "session.list": { sessions: [managed("m1")] }, "history.list": { sessions: [] } },
+    };
+    const { slice, held } = lists([host("h1", { features: [] })], answers);
+    await slice.refresh();
+    answers.h1 = {};
+    await slice.refresh();
+    expect(held().hub.h1?.managed).toHaveLength(1);
+    expect(held().hubFailed.h1 === true).toBe(false);
   });
 
   test("a terminal session read before a frame, answered after it, does not undo the frame", async () => {

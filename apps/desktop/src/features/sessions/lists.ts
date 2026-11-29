@@ -27,6 +27,8 @@ interface ListHost {
 interface ListsState {
   hosts: readonly ListHost[];
   hub: Record<string, { managed: SessionSummary[]; history: HistorySessionSummary[] }>;
+  /** Hosts whose lists were refused with none held (#5062). */
+  hubFailed: Record<string, boolean>;
   names: Record<string, SessionNameInfo[]>;
   meta: Record<string, SessionMeta>;
   externals: Record<string, ExternalSession>;
