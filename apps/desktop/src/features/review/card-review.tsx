@@ -14,7 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { AssistField } from "@/features/assistant/ui.ts";
 import { useT } from "@/i18n/context";
 import { translateError } from "@/i18n/errors";
-import { ActionButton } from "@/shared/feedback/index.ts";
+import { ActionButton, useFocusReturn } from "@/shared/feedback/index.ts";
 import { Field } from "@/shared/layout/index.ts";
 import type { AppStore } from "../../lib/app-store.ts";
 
@@ -40,6 +40,8 @@ export function CardReview(
   const upToDateId = useId();
   const nothingId = useId();
   const [merging, setMerging] = useState(false);
+  // The dialog is opened from state, so it has no Trigger to give the focus back to (#4983).
+  const focus = useFocusReturn();
   const [mode, setMode] = useState<Mode>("merge");
   /** The commit message the person confirmed (issue #162); empty keeps the host's default. */
   const [message, setMessage] = useState("");
@@ -134,7 +136,7 @@ export function CardReview(
           setMessage("");
         }}
       >
-        <AlertDialogContent>
+        <AlertDialogContent onOpenAutoFocus={focus.remember} onCloseAutoFocus={focus.restore}>
           <AlertDialogHeader>
             <AlertDialogTitle>{t("cardReview.merge")}</AlertDialogTitle>
             <AlertDialogDescription>
