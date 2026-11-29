@@ -35,6 +35,8 @@ const WORDS = {
     marketplaces: "Marketplaces",
     folder: "Folder of a local plugin",
     source: "Marketplace source",
+    addMarketplace: "Add marketplace",
+    addConfirm: "Add",
     offline:
       "The host is offline: check that the daemon runs there (flightdeckd start) and that the network reaches its address.",
   },
@@ -58,6 +60,8 @@ const WORDS = {
     marketplaces: "Marketplaces",
     folder: "Pasta de um plugin local",
     source: "Fonte do marketplace",
+    addMarketplace: "Adicionar marketplace",
+    addConfirm: "Adicionar",
     offline:
       "O host está offline: confira se o daemon roda lá (flightdeckd start) e se a rede alcança o endereço.",
   },
@@ -443,3 +447,52 @@ describe.each(["en", "pt-BR"] as const)(
     });
   },
 );
+
+describe.each(["en", "pt-BR"] as const)("the Plugins page, Add marketplace (%s, #4862)", (lang) => {
+  const w = WORDS[lang];
+  const click = (name: string) =>
+    act(async () => {
+      fireEvent.click(screen.queryByRole("button", { name }) as HTMLElement);
+    });
+  const openMarketplaces = async () => {
+    await settle(() => screen.queryByText("deploy-tools") !== null);
+    await act(async () => {
+      fireEvent.mouseDown(screen.queryByRole("tab", { name: w.marketplaces }) as HTMLElement, {
+        button: 0,
+      });
+    });
+    await settle(() => screen.queryByLabelText(w.source) !== null);
+    return screen.queryByLabelText(w.source) as HTMLInputElement;
+  };
+  const type = (field: HTMLInputElement, value: string) =>
+    act(async () => {
+      fireEvent.change(field, { target: { value } });
+    });
+  const where = () => {
+    const on = document.activeElement;
+    return `${on?.tagName} ${on?.getAttribute("aria-label") ?? ""}`;
+  };
+
+  test("an added marketplace clears the field and leaves the focus on it, ready for the next source", async () => {
+    let added = false;
+    const { asked } = await page(lang, true, (type) => {
+      if (type === "plugins.marketplaceAdd") {
+        added = true;
+        // The dialog gave the focus back to the Add button, which the cleared field turns off.
+        screen.queryByRole("button", { name: w.addMarketplace })?.focus();
+        return { outcome: "ok", message: "" };
+      }
+      return {
+        ...LIST,
+        marketplaces: added ? [{ name: "acme", source: "github", origin: null }] : [],
+      };
+    });
+    const field = await openMarketplaces();
+    await type(field, "acme/tools");
+    await click(w.addMarketplace);
+    await click(w.addConfirm);
+    await settle(() => screen.queryByRole("button", { name: w.dropAcme }) !== null);
+    expect(asked.some((a) => a.type === "plugins.marketplaceAdd")).toBe(true);
+    expect(document.activeElement === field, `the focus is on ${where()}`).toBe(true);
+  });
+});
