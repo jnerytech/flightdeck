@@ -167,8 +167,14 @@ describe("flightdeckd approvers watch --follow (issue #3476)", () => {
     const daemon = fakeDaemon({
       "approval.watch": () => ({ error: { code: "invalid", message: "unknown command" } }),
     });
-    const { result } = await followed(daemon, { lines: 0 });
-    expect(result.code).toBe(1);
+    const lines: string[] = [];
+    // No Ctrl-C: a Ctrl-C before the answer ends the stream with 0 by design, so the refusal alone ends this run.
+    const result = await runApproversCli({ follow: true }, config(daemon.port), {
+      timeoutMs: 2000,
+      signal: new AbortController().signal,
+      write: (l) => lines.push(l),
+    });
+    expect({ code: result.code, lines }).toEqual({ code: 1, lines: [] });
     expect(result.err.join("\n")).toContain("unknown command");
   });
 
