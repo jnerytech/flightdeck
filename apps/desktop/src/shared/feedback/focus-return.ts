@@ -18,10 +18,19 @@ export function useFocusReturn() {
       opener.current = document.activeElement;
     },
     restore(event: Event) {
+      const from = opener.current;
+      const usable = from instanceof HTMLElement && from.isConnected && from !== document.body;
+      if (!usable && focusLost()) {
+        // Nothing of ours to give back: Radix returns it to a Trigger when the dialog has one. Whatever is
+        // left lost after that goes to the content region.
+        queueMicrotask(() => {
+          if (focusLost()) document.getElementById(CONTENT_REGION)?.focus();
+        });
+        return;
+      }
       event.preventDefault();
       if (!focusLost()) return;
-      const from = opener.current;
-      if (from instanceof HTMLElement && from.isConnected && from !== document.body) from.focus();
+      if (usable) from.focus();
       // The opener may be there but unable to take it (disabled while its action runs).
       if (focusLost()) document.getElementById(CONTENT_REGION)?.focus();
     },
