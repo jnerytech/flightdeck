@@ -173,6 +173,7 @@ export const watch = {
     title: "Regras",
     note: '"Sempre neste projeto", em .claude/settings.local.json.',
     remove: "Remover {rule}",
+    removeShort: "Remover",
     removeMessage: "Remover a regra {rule} do .claude/settings.local.json do projeto?",
     removeConfirm: "Remover regra",
     removing: "Removendo…",
