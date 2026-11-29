@@ -62,7 +62,7 @@ export function SnippetPicker(
               type="button"
               role="option"
               aria-selected={false}
-              className="rounded px-2 py-1 text-left hover:bg-muted"
+              className="break-words rounded px-2 py-1 text-left hover:bg-muted"
               onClick={() => props.onPick(offer.choice)}
             >
               {offer.name}
