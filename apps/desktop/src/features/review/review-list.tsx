@@ -15,7 +15,8 @@ export function ReviewList(
     comments: ReviewComment[];
     /** `false` (or a promise of it) says the host refused the text: the edit box stays open. */
     onUpdate(id: string, body: string): Promise<boolean> | boolean | undefined;
-    onRemove(id: string): void;
+    /** A returned promise keeps Remove and Dismiss busy until the host answers, so a second press sends nothing (#4806). */
+    onRemove(id: string): void | Promise<void>;
     /** A returned promise keeps Send review busy until the host answers, so a second press sends nothing (#4770). */
     onSend(): void | Promise<void>;
     /** Puts the review in the message box instead of sending it; absent where there is none. */
@@ -120,7 +121,7 @@ export function ReviewList(
                       className="min-h-16 flex-1 basis-60"
                       onChange={(e) => setEditing({ id: comment.id, body: e.target.value })}
                     />
-                    <Button
+                    <ActionButton
                       size="sm"
                       disabled={blank}
                       aria-describedby={blank ? blankId : undefined}
@@ -131,7 +132,7 @@ export function ReviewList(
                       }}
                     >
                       {t("changes.saveComment")}
-                    </Button>
+                    </ActionButton>
                     <Button variant="outline" size="sm" onClick={() => endEdit(comment.id)}>
                       {t("common.cancel")}
                     </Button>
@@ -157,23 +158,23 @@ export function ReviewList(
                     <Pencil aria-hidden="true" className="size-4" />
                   </Button>
                   {comment.author === "reviewer" ? (
-                    <Button
+                    <ActionButton
                       variant="ghost"
                       size="sm"
                       aria-label={t("secondOpinion.dismissFinding", { path: comment.path, where })}
                       onClick={() => props.onRemove(comment.id)}
                     >
                       {t("secondOpinion.dismiss")}
-                    </Button>
+                    </ActionButton>
                   ) : (
-                    <Button
+                    <ActionButton
                       variant="ghost"
                       size="sm"
                       aria-label={t("changes.removeComment", { path: comment.path, where })}
                       onClick={() => props.onRemove(comment.id)}
                     >
                       <Trash2 aria-hidden="true" className="size-4" />
-                    </Button>
+                    </ActionButton>
                   )}
                 </div>
               )}
