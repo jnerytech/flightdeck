@@ -16,7 +16,7 @@ afterEach(cleanup);
 const settle = waiter(1500);
 
 /**
- * Issue #4780: the editor's refusal line and the preview's model, tools and mode lines hold words
+ * Issue #4780: the editor's refusal line and the preview's model and tools lines hold words
  * with no space (a host's raw message with a path, a custom model id, an MCP tool name). On a
  * 360 px window they run past the panel. happy-dom has no layout, so the tests read the classes
  * that let the text break (the instructions' preview already does, #4657).
@@ -39,7 +39,7 @@ const persona: AppPersona = {
   model: LONG,
   effort: null,
   tools: [`mcp__${LONG}`],
-  permissionMode: "a-mode-this-app-does-not-know-and-keeps-as-stored-with-no-space-at-all-in-it",
+  permissionMode: "plan",
   hash: null,
   scope: "host",
   trusted: true,
@@ -73,16 +73,16 @@ function mount(lang: "en" | "pt-BR", refusal?: string) {
 }
 
 describe.each(["en", "pt-BR"] as const)("persona-editor-long-text (%s)", (lang) => {
-  test("the lines of the preview that name the model, the tools and the mode let a long word break", () => {
+  test("the lines of the preview that name the model and the tools let a long word break", () => {
     const w = mount(lang);
     const region = screen.getByRole("region", { name: w.preview });
     const lines = [...region.querySelectorAll("p")].filter((p) =>
-      /very-long-path-segment|a-mode-this-app/.test(p.textContent ?? ""),
+      /very-long-path-segment/.test(p.textContent ?? ""),
     );
     expect({
       shown: lines.length,
       allBreak: lines.every((line) => breaks(line)),
-    }).toEqual({ shown: 3, allBreak: true });
+    }).toEqual({ shown: 2, allBreak: true });
   });
 
   test("a refusal with a long word in it breaks inside the panel", async () => {

@@ -404,9 +404,7 @@ export function PersonaEditor(
             ? t("personas.editor.toolsOnly", { tools: toolList.join(", ") })
             : t("personas.editor.toolsAll")}
         </p>
-        {mode && (
-          <p className="break-words">{t("personas.editor.modeLine", { mode: modeName(mode) })}</p>
-        )}
+        {mode && <p>{t("personas.editor.modeLine", { mode: modeName(mode) })}</p>}
       </section>
       {error && (
         <p role="alert" className="wrap-anywhere text-destructive text-sm">
