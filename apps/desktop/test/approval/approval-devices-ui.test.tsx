@@ -378,6 +378,26 @@ describe("approval devices panel: the enrolled devices (#3439)", () => {
     expect(screen.queryByRole("button", { name: "Revoke Laptop" })).toBeNull();
   });
 
+  describe.each(["en", "pt-BR"] as const)("a device with a long name (#4636, %s)", (language) => {
+    const LONG = `Marketing-and-Finance-Shared-Workstation-${"Building-2-Floor-3-Desk-14-".repeat(2)}`;
+    const mark = language === "en" ? "This device" : "Este dispositivo";
+    const list = language === "en" ? "Enrolled devices" : "Dispositivos cadastrados";
+
+    test("its row wraps, so the name and its marker are read whole and the details drop below instead of being cut", async () => {
+      panel([{ ...HERE, keys: [{ ...KEY, keyId: "k1", name: LONG }] }], language);
+      await settleMaybe(() => screen.queryByRole("list", { name: list }) !== null);
+      const row = screen.queryByRole("listitem")?.firstElementChild as HTMLElement;
+      const title = row.querySelector("[data-row-title]") as HTMLElement;
+      const meta = row.querySelector("[data-row-meta]") as HTMLElement;
+      expect({
+        text: title.textContent?.includes(LONG) && title.textContent.includes(mark),
+        rowWraps: row.classList.contains("flex-wrap"),
+        titleCut: title.classList.contains("truncate"),
+        detailsCut: meta.classList.contains("truncate"),
+      }).toEqual({ text: true, rowWraps: true, titleCut: false, detailsCut: false });
+    });
+  });
+
   test("dropping this device's key asks first, saying what it costs, and nothing is removed before the answer", async () => {
     const { calls } = panel([HERE, { ...HERE, thisKeyId: null }]);
     await settleMaybe(
