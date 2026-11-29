@@ -123,17 +123,20 @@ describe("plugins-ui: atualizar, fixar e remover", () => {
     await click("Fixar versão deploy-tools");
     await settle(() => screen.queryByText("Fixado em 1.2.0") !== null);
     expect(screen.queryByText("Fixado em 1.2.0")).not.toBeNull();
+    // Off but still focusable, and it says why (#4850).
     expect(
-      (screen.queryByRole("button", { name: "Atualizar deploy-tools" }) as HTMLButtonElement)
-        .disabled,
-    ).toBe(true);
+      screen
+        .queryByRole("button", { name: "Atualizar deploy-tools" })
+        ?.getAttribute("aria-disabled"),
+    ).toBe("true");
     await click("Soltar versão deploy-tools");
     await settle(() => screen.queryByText("Fixado em 1.2.0") === null);
     expect(screen.queryByText("Fixado em 1.2.0")).toBeNull();
     expect(
-      (screen.queryByRole("button", { name: "Atualizar deploy-tools" }) as HTMLButtonElement)
-        .disabled,
-    ).toBe(false);
+      screen
+        .queryByRole("button", { name: "Atualizar deploy-tools" })
+        ?.getAttribute("aria-disabled"),
+    ).toBeNull();
   });
 
   test("Remover pede confirmação, e confirmar desinstala no escopo do plugin, sem --prune nem -y", async () => {
