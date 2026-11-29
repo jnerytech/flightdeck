@@ -3,6 +3,7 @@ import { useCallback, useEffect, useId, useState } from "react";
 import { useT } from "@/i18n/context";
 import type { AppStore } from "@/lib/app-store";
 import { cn } from "@/lib/utils";
+import { useRetryFocus } from "@/shared/hooks/index.ts";
 import { ErrorState } from "@/shared/layout/index.ts";
 
 const SELECT =
@@ -19,6 +20,7 @@ export function SubagentsSwitch(
   const [mode, setMode] = useState<PersonaSubagentsMode | null>(null);
   /** The host refused the read of the project: the switch has no value to show (#4712). */
   const [failed, setFailed] = useState(false);
+  const retryFocus = useRetryFocus();
   const read = useCallback(async () => {
     const projects = await store.projectList.load(hostId);
     setFailed(projects === null);
@@ -37,15 +39,17 @@ export function SubagentsSwitch(
   };
   if (failed) {
     return (
-      <ErrorState
-        message={t("personas.subagents.loadFailed")}
-        retryLabel={t("personas.subagents.retry")}
-        onRetry={() => void read()}
-      />
+      <div ref={retryFocus.holder} tabIndex={-1}>
+        <ErrorState
+          message={t("personas.subagents.loadFailed")}
+          retryLabel={t("personas.subagents.retry")}
+          onRetry={() => void retryFocus.retry(read)}
+        />
+      </div>
     );
   }
   return (
-    <div className="flex flex-col gap-1 text-sm">
+    <div ref={retryFocus.holder} tabIndex={-1} className="flex flex-col gap-1 text-sm">
       <label htmlFor={`${id}-subagents`}>{t("personas.subagents.label")}</label>
       <select
         id={`${id}-subagents`}

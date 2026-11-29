@@ -3,6 +3,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n/context";
 import { ConfirmDialog } from "@/shared/feedback/index.ts";
+import { useRetryFocus } from "@/shared/hooks/index.ts";
 import { ErrorState, Inline, Panel, Stack } from "@/shared/layout/index.ts";
 import type { Key } from "../../i18n/index.ts";
 import type { AppStore } from "../../lib/app-store.ts";
@@ -27,22 +28,22 @@ export function TelemetrySection(props: Readonly<{ store: AppStore; hostId: stri
   const [info, setInfo] = useState<TelemetryOptInStatus | null>(null);
   const [failed, setFailed] = useState(false);
   const [confirming, setConfirming] = useState<"install" | "uninstall" | null>(null);
+  const retryFocus = useRetryFocus();
 
   // A retry keeps the error and its button until the host answers, so the focus is not dropped.
   // The latest request wins: a slow answer for the host just left must not show on the new one.
   const latest = useRef(0);
-  const load = useCallback(() => {
+  const load = useCallback(async () => {
     const mine = ++latest.current;
-    void store.hostCommand(hostId, "telemetry.status", {}).then((result) => {
-      if (mine !== latest.current) return;
-      setInfo(result ?? null);
-      setFailed(!result);
-    });
+    const result = await store.hostCommand(hostId, "telemetry.status", {});
+    if (mine !== latest.current) return;
+    setInfo(result ?? null);
+    setFailed(!result);
   }, [store, hostId]);
   useEffect(() => {
     setInfo(null);
     setFailed(false);
-    load();
+    void load();
   }, [load]);
 
   const apply = async () => {
@@ -55,7 +56,7 @@ export function TelemetrySection(props: Readonly<{ store: AppStore; hostId: stri
     );
     // A refusal went to the notices; the panel asks again so it shows what is really there.
     if (result) setInfo(result);
-    else load();
+    else void load();
   };
 
   const path = info?.settingsPath ?? "~/.claude/settings.json";
@@ -89,7 +90,7 @@ export function TelemetrySection(props: Readonly<{ store: AppStore; hostId: stri
   };
   const statusKey = info ? LABELS[info.status] : "telemetry.optinAsking";
   return (
-    <section aria-label={t("telemetry.optinTitle")}>
+    <section aria-label={t("telemetry.optinTitle")} ref={retryFocus.holder} tabIndex={-1}>
       <Panel title={t("telemetry.optinTitle")}>
         <Stack gap={2}>
           <p className="text-muted-foreground text-xs">{t("telemetry.optinHint")}</p>
@@ -99,7 +100,7 @@ export function TelemetrySection(props: Readonly<{ store: AppStore; hostId: stri
             <ErrorState
               message={t("telemetry.optinFailed")}
               retryLabel={t("telemetry.retry")}
-              onRetry={load}
+              onRetry={() => void retryFocus.retry(load)}
             />
           )}
           {info && info.conflicts.length > 0 && (
