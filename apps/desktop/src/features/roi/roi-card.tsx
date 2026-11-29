@@ -156,10 +156,12 @@ export function RoiCard(props: Readonly<{ store: AppStore; hostId: string; proje
     await load();
   };
   const setSignal = async (name: "commits" | "issues", value: boolean) => {
-    await store.hostCommand(props.hostId, "project.update", {
+    const saved = await store.hostCommand(props.hostId, "project.update", {
       projectId: project.id,
       roiSignals: { [name]: value },
     });
+    // A refusal (the banner says why) leaves the switch where the host holds it.
+    if (saved === null) return;
     setOn({ ...on, [name]: value });
     await load();
   };
