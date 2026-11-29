@@ -1,7 +1,8 @@
 import { XIcon } from "lucide-react";
-import type { ComponentProps } from "react";
+import { type ComponentProps, useState } from "react";
 import { DialogClose, DialogContent } from "@/components/ui/dialog";
 import { useT } from "../../i18n/context.tsx";
+import { DialogBusyContext } from "../hooks/index.ts";
 import { useFocusReturn } from "./focus-return.ts";
 
 /**
@@ -21,10 +22,20 @@ export function AppDialogContent({
 }) {
   const t = useT();
   const focus = useFocusReturn();
+  // A form inside reports its save in flight: Esc, a click outside and the × leave the dialog open until the answer (#4939).
+  const [busy, setBusy] = useState(false);
   return (
     <DialogContent
       {...props}
       showCloseButton={false}
+      onEscapeKeyDown={(event) => {
+        if (busy) event.preventDefault();
+        props.onEscapeKeyDown?.(event);
+      }}
+      onInteractOutside={(event) => {
+        if (busy) event.preventDefault();
+        props.onInteractOutside?.(event);
+      }}
       onOpenAutoFocus={(event) => {
         focus.remember();
         props.onOpenAutoFocus?.(event);
@@ -40,9 +51,10 @@ export function AppDialogContent({
         if (document.activeElement === document.body) returnFocus();
       }}
     >
-      {children}
+      <DialogBusyContext.Provider value={setBusy}>{children}</DialogBusyContext.Provider>
       <DialogClose
         aria-label={t("common.close")}
+        disabled={busy}
         className="absolute top-4 right-4 inline-flex size-6 items-center justify-center rounded-xs opacity-70 transition-opacity hover:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden [&_svg]:size-4"
       >
         <XIcon aria-hidden="true" />
