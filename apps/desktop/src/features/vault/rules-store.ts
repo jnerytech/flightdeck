@@ -267,7 +267,8 @@ export class VaultRulesSlice {
             .request("vault.rules.get", { secretId: secret.id })
             .then((answer) => canonicalJson(answer.rules))
             .catch(() => null);
-          if (held === canonicalJson(rules)) return this.took(hostId, secret.id, JSON.stringify(rules));
+          if (held === canonicalJson(rules))
+            return this.took(hostId, secret.id, JSON.stringify(rules));
           // What the host answered is what the app records: it does not hold them, and the editor says so.
           this.mark(secret.id, hostId, true);
           this.core.fail(
