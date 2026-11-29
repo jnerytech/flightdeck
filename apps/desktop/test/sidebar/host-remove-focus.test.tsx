@@ -39,6 +39,37 @@ function Harness(props: Readonly<{ store: InstanceType<typeof AppStore> }>) {
 }
 
 describe("removing a host from the sidebar keeps the keyboard's place (#4765)", () => {
+  test("cancelling the confirmation puts the focus back on the host's menu button", async () => {
+    const store = new AppStore(memoryPlatform(false, "en").platform, { baseDelayMs: 600_000 });
+    store.i18n.start();
+    render(<Harness store={store} />);
+    const trigger = screen.getByRole("button", { name: "Menu of alfa" });
+    await act(async () => {
+      fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
+      fireEvent.click(trigger);
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("menuitem", { name: "Remove host" }));
+    });
+    await screen.findByRole("alertdialog");
+    await act(async () => {
+      fireEvent.click(await screen.findByRole("button", { name: "Cancelar" }));
+    });
+    const placed = await settleMaybe(
+      () =>
+        screen.queryByRole("alertdialog") === null &&
+        document.activeElement === screen.queryByRole("button", { name: "Menu of alfa" }),
+      1500,
+    );
+    expect({
+      placed,
+      kept: screen.queryByRole("button", { name: "Open host alfa" }) !== null,
+    }).toEqual({
+      placed: true,
+      kept: true,
+    });
+  });
+
   test("after the confirmation the focus is on Add host, not on the page body", async () => {
     const store = new AppStore(memoryPlatform(false, "en").platform, { baseDelayMs: 600_000 });
     store.i18n.start();
