@@ -34,6 +34,8 @@ describe("costs-long-names-parts: a long name wraps inside its card (#4686)", ()
       </TContext.Provider>,
     );
     expect(wraps(within(container, LONG, "li"))).toBe(true);
+    // The swatch keeps its size next to a long name.
+    expect(container.querySelector("[data-swatch]")?.classList.contains("shrink-0")).toBe(true);
   });
 
   test("the usage table wraps the project name in its group header", () => {
