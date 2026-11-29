@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { liveScreen, registerDom } from "../dom.ts";
 import { memoryPlatform } from "../fixtures.ts";
+import { settle } from "../wait.ts";
 
 registerDom();
 // Loaded after the DOM exists: react-dom and Testing Library read it on import.
@@ -1112,5 +1113,93 @@ describe("linha-do-tempo-falhas: where the keyboard starts (#4641)", () => {
     expect(list).not.toBeNull();
     // The scroll box that holds the list, not the body and not a turn's row.
     expect(document.activeElement === list?.parentElement).toBe(true);
+  });
+  // Issue #4958: Try again of a refused file preview leaves the page with the error, so the focus must stay in the dialog.
+  describe("a refused file preview in a dialog: the focus after Try again (#4958)", () => {
+    /** The dialog on top: the sheet is a dialog too, and stays under it. */
+    const topDialog = () => screen.queryAllByRole("dialog").at(-1) ?? null;
+    const tryAgain = { en: "Try again", "pt-BR": "Tentar de novo" } as const;
+    for (const lang of ["en", "pt-BR"] as const) {
+      test(`the Rewind dialog keeps the focus inside after Try again, on a new refusal and on the files (${lang})`, async () => {
+        let tries = 0;
+        const { names } = await timeline(lang, {
+          "snapshots.list": async () => SNAPSHOTS,
+          "rewind.preview": async () => (++tries < 3 ? null : PREVIEW),
+        });
+        await click(names.rewind);
+        const dialog = topDialog;
+        const retry = () => screen.queryByRole("button", { name: tryAgain[lang] });
+        const focusedRetry = async () => {
+          (retry() as HTMLElement).focus();
+          await act(async () => {
+            fireEvent.click(retry() as HTMLElement);
+          });
+        };
+        await focusedRetry();
+        // Refused again: the focus is on the Try again of the new error.
+        await settle(() => tries === 2 && retry() !== null && document.activeElement === retry());
+        expect(document.activeElement === retry()).toBe(true);
+        await focusedRetry();
+        // The files came: the focus is in the dialog, on a control or the preview, not on the page and not on the dialog frame.
+        await settle(
+          () =>
+            tries === 3 &&
+            screen.queryByText("README.md") !== null &&
+            dialog()?.contains(document.activeElement) === true &&
+            document.activeElement !== dialog(),
+        );
+        expect(document.activeElement === document.body).toBe(false);
+      });
+    }
+
+    test("a second press of Try again while the read goes on sends nothing", async () => {
+      const second = pending();
+      let reads = 0;
+      const { sent, names } = await timeline("en", {
+        "snapshots.list": async () => SNAPSHOTS,
+        "rewind.preview": async () => (++reads === 1 ? null : second.promise),
+      });
+      await click(names.rewind);
+      for (let press = 0; press < 2; press++) {
+        const retry = screen.queryByRole("button", { name: "Try again" });
+        expect(retry).not.toBeNull();
+        (retry as HTMLElement).focus();
+        await act(async () => {
+          fireEvent.click(retry as HTMLElement);
+        });
+      }
+      expect(sent.filter((type) => type === "rewind.preview")).toHaveLength(2);
+      await act(async () => second.settle(PREVIEW));
+      await settle(() => screen.queryByText("README.md") !== null);
+    });
+
+    test("the Undo and the Fork dialogs keep the focus inside after Try again too", async () => {
+      // The undo preview is read once when the sheet loads, then when its dialog opens.
+      let undoReads = 0;
+      let forkReads = 0;
+      await timeline("en", {
+        "snapshots.list": async () => SAFETY,
+        "rewind.undoPreview": async () => (++undoReads === 2 ? null : PREVIEW),
+        "rewind.preview": async () => (++forkReads === 1 ? null : PREVIEW),
+      });
+      const inside = () =>
+        topDialog()?.contains(document.activeElement) === true &&
+        document.activeElement !== topDialog();
+      await click("Undo rewind");
+      (screen.queryByRole("button", { name: "Try again" }) as HTMLElement).focus();
+      await act(async () => {
+        fireEvent.click(screen.queryByRole("button", { name: "Try again" }) as HTMLElement);
+      });
+      await settle(() => screen.queryByText("README.md") !== null && inside());
+      await click("Cancel");
+      await click("Fork from here (turn 1)");
+      await tick("Also rewind the files");
+      (screen.queryByRole("button", { name: "Try again" }) as HTMLElement).focus();
+      await act(async () => {
+        fireEvent.click(screen.queryByRole("button", { name: "Try again" }) as HTMLElement);
+      });
+      await settle(() => screen.queryByText("README.md") !== null && inside());
+      expect(inside()).toBe(true);
+    });
   });
 });
