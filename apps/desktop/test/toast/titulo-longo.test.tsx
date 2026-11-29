@@ -14,7 +14,7 @@ afterEach(() => cleanup());
 
 // Issue #4730: a refusal without a code is titled by its own message, which can be a path or a name
 // with no space in it. The toast is a fixed 20 rem box: the title must break inside it. happy-dom has
-// no layout, so the test reads the classes that let the text break and shrink.
+// no layout, so the test reads the class that lets the text break (the title is a stretched item of a column, so it needs no min-w-0).
 const BREAKS = /(?:^|\s)(?:wrap-anywhere|break-words|break-all)(?:\s|$)/;
 const PATH = `/home/someone/${"very-long-folder-name-".repeat(5)}final`;
 
@@ -31,7 +31,6 @@ test("the title of an error toast breaks inside the toast", async () => {
   expect({
     shown: title !== null,
     breaks: BREAKS.test(classes),
-    shrinks: /(?:^|\s)min-w-0(?:\s|$)/.test(classes),
-  }).toEqual({ shown: true, breaks: true, shrinks: true });
+  }).toEqual({ shown: true, breaks: true });
   store.dispose();
 });
