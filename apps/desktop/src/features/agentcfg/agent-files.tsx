@@ -452,12 +452,14 @@ export function AgentFiles(
     else action();
   };
 
-  /** Reads can overlap, and a new file can come while one is out: only the latest request to open is heard (#4982). */
+  /** Numbers the requests to open a file; reads can overlap (#4982). */
   const latestOpen = useRef(0);
-  /** Counts the files put in the editor: a save answer applies only while the file it wrote is still the one shown. */
-  const shownCount = useRef(0);
+  /** The newest request that reached the editor, or a new or reloaded file that cancelled the ones before it: an answer older than this is dropped. A read that failed settles nothing, so an earlier one still out is heard (#5012). */
+  const settled = useRef(0);
+  /** What the editor shows now: a save answer applies to the file it wrote while that file is still the one shown (#4982, #5013). */
+  const openedNow = useRef(opened);
+  openedNow.current = opened;
   const show = (file: Opened, content: string) => {
-    shownCount.current++;
     setShown((n) => n + 1);
     setOpened(file);
     setText(content);
@@ -476,9 +478,10 @@ export function AgentFiles(
       path: item.path,
       origin: item.origin,
     });
-    if (result && mine === latestOpen.current) {
+    if (result && mine > settled.current) {
       const apply = () => {
-        if (mine !== latestOpen.current) return;
+        if (mine <= settled.current) return;
+        settled.current = mine;
         show(
           {
             path: item.path,
@@ -502,7 +505,7 @@ export function AgentFiles(
     const path = newPath(kind, typed);
     if (!path) return;
     replacing(() => {
-      latestOpen.current++;
+      settled.current = ++latestOpen.current;
       show(
         { path, origin: "project", readOnly: false, hash: null, saved: "" },
         template(kind, typed),
@@ -522,7 +525,10 @@ export function AgentFiles(
     if (!opened) return;
     const common = { projectId, kind, path: opened.path, origin: opened.origin };
     // Another file opened while the answer is out: the editor is theirs now (#4982).
-    const mine = shownCount.current;
+    const sameFile = () => {
+      const now = openedNow.current;
+      return now !== null && now.path === common.path && now.origin === common.origin ? now : null;
+    };
     const result = await store.hostCommand(hostId, "agentcfg.write", {
       ...common,
       content: text,
@@ -530,8 +536,9 @@ export function AgentFiles(
       confirm: true,
     });
     if (result) {
-      if (mine === shownCount.current) {
-        setOpened({ ...opened, hash: result.hash, saved: text });
+      const now = sameFile();
+      if (now) {
+        setOpened({ ...now, hash: result.hash, saved: text });
         setJustSaved(true);
         setSaves((n) => n + 1);
       }
@@ -539,16 +546,17 @@ export function AgentFiles(
       return;
     }
     // Refused: when the file changed on disk, say so and keep what the user wrote.
-    const now = await store.hostCommand(hostId, "agentcfg.read", common);
-    if (now && now.hash !== opened.hash && mine === shownCount.current) {
-      setStale({ content: now.content, hash: now.hash });
+    const disk = await store.hostCommand(hostId, "agentcfg.read", common);
+    const current = sameFile();
+    if (disk && current && disk.hash !== current.hash) {
+      setStale({ content: disk.content, hash: disk.hash });
     }
   };
 
   const reload = () => {
     if (!opened || !stale) return;
     replacing(() => {
-      latestOpen.current++;
+      settled.current = ++latestOpen.current;
       show({ ...opened, hash: stale.hash, saved: stale.content }, stale.content);
     });
   };
