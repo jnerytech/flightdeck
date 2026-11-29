@@ -345,7 +345,15 @@ export function SessionsHub(
           );
         })}
         {hidden > 0 && (
-          <Button variant="outline" className="self-center" onClick={showMore}>
+          <Button
+            variant="outline"
+            className="self-center"
+            onClick={() => {
+              // The last batch takes the button away: the focus goes to the page title, not to the body (#5039).
+              if (hidden <= HUB_ROW_CAP) focusPageTitle();
+              showMore();
+            }}
+          >
             {t("hub.showMore", { n: Math.min(hidden, HUB_ROW_CAP) })}
           </Button>
         )}
