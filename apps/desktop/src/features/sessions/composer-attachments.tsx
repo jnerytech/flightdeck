@@ -4,7 +4,7 @@ import {
   type SessionImage,
 } from "@flightdeck/protocol";
 import { X } from "lucide-react";
-import type { FocusEvent } from "react";
+import type { HTMLAttributes } from "react";
 import { IconActionButton } from "@/shared/feedback/index.ts";
 import type { T } from "../../i18n/index.ts";
 import type { ImageRefusal } from "./domain/session-images.ts";
@@ -17,7 +17,7 @@ export function ComposerAttachments(
     refusal: ImageRefusal | null;
     onRemove(at: number): void;
     /** Tells the message box which button holds the focus, so it can take it back when the button goes (#4701). */
-    hold?: { onFocus(e: FocusEvent<HTMLElement>): void; onBlur(e: FocusEvent<HTMLElement>): void };
+    hold?: Pick<HTMLAttributes<HTMLElement>, "onFocus" | "onBlur">;
   }>,
 ) {
   const { t, attached, refusal } = props;

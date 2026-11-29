@@ -1,4 +1,4 @@
-import type { FocusEvent } from "react";
+import type { HTMLAttributes } from "react";
 import { Button } from "@/components/ui/button";
 import type { T } from "../../i18n/index.ts";
 import type { QueuedMessage } from "./use-composer-queue.ts";
@@ -11,7 +11,7 @@ export function ComposerQueue(
     onEdit(item: QueuedMessage, at: number): void;
     onRemove(at: number): void;
     /** Tells the message box which button holds the focus, so it can take it back when the button goes (#4702). */
-    hold?: { onFocus(e: FocusEvent<HTMLElement>): void; onBlur(e: FocusEvent<HTMLElement>): void };
+    hold?: Pick<HTMLAttributes<HTMLElement>, "onFocus" | "onBlur">;
   }>,
 ) {
   const { t, queued } = props;

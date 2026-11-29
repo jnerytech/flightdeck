@@ -127,8 +127,8 @@ export function SessionComposer(props: Readonly<SessionComposerProps>) {
 
   const sendShown = text.trim() !== "" || attached.length > 0;
   // The button of the message card (Send, Stop, Queue) that holds the focus. These buttons leave
-  // the page when a send or the end of a turn changes what the card offers, and the focus would
-  // fall to the page body (#3813). A blur that fires because the button was removed keeps it.
+  // the page when a send, the end of a turn or the removal of a thumbnail or queued message
+  // changes what the card offers, and the focus would fall to the page body (#3813, #4701, #4702). A blur that fires because the button was removed keeps it.
   const heldButton = useRef<HTMLElement | null>(null);
   const holdFocus = {
     onFocus: (e: FocusEvent<HTMLElement>) => {
@@ -138,7 +138,7 @@ export function SessionComposer(props: Readonly<SessionComposerProps>) {
       if (e.currentTarget.isConnected) heldButton.current = null;
     },
   };
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the buttons change with these two
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the buttons change with these four
   useLayoutEffect(() => {
     const held = heldButton.current;
     // Only a focus that fell to the body when its button was removed goes to the box.
