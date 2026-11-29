@@ -12,7 +12,6 @@ function idleSession(store: EventStore, id: string, name: string, request: strin
     status: "idle",
     permissionMode: "default",
     model: null,
-    runtime: "fake",
   });
   store.updateSession(id, { claudeSessionId: `claude-${id}` });
   store.appendEvent(id, { type: "message.user", text: request });
