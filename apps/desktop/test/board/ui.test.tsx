@@ -269,9 +269,12 @@ describe("board-ui: projects, columns, filters, drag and the card menu", () => {
     await cardMenu("Sobrando", "Excluir…");
     await click("Cancelar");
     await settle(() => dialog() === null);
-    // Radix moves the focus a tick after the dialog unmounts.
-    await settle(insideBoard);
-    expect(insideBoard()).toBe(true);
+    // Radix moves the focus a tick after the dialog unmounts. A cancel leaves the card, and the focus goes back to it (#4950).
+    const onCard = () =>
+      document.activeElement ===
+      cardItem("Sobrando")?.closest("[data-card]")?.querySelector("[data-card-open]");
+    await settle(onCard);
+    expect(onCard()).toBe(true);
     await cardMenu("Sobrando", "Excluir…");
     await click("Excluir card");
     await settle(() => cardItem("Sobrando") === null);

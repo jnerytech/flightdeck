@@ -33,9 +33,10 @@ export function ConfirmDialog(
     onCancel(): void;
     /**
      * The dialog closed: where the focus goes. Left out, it returns to the control that held it when the
-     * dialog opened, or to the content region when confirming removed that control (#4855).
+     * dialog opened, or to the content region when confirming removed that control (#4855). `confirmed` tells a
+     * confirmation from a cancel, since only a confirmation may have taken the opener away.
      */
-    onRestoreFocus?(): void;
+    onRestoreFocus?(confirmed: boolean): void;
   }>,
 ) {
   const t = useT();
@@ -54,7 +55,7 @@ export function ConfirmDialog(
         onCloseAutoFocus={(event) => {
           if (!props.onRestoreFocus) return focus.restore(event);
           event.preventDefault();
-          props.onRestoreFocus();
+          props.onRestoreFocus(confirmed.current);
         }}
       >
         <AlertDialogHeader className="min-w-0">

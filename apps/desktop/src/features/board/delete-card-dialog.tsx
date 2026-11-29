@@ -16,8 +16,11 @@ export function DeleteCardDialog(
     hostId: string;
     card: Card;
     onClose(): void;
-    /** The dialog closed: the card may be gone, so the focus goes to the board (#3827). */
-    onRestoreFocus(): void;
+    /**
+     * The dialog closed. A confirmed Delete takes the card away, so there is no card (null) and the focus goes
+     * to the board (#3827); a cancel leaves it, and the focus goes back to it (#4950).
+     */
+    onRestoreFocus(cardId: string | null): void;
   }>,
 ) {
   const { t, card } = props;
@@ -32,7 +35,7 @@ export function DeleteCardDialog(
       confirmLabel={started ? t("board.discardInstead") : t("board.deleteConfirm")}
       destructive
       onCancel={props.onClose}
-      onRestoreFocus={props.onRestoreFocus}
+      onRestoreFocus={(confirmed) => props.onRestoreFocus(confirmed ? null : card.id)}
       onConfirm={() => {
         props.onClose();
         void props.store.hostCommand(props.hostId, discardCommand(card), {
