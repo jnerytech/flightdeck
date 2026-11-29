@@ -621,6 +621,7 @@ export const board = {
       "The host did not answer, so nothing is known to have been removed. Scan again to see what is left.",
     freed: "Freed {size}",
     removedNoSize: "Removed {n} worktrees",
+    removedNoSizeOne: "Removed 1 worktree",
     keptItem: "Kept: {branch} ({reason})",
     lowDisk: "Free disk space is under 10%: {free} of {total} left.",
     empty: "No worktrees under .flightdeck/worktrees.",
