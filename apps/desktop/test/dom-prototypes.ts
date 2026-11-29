@@ -7,7 +7,7 @@ type Members = Record<PropertyKey, PropertyDescriptor>;
 export type PrototypeSnapshot = Map<object, { name: string; members: Members }>;
 
 /** `symbols: false` leaves the symbol members out: a helper hangs `util.inspect.custom` on Node once. */
-export interface PrototypeKeys {
+interface PrototypeKeys {
   symbols: boolean;
 }
 
