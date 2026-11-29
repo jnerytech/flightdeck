@@ -349,8 +349,8 @@ describe("memoria-ui: quando a memória não pode ser lida", () => {
   });
 });
 
-describe("memoria-ui: o foco depois de Tentar de novo (#4797)", () => {
-  test("Tentar de novo remove o botão apertado: o foco vai para o primeiro botão da aba, não para o corpo", async () => {
+describe("memoria-ui: the focus after Try again (#4797)", () => {
+  test("Try again removes the pressed button: the focus goes to the first button of the tab, not the body", async () => {
     const outside = tempDir("fd-outside-");
     const { dir, put } = await open((put) => put("MEMORY.md", INDEX));
     rmSync(dir, { recursive: true, force: true });
@@ -372,6 +372,29 @@ describe("memoria-ui: o foco depois de Tentar de novo (#4797)", () => {
     const first = screen.queryByRole("button", { name: "Nova memória" });
     expect(first).not.toBeNull();
     expect(document.activeElement === first).toBe(true);
+  });
+});
+
+describe("memoria-ui: a Try again that fails again (#4797)", () => {
+  test("the focus stays on Try again while the error stays, and does not jump to New memory", async () => {
+    const outside = tempDir("fd-outside-");
+    const { dir } = await open((put) => put("MEMORY.md", INDEX));
+    rmSync(dir, { recursive: true, force: true });
+    symlinkSync(outside, dir);
+    await act(async () => {
+      fireEvent.mouseDown(screen.queryByRole("tab", { name: "MCP" }) as HTMLElement, { button: 0 });
+    });
+    await act(async () => {
+      fireEvent.mouseDown(screen.queryByRole("tab", { name: "Memória" }) as HTMLElement, {
+        button: 0,
+      });
+    });
+    await settle(() => screen.queryByRole("button", { name: "Tentar de novo" }) !== null);
+    (screen.queryByRole("button", { name: "Tentar de novo" }) as HTMLElement).focus();
+    await click("Tentar de novo");
+    const again = screen.queryByRole("button", { name: "Tentar de novo" });
+    expect(again).not.toBeNull();
+    expect(document.activeElement === again).toBe(true);
   });
 });
 
