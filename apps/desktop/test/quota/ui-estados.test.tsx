@@ -579,7 +579,9 @@ describe.each(["en", "pt-BR"] as const)("the quota screens, states (%s)", (lang)
 test("the popover's host heading wraps a long name", () => {
   const long = "a-very-long-host-name-with-no-space-".repeat(3);
   const store = panelStore("en");
-  (store.getState().hosts[0] as { name: string }).name = long;
+  const shown = store as unknown as { getState: () => { hosts: Array<{ name: string }> } };
+  const host = shown.getState().hosts[0];
+  if (host) host.name = long;
   render(
     <TContext.Provider value={translator("en")}>
       <QuotaDetail store={store} onClose={() => undefined} />
