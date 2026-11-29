@@ -186,7 +186,7 @@ export function NeedsYou(
       const rows = [...(listRef.current?.querySelectorAll<HTMLElement>("button") ?? [])];
       const at = rows.indexOf(was.el);
       rowFocus.current = { el: was.el, at };
-      if (at !== cursor) setCursor(at);
+      if (at >= 0 && at !== cursor) setCursor(at);
       return;
     }
     rowFocus.current = null;
@@ -240,6 +240,8 @@ export function NeedsYou(
           // after the blur is one they left. (A browser may also blur a row as it is removed.)
           const el = e.target as HTMLElement;
           queueMicrotask(() => {
+            // The window losing focus (alt-tab) blurs the row too, and the row is still the focus.
+            if (!document.hasFocus()) return;
             if (el.isConnected && rowFocus.current?.el === el) rowFocus.current = null;
           });
         }}
