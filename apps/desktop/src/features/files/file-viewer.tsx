@@ -168,7 +168,7 @@ export function FileViewer(
     <section ref={region} tabIndex={-1} aria-label={t("files.viewer", { path })}>
       <Stack gap={2}>
         <Inline gap={2}>
-          <span className="font-mono text-sm">{path}</span>
+          <span className="wrap-anywhere min-w-0 font-mono text-sm">{path}</span>
           {props.diff && (
             <Button
               type="button"
