@@ -449,7 +449,12 @@ export function AgentFiles(
     else action();
   };
 
+  /** Reads can overlap, and a new file can come while one is out: only the latest request to open is heard (#4982). */
+  const latestOpen = useRef(0);
+  /** Counts the files put in the editor: a save answer applies only while the file it wrote is still the one shown. */
+  const shownCount = useRef(0);
   const show = (file: Opened, content: string) => {
+    shownCount.current++;
     setShown((n) => n + 1);
     setOpened(file);
     setText(content);
@@ -459,13 +464,14 @@ export function AgentFiles(
   };
 
   const read = async (item: AgentCfgItem) => {
+    const mine = ++latestOpen.current;
     const result = await store.hostCommand(hostId, "agentcfg.read", {
       projectId,
       kind,
       path: item.path,
       origin: item.origin,
     });
-    if (result) {
+    if (result && mine === latestOpen.current) {
       show(
         {
           path: item.path,
@@ -485,6 +491,7 @@ export function AgentFiles(
     const path = newPath(kind, typed);
     if (!path) return;
     replacing(() => {
+      latestOpen.current++;
       show(
         { path, origin: "project", readOnly: false, hash: null, saved: "" },
         template(kind, typed),
@@ -503,6 +510,8 @@ export function AgentFiles(
   const save = async () => {
     if (!opened) return;
     const common = { projectId, kind, path: opened.path, origin: opened.origin };
+    // Another file opened while the answer is out: the editor is theirs now (#4982).
+    const mine = shownCount.current;
     const result = await store.hostCommand(hostId, "agentcfg.write", {
       ...common,
       content: text,
@@ -510,20 +519,26 @@ export function AgentFiles(
       confirm: true,
     });
     if (result) {
-      setOpened({ ...opened, hash: result.hash, saved: text });
-      setJustSaved(true);
-      setSaves((n) => n + 1);
+      if (mine === shownCount.current) {
+        setOpened({ ...opened, hash: result.hash, saved: text });
+        setJustSaved(true);
+        setSaves((n) => n + 1);
+      }
       await load();
       return;
     }
     // Refused: when the file changed on disk, say so and keep what the user wrote.
     const now = await store.hostCommand(hostId, "agentcfg.read", common);
-    if (now && now.hash !== opened.hash) setStale({ content: now.content, hash: now.hash });
+    if (now && now.hash !== opened.hash && mine === shownCount.current) {
+      setStale({ content: now.content, hash: now.hash });
+    }
   };
 
   const reload = () => {
     if (!opened || !stale) return;
-    replacing(() => show({ ...opened, hash: stale.hash, saved: stale.content }, stale.content));
+    replacing(() => {
+      show({ ...opened, hash: stale.hash, saved: stale.content }, stale.content);
+    });
   };
 
   const originLabel = (origin: Origin) =>
