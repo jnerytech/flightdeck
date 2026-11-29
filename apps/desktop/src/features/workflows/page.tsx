@@ -131,7 +131,7 @@ export function WorkflowsPage(
       subtitle={t("workflowsUi.subtitle")}
       actions={<WorkflowTemplates store={store} hostId={hostId} projectId={projectId} />}
     >
-      <div aria-live="polite" className="text-muted-foreground text-sm empty:sr-only">
+      <div aria-live="polite" className="break-all text-muted-foreground text-sm empty:sr-only">
         {outcome?.accepted && t("workflowsUi.trustDone", { name: outcome.name })}
       </div>
       {outcome && !outcome.accepted && (
@@ -158,7 +158,7 @@ export function WorkflowsPage(
               className="flex flex-col gap-2 rounded-lg border bg-card p-4 text-sm"
             >
               <div className="flex items-center gap-2">
-                <strong tabIndex={-1} data-target="name">
+                <strong tabIndex={-1} data-target="name" className="min-w-0 break-all">
                   {workflow.name}
                 </strong>{" "}
                 <Badge variant="outline">
@@ -187,7 +187,9 @@ export function WorkflowsPage(
                 >
                   {workflow.checks.map((command) => (
                     <li key={command}>
-                      <code className="rounded bg-muted px-1 font-mono text-xs">{command}</code>
+                      <code className="break-all rounded bg-muted px-1 font-mono text-xs">
+                        {command}
+                      </code>
                     </li>
                   ))}
                 </ul>
@@ -197,7 +199,8 @@ export function WorkflowsPage(
                   <Button
                     variant="outline"
                     size="sm"
-                    className="self-start"
+                    className="self-start break-all"
+                    data-name-button=""
                     data-target="trust"
                     disabled={far || pending !== null}
                     aria-busy={pending === workflow.name || undefined}
