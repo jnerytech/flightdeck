@@ -122,6 +122,7 @@ export const sessions = {
     countShort: "{live} of {total} active",
     noHost: "No host yet",
     noOnlineHost: "No host is online",
+    noOnlineHostHint: "Open a host to reconnect it or pair it again.",
     addHost: "Add a host",
     noSessions: "No session yet",
     noMatch: "No session matches the filters",
