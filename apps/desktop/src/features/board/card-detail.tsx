@@ -115,10 +115,24 @@ export const CardDetail = memo(function CardDetail(props: {
     });
   }, [store, hostId, projectId]);
 
-  // The run follows run.updated; this fetch covers a run that changed before the app watched.
+  /** The host's refusal to read the card's run, with the run it was for: a run that loads clears it. */
+  const [runRefused, setRunRefused] = useState<{ key: string; refused: Refused } | null>(null);
+  const [runReads, setRunReads] = useState(0);
+  const runKey = runId ? sessionKey(hostId, runId) : null;
+  // The run follows run.updated; this fetch covers a run that changed before the app watched. A
+  // refusal is told next to the run and raises no banner: the page explains it itself (#4654).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `runReads` only asks again, after Try again
   useEffect(() => {
-    if (runId) void store.hostCommand(hostId, "run.get", { runId });
-  }, [store, hostId, runId]);
+    if (!runId || !runKey) return;
+    let live = true;
+    void store.hostRequest(hostId, "run.get", { runId }).then((result) => {
+      if (live) setRunRefused(result.ok ? null : { key: runKey, refused: result });
+    });
+    return () => {
+      live = false;
+    };
+  }, [store, hostId, runId, runKey, runReads]);
+  const runUnreadable = !run && runRefused?.key === runKey ? runRefused.refused : null;
 
   // The conversation is the regular session view: selecting the session subscribes to it.
   useEffect(() => {
@@ -361,6 +375,13 @@ export const CardDetail = memo(function CardDetail(props: {
             onOpenSettings={props.onOpenSettings}
           />
           <CardRuns runs={card.runs} formatDateTime={(iso) => store.formatDateTime(iso)} />
+          {runUnreadable && (
+            <ErrorState
+              message={`${t("cardUi.runReadFailed")} ${refusalText(runUnreadable.code, runUnreadable.message, t, runUnreadable)}`}
+              retryLabel={t("cardUi.retry")}
+              onRetry={() => setRunReads((n) => n + 1)}
+            />
+          )}
           {run && (
             <RunTimeline
               run={run}

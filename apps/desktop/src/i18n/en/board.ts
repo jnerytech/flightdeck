@@ -398,6 +398,7 @@ export const board = {
     noIssueLink: "This issue has no link we can open",
     notFound: "Card not found.",
     readFailed: "The card could not be read.",
+    runReadFailed: "The run could not be read.",
     retry: "Try again",
     cost: "Card cost",
     back: "Back to the board",
