@@ -77,13 +77,15 @@ export function ProjectsPage(
   useEffect(() => {
     void reload();
   }, [reload]);
-  // The host was offline and is back: what the page holds is old, or its read was refused (#4941).
+  // The host is online again after being offline, connecting or refused: what the page holds is old, or
+  // its read was refused (#4941). The link refuses a request until the host is online.
   const offline = host?.status === "offline";
-  const wasOffline = useRef(false);
+  const online = host?.status === "online";
+  const wasOnline = useRef(online);
   useEffect(() => {
-    if (wasOffline.current && !offline) void reload();
-    wasOffline.current = offline;
-  }, [offline, reload]);
+    if (online && !wasOnline.current) void reload();
+    wasOnline.current = online;
+  }, [online, reload]);
   /** What a project added or started from here does: the list is read again. */
   const reloaded = () => void reload();
 
