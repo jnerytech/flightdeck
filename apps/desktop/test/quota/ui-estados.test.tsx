@@ -369,6 +369,24 @@ describe.each(["en", "pt-BR"] as const)("the quota screens, states (%s)", (lang)
       expect(document.activeElement === again).toBe(true);
     });
 
+    test("after Try again when every window answers, the focus is on the charts, not the body", async () => {
+      const answers: Record<string, QuotaHistory | null> = {
+        five_hour: answered("five_hour", sample(10, 0.4)),
+      };
+      const { store } = chartsStore(answers);
+      mount(store);
+      await settle(() => screen.queryAllByRole("alert").length > 0);
+      answers.seven_day = answered("seven_day", sample(10, 0.2));
+      const retry = screen.queryByRole("button", { name: t("quotaCharts.retry") });
+      await act(async () => {
+        (retry as HTMLElement).focus();
+        (retry as HTMLElement).click();
+      });
+      await settle(() => dots(SEVEN) === 1);
+      const charts = screen.queryByRole("region", { name: t("quotaCharts.title") });
+      expect(charts?.contains(document.activeElement)).toBe(true);
+    });
+
     test("Try again reads the windows again and draws the one that now answers", async () => {
       const answers: Record<string, QuotaHistory | null> = {
         five_hour: answered("five_hour", sample(10, 0.4)),
