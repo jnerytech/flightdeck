@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import type { SecretMeta } from "@flightdeck/protocol";
+import type { SecretMeta } from "../../src/features/vault/vault.ts";
 import { liveScreen, registerDom } from "../dom.ts";
 
 registerDom();
