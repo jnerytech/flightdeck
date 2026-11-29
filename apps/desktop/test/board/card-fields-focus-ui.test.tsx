@@ -51,6 +51,11 @@ async function openCard(lang: "en" | "pt-BR") {
   return { d, store, card };
 }
 
+/** Lets the save's answer reach the field: a few rounds of microtasks inside `act`, no timer. */
+async function flush() {
+  for (let round = 0; round < 20; round++) await act(async () => {});
+}
+
 const field = (label: string) =>
   screen.queryByLabelText(label) as HTMLInputElement | HTMLTextAreaElement | null;
 const button = (name: string) => screen.queryByRole("button", { name }) as HTMLButtonElement | null;
@@ -79,6 +84,7 @@ for (const [lang, t] of [
         () => d.board.getCard(card.id).description === "Sum the items, add the tax and round.",
       );
       await settle(() => button(t.cardUi.saveDescription)?.disabled === true);
+      await flush();
       expect(document.activeElement === field(t.cardUi.description)).toBe(true); // NOSONAR: a boolean keeps a DOM node out of the failure diff
     });
 
@@ -97,6 +103,7 @@ for (const [lang, t] of [
       });
       await settle(() => d.board.getCard(card.id).title === "Fix the grand total");
       await settle(() => button(t.cardUi.saveTitle)?.disabled === true);
+      await flush();
       expect(document.activeElement === field(t.cardUi.title)).toBe(true); // NOSONAR: a boolean keeps a DOM node out of the failure diff
     });
 
@@ -118,6 +125,7 @@ for (const [lang, t] of [
         () => d.board.getCard(card.id).description === "Sum the items, add the tax and round.",
       );
       await settle(() => button(t.cardUi.saveDescription)?.disabled === true);
+      await flush();
       expect(document.activeElement === field(t.cardUi.title)).toBe(true); // NOSONAR: a boolean keeps a DOM node out of the failure diff
     });
   });
