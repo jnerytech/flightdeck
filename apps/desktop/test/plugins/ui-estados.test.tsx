@@ -325,3 +325,55 @@ describe.each(["en", "pt-BR"] as const)("the Plugins page after a removal (%s, #
     ).toBe(true);
   });
 });
+
+/** One long word no break rule can split: a name, a source or an error a person did not choose. */
+const LONG = "a-plugin-whose-name-has-no-space-and-would-not-fit-a-narrow-window-at-all-".repeat(2);
+
+/** happy-dom has no layout: the break rules are read from the class names (#4680). */
+const breaks = (element: Element | null) =>
+  (element?.className ?? "").split(" ").includes("wrap-anywhere");
+
+describe.each(["en", "pt-BR"] as const)("the Plugins page with long texts (%s, #4846)", (lang) => {
+  const w = WORDS[lang];
+  const openTab = async (name: string) => {
+    await act(async () => {
+      fireEvent.mouseDown(screen.queryByRole("tab", { name }) as HTMLElement, { button: 0 });
+    });
+  };
+  const LISTED = {
+    installed: [{ ...PLUGIN, name: LONG, errors: [LONG] }],
+    available: [
+      {
+        id: "x@acme",
+        name: LONG,
+        marketplace: LONG,
+        version: null,
+        description: LONG,
+        source: "./x",
+      },
+    ],
+    marketplaces: [{ name: LONG, source: LONG, origin: null }],
+  };
+
+  test("an installed plugin's name and error break inside the row", async () => {
+    await page(lang, true, () => LISTED);
+    await settle(() => screen.queryAllByText(LONG).length > 0);
+    expect(screen.queryAllByText(LONG).map(breaks)).toEqual([true, true]);
+  });
+
+  test("an available plugin's name, marketplace and description break inside the row", async () => {
+    await page(lang, true, () => LISTED);
+    await settle(() => screen.queryByRole("tab", { name: w.available }) !== null);
+    await openTab(w.available);
+    await settle(() => screen.queryAllByText(LONG).length > 0);
+    expect(screen.queryAllByText(LONG).map(breaks)).toEqual([true, true, true]);
+  });
+
+  test("a marketplace's name and source break inside the row", async () => {
+    await page(lang, true, () => LISTED);
+    await settle(() => screen.queryByRole("tab", { name: w.marketplaces }) !== null);
+    await openTab(w.marketplaces);
+    await settle(() => screen.queryAllByText(LONG).length > 0);
+    expect(screen.queryAllByText(LONG).map(breaks)).toEqual([true, true]);
+  });
+});
