@@ -46,11 +46,11 @@ function Group(
 /** A line that goes to what it names; plain text when there is nowhere to go. */
 function Line(props: Readonly<{ text: string; to: Route | null; go(route: Route): void }>) {
   const { to } = props;
-  if (!to) return <span className="text-sm">{props.text}</span>;
+  if (!to) return <span className="wrap-anywhere text-sm">{props.text}</span>;
   return (
     <Button
       variant="link"
-      className="h-auto min-h-6 whitespace-normal p-0 text-left text-sm"
+      className="h-auto min-h-6 whitespace-normal wrap-anywhere p-0 text-left text-sm"
       onClick={() => props.go(to)}
     >
       {props.text}
@@ -90,7 +90,7 @@ function HostNews(props: Readonly<{ store: AppStore; news: AwayNews; go(route: R
     });
   return (
     <Stack gap={2}>
-      <h3 className="font-semibold text-sm">{news.hostName}</h3>
+      <h3 className="wrap-anywhere font-semibold text-sm">{news.hostName}</h3>
       <Group
         t={t}
         title={t("away.sessions")}
@@ -189,7 +189,7 @@ export function WhileAway(
           <HostNews key={news.hostId} store={store} news={news} go={go} />
         ))}
         {view.unreached.map((host) => (
-          <p key={host} role="note" className="text-sm">
+          <p key={host} role="note" className="wrap-anywhere text-sm">
             {t("away.unreached", { host })}
           </p>
         ))}
