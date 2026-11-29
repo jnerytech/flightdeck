@@ -91,6 +91,30 @@ describe("host-offline-pair: Pair again on the banner of a host that refused its
     await act(async () => {
       fireEvent.change(field, { target: { value: "tok-2" } });
     });
-    expect(field.getAttribute("aria-invalid")).not.toBe("true");
+    expect(field.getAttribute("aria-invalid")).toBe("false");
+    expect(field.getAttribute("aria-describedby")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  test("a refusal does not take the focus from a control the person moved to while the host answered", async () => {
+    let answer: (error: string | null) => void = () => undefined;
+    const field = banner(
+      () => new Promise<string | null>((resolve) => (answer = resolve)),
+    ) as HTMLInputElement;
+    expect(field).not.toBeNull();
+    await act(async () => {
+      fireEvent.change(field, { target: { value: "tok-1" } });
+    });
+    await act(async () => {
+      fireEvent.click(screen.queryByRole("button", { name: "Pair again" }) as HTMLElement);
+    });
+    const elsewhere = screen.queryByRole("button", { name: /Reconnect now|Reconnecting/ });
+    expect(elsewhere).not.toBeNull();
+    await act(async () => {
+      elsewhere?.focus();
+      answer("The host refused this token.");
+    });
+    expect(screen.queryByRole("alert")?.textContent).toBe("The host refused this token.");
+    expect(document.activeElement === elsewhere).toBe(true);
   });
 });
