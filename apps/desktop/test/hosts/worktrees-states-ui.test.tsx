@@ -168,14 +168,18 @@ describe("after Try again reads the worktrees, the focus stays in the panel (#47
       store.i18n.start();
       let reads = 0;
       store.hostCommand = (async (_host: string, type: string) =>
-        type === "worktree.list" && reads++ > 0 ? { worktrees: [item("merged")], disks: [] } : null) as never;
+        type === "worktree.list" && reads++ > 0
+          ? { worktrees: [item("merged")], disks: [] }
+          : null) as never;
       render(
         <TContext.Provider value={store.i18n.t}>
           <HostWorktrees store={store} host={host as never} />
         </TContext.Provider>,
       );
       const retry = store.i18n.t("worktrees.retry");
-      expect(await settleMaybe(() => screen.queryByRole("button", { name: retry }) !== null)).toBe(true);
+      expect(await settleMaybe(() => screen.queryByRole("button", { name: retry }) !== null)).toBe(
+        true,
+      );
       await act(async () => {
         (screen.getByRole("button", { name: retry }) as HTMLElement).focus();
         fireEvent.click(screen.getByRole("button", { name: retry }));
