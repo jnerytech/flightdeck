@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n/context";
 import type { AppStore, HostView } from "@/lib/app-store";
 import { ActionButton, InlineNotice } from "@/shared/feedback/index.ts";
-import { ErrorState, LoadingState, Panel } from "@/shared/layout/index.ts";
+import { useRetryFocus } from "@/shared/hooks/index.ts";
+import { ErrorState, LoadingState, Panel, Stack } from "@/shared/layout/index.ts";
 
 /**
  * The host's GitHub sign-in (phase 37): the host's gh does the device flow and keeps the token, so
@@ -22,6 +23,7 @@ export function GithubPanel(props: Readonly<{ store: AppStore; host: HostView }>
     null,
   );
 
+  const retryFocus = useRetryFocus();
   const refresh = useCallback(async () => {
     const next = await store.hostCommand(host.id, "github.status", {});
     if (next) setStatus(next);
@@ -78,89 +80,95 @@ export function GithubPanel(props: Readonly<{ store: AppStore; host: HostView }>
 
   return (
     <Panel title={t("github.title")}>
-      <p className="text-muted-foreground text-xs">{t("github.hint")}</p>
-      {status === null && !unread && <LoadingState label={t("github.loading")} />}
-      {unread && (
-        <ErrorState
-          message={t("github.failed")}
-          retryLabel={t("github.recheck")}
-          onRetry={() => void refresh()}
-        />
-      )}
-      {refused && <InlineNotice tone="error">{t(`github.${refused}`)}</InlineNotice>}
-      {status && !status.installed && (
-        <>
-          <output className="text-sm">{t("github.notInstalled")}</output>
-          <div>
-            <ActionButton
-              variant="outline"
-              size="sm"
-              onClick={async () => {
-                await refresh();
-              }}
-            >
-              {t("github.recheck")}
-            </ActionButton>
-          </div>
-        </>
-      )}
-      {status?.installed && status.loggedIn && (
-        <>
-          <output className="text-sm">{t("github.signedIn", { login: status.login ?? "" })}</output>
-          <p className="text-muted-foreground text-xs">
-            {status.source ? t(`github.source.${status.source}`) : ""}
-            {status.scopes.length > 0 &&
-              ` · ${t("github.scopes", { scopes: status.scopes.join(", ") })}`}
-          </p>
-          <div>
-            <ActionButton
-              variant="outline"
-              size="sm"
-              disabled={status.source === "env"}
-              disabledReason={t("github.signOutEnv")}
-              onClick={signOut}
-            >
-              {t("github.signOut")}
-            </ActionButton>
-          </div>
-        </>
-      )}
-      {status?.installed && !status.loggedIn && !device && (
-        <>
-          <output className="text-sm">{t("github.signedOut")}</output>
-          <div>
-            <ActionButton size="sm" onClick={signIn}>
-              {t("github.signIn")}
-            </ActionButton>
-          </div>
-        </>
-      )}
-      {status?.installed && !status.loggedIn && device && (
-        <>
-          <p className="text-sm">{t("github.codeHint")}</p>
-          <p className="flex flex-wrap items-center gap-2">
-            <span className="text-muted-foreground text-xs">{t("github.codeLabel")}</span>
-            <code className="font-mono text-lg tracking-wider">{device.code}</code>
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => void store.system.copyText(device.code)}
-            >
-              {t("github.copyCode")}
-            </Button>
-            <Button size="sm" onClick={() => store.openLink(device.url)}>
-              {t("github.openGithub")}
-            </Button>
-            <ActionButton variant="ghost" size="sm" onClick={cancel}>
-              {t("github.cancel")}
-            </ActionButton>
-          </div>
-          <output className="text-muted-foreground text-xs">{t("github.waiting")}</output>
-          <p className="text-muted-foreground text-xs">{t("github.codeExpires")}</p>
-        </>
-      )}
+      <div ref={retryFocus.holder}>
+        <Stack gap={3}>
+          <p className="text-muted-foreground text-xs">{t("github.hint")}</p>
+          {status === null && !unread && <LoadingState label={t("github.loading")} />}
+          {unread && (
+            <ErrorState
+              message={t("github.failed")}
+              retryLabel={t("github.recheck")}
+              onRetry={() => void retryFocus.retry(async () => void (await refresh()))}
+            />
+          )}
+          {refused && <InlineNotice tone="error">{t(`github.${refused}`)}</InlineNotice>}
+          {status && !status.installed && (
+            <>
+              <output className="text-sm">{t("github.notInstalled")}</output>
+              <div>
+                <ActionButton
+                  variant="outline"
+                  size="sm"
+                  onClick={async () => {
+                    await refresh();
+                  }}
+                >
+                  {t("github.recheck")}
+                </ActionButton>
+              </div>
+            </>
+          )}
+          {status?.installed && status.loggedIn && (
+            <>
+              <output className="text-sm">
+                {t("github.signedIn", { login: status.login ?? "" })}
+              </output>
+              <p className="text-muted-foreground text-xs">
+                {status.source ? t(`github.source.${status.source}`) : ""}
+                {status.scopes.length > 0 &&
+                  ` · ${t("github.scopes", { scopes: status.scopes.join(", ") })}`}
+              </p>
+              <div>
+                <ActionButton
+                  variant="outline"
+                  size="sm"
+                  disabled={status.source === "env"}
+                  disabledReason={t("github.signOutEnv")}
+                  onClick={signOut}
+                >
+                  {t("github.signOut")}
+                </ActionButton>
+              </div>
+            </>
+          )}
+          {status?.installed && !status.loggedIn && !device && (
+            <>
+              <output className="text-sm">{t("github.signedOut")}</output>
+              <div>
+                <ActionButton size="sm" onClick={signIn}>
+                  {t("github.signIn")}
+                </ActionButton>
+              </div>
+            </>
+          )}
+          {status?.installed && !status.loggedIn && device && (
+            <>
+              <p className="text-sm">{t("github.codeHint")}</p>
+              <p className="flex flex-wrap items-center gap-2">
+                <span className="text-muted-foreground text-xs">{t("github.codeLabel")}</span>
+                <code className="font-mono text-lg tracking-wider">{device.code}</code>
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void store.system.copyText(device.code)}
+                >
+                  {t("github.copyCode")}
+                </Button>
+                <Button size="sm" onClick={() => store.openLink(device.url)}>
+                  {t("github.openGithub")}
+                </Button>
+                <ActionButton variant="ghost" size="sm" onClick={cancel}>
+                  {t("github.cancel")}
+                </ActionButton>
+              </div>
+              <output className="text-muted-foreground text-xs">{t("github.waiting")}</output>
+              <p className="text-muted-foreground text-xs">{t("github.codeExpires")}</p>
+            </>
+          )}
+        </Stack>
+      </div>
     </Panel>
   );
 }
