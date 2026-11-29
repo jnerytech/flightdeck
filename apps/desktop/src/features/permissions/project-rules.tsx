@@ -91,10 +91,12 @@ export function RulesSection(
                 if (button) buttons.current.set(rule, button);
                 else buttons.current.delete(rule);
               }}
+              // The rule is beside the button: the name carries it for a screen reader, the text stays one word.
+              aria-label={t("rulesUi.remove", { rule })}
               disabled={removingNow !== null}
               onClick={() => setRemoving(rule)}
             >
-              {t("rulesUi.remove", { rule })}
+              {t("rulesUi.removeShort")}
             </Button>
           </li>
         ))}
