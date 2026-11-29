@@ -26,6 +26,13 @@ const WORDS = {
     previewFailed: "The content of outro could not be read from the host.",
     remove: "Remove deploy-tools",
     removePlugin: "Remove plugin",
+    removeOutro: "Remove outro-tools",
+    dropAcme: "Remove marketplace acme",
+    dropBeta: "Remove marketplace beta",
+    dropConfirm: "Remove",
+    marketplaces: "Marketplaces",
+    folder: "Folder of a local plugin",
+    source: "Marketplace source",
     offline:
       "The host is offline: check that the daemon runs there (flightdeckd start) and that the network reaches its address.",
   },
@@ -40,6 +47,13 @@ const WORDS = {
     previewFailed: "Não foi possível ler do host o conteúdo de outro.",
     remove: "Remover deploy-tools",
     removePlugin: "Remover plugin",
+    removeOutro: "Remover outro-tools",
+    dropAcme: "Remover marketplace acme",
+    dropBeta: "Remover marketplace beta",
+    dropConfirm: "Remover",
+    marketplaces: "Marketplaces",
+    folder: "Pasta de um plugin local",
+    source: "Fonte do marketplace",
     offline:
       "O host está offline: confira se o daemon roda lá (flightdeckd start) e se a rede alcança o endereço.",
   },
@@ -220,5 +234,94 @@ describe.each(["en", "pt-BR"] as const)("the Plugins page states (%s)", (lang) =
     );
     await click(w.pin);
     await settle(() => screen.queryByRole("alert") === null);
+  });
+});
+
+describe.each(["en", "pt-BR"] as const)("the Plugins page after a removal (%s, #4844)", (lang) => {
+  const w = WORDS[lang];
+  const OTHER = { ...PLUGIN, id: "outro-tools@acme", name: "outro-tools" };
+  const click = (name: string) =>
+    act(async () => {
+      fireEvent.click(screen.queryByRole("button", { name }) as HTMLElement);
+    });
+  /** What has the focus, as text: a failed check never prints a DOM node. */
+  const where = () =>
+    `${document.activeElement?.tagName} ${document.activeElement?.getAttribute("aria-label") ?? ""}`;
+  const onButton = (name: string) => {
+    const button = screen.queryByRole("button", { name });
+    return button !== null && document.activeElement === button;
+  };
+
+  test("a removed plugin's row takes the focus with it: it goes to the next row's Remove", async () => {
+    let gone = false;
+    await page(lang, true, (type) => {
+      if (type === "plugins.uninstall") {
+        gone = true;
+        return { outcome: "ok", message: "" };
+      }
+      return { ...LIST, installed: gone ? [OTHER] : [PLUGIN, OTHER] };
+    });
+    await settle(() => screen.queryByText("deploy-tools") !== null);
+    (screen.queryByRole("button", { name: w.remove }) as HTMLElement).focus();
+    await click(w.remove);
+    await click(w.removePlugin);
+    await settleMaybe(() => screen.queryByText("deploy-tools") === null && onButton(w.removeOutro));
+    expect(
+      screen.queryByText("deploy-tools") === null && onButton(w.removeOutro),
+      `the focus is on ${where()}`,
+    ).toBe(true);
+  });
+
+  test("the only plugin removed leaves the focus on the folder field", async () => {
+    let gone = false;
+    await page(lang, true, (type) => {
+      if (type === "plugins.uninstall") {
+        gone = true;
+        return { outcome: "ok", message: "" };
+      }
+      return { ...LIST, installed: gone ? [] : [PLUGIN] };
+    });
+    await settle(() => screen.queryByText("deploy-tools") !== null);
+    (screen.queryByRole("button", { name: w.remove }) as HTMLElement).focus();
+    await click(w.remove);
+    await click(w.removePlugin);
+    const field = () => screen.queryByLabelText(w.folder);
+    await settleMaybe(
+      () => screen.queryByText(w.none) !== null && document.activeElement === field(),
+    );
+    expect(
+      screen.queryByText(w.none) !== null && document.activeElement === field(),
+      `the focus is on ${where()}`,
+    ).toBe(true);
+  });
+
+  test("a dropped marketplace's row takes the focus with it: it goes to the next row's Remove", async () => {
+    let gone = false;
+    const acme = { name: "acme", source: "directory", origin: null };
+    const beta = { name: "beta", source: "directory", origin: null };
+    await page(lang, true, (type) => {
+      if (type === "plugins.marketplaceRemove") {
+        gone = true;
+        return { outcome: "ok", message: "" };
+      }
+      return { ...LIST, marketplaces: gone ? [beta] : [acme, beta] };
+    });
+    await settle(() => screen.queryByText("deploy-tools") !== null);
+    await act(async () => {
+      fireEvent.mouseDown(screen.queryByRole("tab", { name: w.marketplaces }) as HTMLElement, {
+        button: 0,
+      });
+    });
+    await settle(() => screen.queryByRole("button", { name: w.dropAcme }) !== null);
+    (screen.queryByRole("button", { name: w.dropAcme }) as HTMLElement).focus();
+    await click(w.dropAcme);
+    await click(w.dropConfirm);
+    await settleMaybe(
+      () => screen.queryByRole("button", { name: w.dropAcme }) === null && onButton(w.dropBeta),
+    );
+    expect(
+      screen.queryByRole("button", { name: w.dropAcme }) === null && onButton(w.dropBeta),
+      `the focus is on ${where()}`,
+    ).toBe(true);
   });
 });
