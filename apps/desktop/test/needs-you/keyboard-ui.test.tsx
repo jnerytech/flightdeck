@@ -55,7 +55,8 @@ async function mount(lang: "en" | "pt-BR", patch: Patch) {
     store.router.push({ name: "needs-you" });
   });
   await update(patch);
-  return { update, t: translator(lang) };
+  const change = (p: Patch) => (store as unknown as { update(p: object): void }).update(p);
+  return { update, change, t: translator(lang) };
 }
 
 const heading = () => document.querySelector<HTMLElement>("main h1");
@@ -96,19 +97,40 @@ describe.each(["en", "pt-BR"] as const)("needs-you-keyboard (%s)", (lang) => {
     }
   });
 
-  test("Enter on a row the person tabbed to opens that row only, not the one under the cursor", async () => {
+  test("Tab to a row moves the cursor to it, and Enter on it opens that row, once", async () => {
     const { t } = await mount(lang, { hosts: [hostWith(["r1"])], loopAlerts: [LOOP] });
     await press("j");
-    expect(document.querySelector("main li button[data-active='true']")?.textContent).toContain(
-      "ana",
-    );
     const own = rowOf("echo r1") as HTMLElement;
-    own.focus();
-    await press("Enter", own);
-    const opened = [...document.querySelectorAll("main button")].some(
+    await act(async () => own.focus());
+    const cursorOn = document.querySelector("main li button[data-active='true']")?.textContent;
+    expect(cursorOn).toContain("echo r1");
+    let native = true;
+    await act(async () => {
+      native = fireEvent.keyDown(own, { key: "Enter" });
+    });
+    // The browser clicks a button on Enter unless the page took the key.
+    if (native) await act(async () => fireEvent.click(own));
+    const releaseShown = [...document.querySelectorAll("main button")].some(
       (b) => b.textContent === t("needsYou.release"),
     );
-    expect(opened).toBe(false);
+    const cardShown = document.querySelector("[data-slot='approval-card']") !== null;
+    expect({ releaseShown, cardShown }).toEqual({ releaseShown: false, cardShown: true });
+  });
+
+  test("Enter on a button of the detail pane is that button's, not the cursor row's", async () => {
+    const { t } = await mount(lang, { hosts: [hostWith(["r1"])], loopAlerts: [LOOP] });
+    await act(async () => fireEvent.click(rowOf("ana") as HTMLElement));
+    await press("j");
+    const release = [...document.querySelectorAll<HTMLElement>("main button")].find(
+      (b) => b.textContent === t("needsYou.release"),
+    ) as HTMLElement;
+    release.focus();
+    let native = false;
+    await act(async () => {
+      native = fireEvent.keyDown(release, { key: "Enter" });
+    });
+    const cardShown = document.querySelector("[data-slot='approval-card']") !== null;
+    expect({ native, cardShown }).toEqual({ native: true, cardShown: false });
   });
 
   test("a focused row that goes hands the focus to the row now in its place", async () => {
@@ -125,6 +147,28 @@ describe.each(["en", "pt-BR"] as const)("needs-you-keyboard (%s)", (lang) => {
     await update({ hosts: [hostWith([])] });
     await settleMaybe(() => focusOn(heading()), 1000);
     expect(where(heading(), "the heading")).toBe("the heading");
+  });
+
+  test("a focused row that goes hands the focus on even when the browser blurs it as it leaves", async () => {
+    const { change } = await mount(lang, { hosts: [hostWith(["r1", "r2", "r3"])] });
+    const own = rowOf("echo r2") as HTMLElement;
+    own.focus();
+    // Chromium fires the blur as the row is removed: both happen before any microtask runs.
+    act(() => {
+      fireEvent.focusOut(own);
+      change({ hosts: [hostWith(["r1", "r3"])] });
+    });
+    await settleMaybe(() => focusOn(rowOf("echo r3")), 1000);
+    expect(where(rowOf("echo r3"), "the next row")).toBe("the next row");
+  });
+
+  test("a focus the person dropped on the page body stays there when a row goes", async () => {
+    const { update } = await mount(lang, { hosts: [hostWith(["r1", "r2"])] });
+    const own = rowOf("echo r1") as HTMLElement;
+    own.focus();
+    await act(async () => own.blur());
+    await update({ hosts: [hostWith(["r2"])] });
+    await stays(() => document.activeElement === document.body, 300, "the focus stays on the body");
   });
 
   test("a focus the person moved off the list stays where it is when a row goes", async () => {
