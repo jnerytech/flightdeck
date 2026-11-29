@@ -229,6 +229,10 @@ describe("a card title with no break point stays inside its row (#4685)", () => 
 });
 
 describe("after the removal's dialog closes, the focus stays in the panel (#4879)", () => {
+  const cleanups: Array<() => void> = [];
+  afterEach(() => {
+    for (const undo of cleanups.splice(0)) undo();
+  });
   const SCAN = { en: "Scan again", "pt-BR": "Verificar de novo" } as const;
   const focused = () => {
     const el = document.activeElement;
@@ -237,10 +241,12 @@ describe("after the removal's dialog closes, the focus stays in the panel (#4879
   for (const lang of ["en", "pt-BR"] as const) {
     test(`${lang}: a confirmed removal leaves the focus on Scan again, not the page`, async () => {
       const words = WORDS[lang];
+      // The shell's content region, where the shared dialog would send a focus that has nowhere to go.
       const region = document.createElement("main");
       region.id = "app-content";
       region.tabIndex = -1;
       document.body.append(region);
+      cleanups.push(() => region.remove());
       const removal = {
         ok: true,
         data: { removed: [{ path: item("merged").path, freedBytes: 5 }], kept: [] },
@@ -253,12 +259,8 @@ describe("after the removal's dialog closes, the focus stays in the panel (#4879
       await click(
         within(screen.getByRole("alertdialog")).getByRole("button", { name: words.confirm }),
       );
-      expect(await settleMaybe(() => region.isConnected && document.activeElement !== null)).toBe(
-        true,
-      );
-      await settleMaybe(() => focused() === SCAN[lang]);
-      region.remove();
-      expect(focused()).toBe(SCAN[lang]);
+      const landed = await settleMaybe(() => focused() === SCAN[lang]);
+      expect({ landed, on: focused() }).toEqual({ landed: true, on: SCAN[lang] });
     });
 
     test(`${lang}: Cancel gives the focus back to Remove`, async () => {
