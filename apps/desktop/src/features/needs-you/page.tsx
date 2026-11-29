@@ -19,6 +19,10 @@ import { WhileAway } from "./while-away.tsx";
 const inSummary = (target: EventTarget | null) =>
   (target as HTMLElement | null)?.closest?.("[data-slot='while-away']") != null;
 
+/** A key pressed on a button or a link is that control's: Enter activates it. */
+const onControl = (target: EventTarget | null) =>
+  (target as HTMLElement | null)?.closest?.("button, a[href]") != null;
+
 const NOTE = `${ROW_PAD} text-muted-foreground text-sm`;
 const HEADING = `${ROW_PAD} font-medium text-muted-foreground text-xs`;
 
@@ -113,7 +117,9 @@ export function NeedsYou(
       if (e.ctrlKey || e.metaKey || e.altKey || typing(e.target) || inSummary(e.target)) return;
       if (e.key === "j") setCursor(Math.min(entries.length - 1, cursor + 1));
       else if (e.key === "k") setCursor(Math.max(0, cursor - 1));
-      else if (e.key === "Enter" && entries[cursor]) open(entries[cursor] as Entry);
+      // The Enter of a focused button or link is that control's: it is not the cursor row's.
+      else if (e.key === "Enter" && entries[cursor] && !onControl(e.target))
+        open(entries[cursor] as Entry);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
