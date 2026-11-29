@@ -9,7 +9,7 @@ import { useT } from "@/i18n/context";
 import { refusalText } from "@/i18n/errors.ts";
 import { useStoreSlice } from "@/lib/use-store";
 import { AppDialogContent, ConfirmDialog, InlineNotice } from "@/shared/feedback/index.ts";
-import { useRetryFocus } from "@/shared/hooks/index.ts";
+import { focusLost, useRetryFocus } from "@/shared/hooks/index.ts";
 import {
   EmptyState,
   ErrorState,
@@ -172,15 +172,34 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
     });
     await done(t("pluginsUi.marketplaceRemoved"), result);
   };
+  /**
+   * A removal took its row, and the Remove button that had the focus with it: the focus goes to the Remove of
+   * the row now at that place (the last one when it was the last), or to the field above the list when the
+   * list is empty. Focus a person moved elsewhere meanwhile stays (#4844).
+   */
+  const focusAfterRemoval = (at: number) => {
+    if (!focusLost()) return;
+    const holder = retryFocus.holder.current;
+    const rows = holder?.querySelectorAll<HTMLElement>("[data-remove]") ?? [];
+    const next = rows[Math.min(at, rows.length - 1)] ?? holder?.querySelector<HTMLElement>("input");
+    next?.focus();
+  };
   const confirmed = async () => {
     const asked = asking;
     setAsking(null);
     if (!asked || !hostId) return;
+    const at =
+      asked.kind === "remove"
+        ? list?.installed.findIndex(
+            (p) => p.id === asked.plugin.id && p.scope === asked.plugin.scope,
+          )
+        : list?.marketplaces.findIndex((m) => asked.kind === "drop" && m.name === asked.name);
     await whileChanging(async () => {
       if (asked.kind === "remove") await removePlugin(hostId, asked.plugin);
       else if (asked.kind === "add") await addMarketplace(hostId);
       else await removeMarketplace(hostId, asked.name);
     });
+    if (asked.kind !== "add") focusAfterRemoval(at ?? 0);
   };
   const refreshMarketplace = async (name: string) => {
     if (!hostId) return;
@@ -320,6 +339,7 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
                             variant="outline"
                             aria-disabled={changing || undefined}
                             className={OFF_WHILE_CHANGING}
+                            data-remove
                             aria-label={t("pluginsUi.remove", { name: plugin.name })}
                             onClick={() => ask({ kind: "remove", plugin })}
                           >
@@ -438,6 +458,7 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
                             variant="outline"
                             aria-disabled={changing || undefined}
                             className={OFF_WHILE_CHANGING}
+                            data-remove
                             aria-label={t("pluginsUi.dropMarketplace", { name: market.name })}
                             onClick={() => ask({ kind: "drop", name: market.name })}
                           >
