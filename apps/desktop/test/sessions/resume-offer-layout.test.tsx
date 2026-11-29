@@ -60,4 +60,13 @@ describe("the Resume offer next to a long session name (#4865)", () => {
     expect(keepsOneLine(screen.queryByText(note))).toBe(true);
     expect(keepsOneLine(screen.queryByText(tag))).toBe(true);
   });
+
+  test("the name can shrink and breaks inside an unbroken word, so it never pushes the note out", () => {
+    open("en");
+    const name = screen.queryByText(LONG);
+    expect(name).not.toBeNull();
+    expect(["min-w-0", "break-words"].every((c) => name?.classList.contains(c) === true)).toBe(
+      true,
+    );
+  });
 });
