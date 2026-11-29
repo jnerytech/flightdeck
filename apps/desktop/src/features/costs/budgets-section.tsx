@@ -73,7 +73,8 @@ export function BudgetsSection(
     store: AppStore;
     hostId: string;
     hostName: string;
-    budgets: Budget[];
+    /** The host's list, or null while the app has none (the host refused the read, or has not answered yet). */
+    budgets: Budget[] | null;
     /** Several hosts' panels fold (#3912): `open` is whether this one starts open; null for a panel that does not fold. */
     fold?: { open: boolean } | null;
   }>,
@@ -95,7 +96,7 @@ export function BudgetsSection(
   }, [startOpen]);
   const shown = !foldable || opened;
   const saving = useBusy();
-  const { budgets } = props;
+  const budgets = props.budgets ?? [];
   const rootRef = useRef<HTMLElement>(null);
   /** What the last change did: a polite line on the section, not silence (#3613). */
   const [done, setDone] = useState<string | null>(null);

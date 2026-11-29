@@ -186,7 +186,7 @@ export const Settings = memo(function Settings(props: {
                         store={props.store}
                         hostId={h.id}
                         hostName={h.name}
-                        budgets={state.budgets[h.id] ?? []}
+                        budgets={state.budgets[h.id] ?? null}
                         fold={panels.foldable ? { open: panels.open === h.id } : null}
                       />
                     )
