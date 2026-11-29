@@ -185,9 +185,13 @@ export function ApprovalDevicesPanel(props: Readonly<{ store: AppStore; host: Ho
     setDone(null);
     setProblem(null);
     const status = await reload();
-    if (status && !status.keys.some((key) => key.keyId === status.thisKeyId)) {
+    // A failed read says so in its own alert; there is no result here for the focus to take.
+    if (!status) return;
+    if (!status.keys.some((key) => key.keyId === status.thisKeyId)) {
       setDone(t("approvalDevices.notListed"));
     }
+    // The button was busy while it read, and a browser drops its focus: the result takes it (#4637).
+    setEnded((count) => count + 1);
   };
   // First in the panel, and always mounted: it takes the focus back when the person dismisses.
   const heardNotices = (

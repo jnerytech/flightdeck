@@ -237,6 +237,22 @@ describe("adding a device: the new device's side (#3478)", () => {
     expect(screen.queryByLabelText("Text for the enrolled device")).not.toBeNull();
   });
 
+  test("a check whose busy button lost the browser's focus leaves it on the result, not the page body (#4637)", async () => {
+    panel([NEW_HERE, WAITING, WAITING]);
+    await settle(() => screen.queryByLabelText("Name of this device") !== null);
+    type("Name of this device", "Laptop");
+    await press("Show the text");
+    await settle(() => screen.queryByLabelText("Text for the enrolled device") !== null);
+    const button = screen.queryByRole("button", { name: "Check again" }) as HTMLButtonElement;
+    button.focus();
+    // A browser drops the focus of a button that turns disabled while it works.
+    button.addEventListener("click", () => button.blur());
+    await press("Check again");
+    await settleMaybe(() => screen.queryByText("This device is not listed yet.") !== null);
+    const held = document.activeElement;
+    expect(held?.textContent?.includes("This device is not listed yet.")).toBe(true);
+  });
+
   test("the not-listed-yet line is Portuguese in Portuguese", async () => {
     panel([NEW_HERE, WAITING, WAITING], { language: "pt-BR" });
     await settle(() => screen.queryByLabelText("Nome deste dispositivo") !== null);
