@@ -518,7 +518,9 @@ describe("agente-ui", () => {
     await openTab("Skills");
     await settle(() => screen.queryByText("Nenhuma skill neste projeto.") !== null);
     expect(screen.queryByText("Nenhuma skill neste projeto.")).not.toBeNull();
-    expect(screen.queryByText("Escolha um arquivo da lista.")).not.toBeNull();
+    // The tabs visited stay mounted, hidden: only the open one is read.
+    const open = screen.queryByRole("tabpanel") as HTMLElement;
+    expect(within(open).queryByText("Escolha um arquivo da lista.")).not.toBeNull();
   });
 
   test("cancelar a remoção, ou fechar o formulário, não muda o .mcp.json", async () => {

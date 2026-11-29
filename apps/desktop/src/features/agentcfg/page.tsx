@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AgentMemory } from "@/features/memory/ui.ts";
 import { SubagentsSwitch } from "@/features/personas/ui.ts";
@@ -22,12 +23,19 @@ export function AgentPage(
   const host = store.getState().hosts.find((h) => h.id === hostId);
   const withMemory = hasFeature(host?.hostInfo?.features, "memory", false);
   const withPersonas = hasFeature(host?.hostInfo?.features, "personas", false);
+  const [tab, setTab] = useState("mcp");
+  /** The file tabs the person has opened: they stay mounted (hidden), so an open file and its unsaved edits survive a visit to another tab. */
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
+  const choose = (value: string) => {
+    setTab(value);
+    setOpened((before) => (before.has(value) ? before : new Set(before).add(value)));
+  };
   return (
     <Page
       title={t("agent.title", { project: props.projectName })}
       subtitle={t(withMemory ? "agent.subtitleMemory" : "agent.subtitle")}
     >
-      <Tabs defaultValue="mcp">
+      <Tabs value={tab} onValueChange={choose}>
         <TabsList aria-label={t("agent.tabs")} className="tabs-wrap">
           <TabsTrigger value="mcp">{t("agent.tabMcp")}</TabsTrigger>
           <TabsTrigger value="claudemd">{t("agent.tabClaudeMd")}</TabsTrigger>
@@ -50,7 +58,13 @@ export function AgentPage(
           </TabsContent>
         )}
         {(["claudemd", "agent", "skill"] as const).map((kind) => (
-          <TabsContent key={kind} value={kind}>
+          // A force-mounted panel is not hidden by Radix when it is not the chosen one.
+          <TabsContent
+            key={kind}
+            value={kind}
+            forceMount={opened.has(kind) || undefined}
+            hidden={tab !== kind}
+          >
             <Stack gap={4}>
               {kind === "agent" && withPersonas && (
                 <SubagentsSwitch store={store} hostId={hostId} projectId={projectId} />
