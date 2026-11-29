@@ -25,6 +25,7 @@ const WORDS = {
     confirm: "Remove worktrees",
     refused: "The host refused the removal.",
     noAnswer: "The host did not answer",
+    offline: "This host is offline, so its worktrees are not known yet.",
   },
   "pt-BR": {
     protectedFilter: "Protegidas",
@@ -34,6 +35,7 @@ const WORDS = {
     confirm: "Remover worktrees",
     refused: "O host recusou a remoção.",
     noAnswer: "O host não respondeu",
+    offline: "Este host está offline, então suas worktrees ainda não são conhecidas.",
   },
 } as const;
 
@@ -62,10 +64,10 @@ const host = {
   status: "online",
   hostInfo: { daemonVersion: "x", features: ["worktrees"] },
   sessions: [],
-} as never;
+};
 
 /** The panel over a host whose `worktree.list` answers `list`. */
-function opened(lang: Lang, list: WorktreesResult, removal?: unknown) {
+function opened(lang: Lang, list: WorktreesResult, removal?: unknown, hostOver: object = {}) {
   const store = new AppStore(memoryPlatform(false, lang).platform, { baseDelayMs: 600_000 });
   store.i18n.start();
   store.hostCommand = (async (_host: string, type: string) =>
@@ -74,7 +76,7 @@ function opened(lang: Lang, list: WorktreesResult, removal?: unknown) {
   store.hostRequest = (async () => removal) as never;
   render(
     <TContext.Provider value={store.i18n.t}>
-      <HostWorktrees store={store} host={host} />
+      <HostWorktrees store={store} host={{ ...host, ...hostOver } as never} />
     </TContext.Provider>,
   );
   return { store };
@@ -156,5 +158,39 @@ describe("a removal the host refused is a refusal, not silence (#4670)", () => {
         expect(box?.checked).toBe(ticked);
       });
     }
+  }
+});
+
+describe("an offline host whose worktrees were never read says so (#4684)", () => {
+  for (const lang of ["en", "pt-BR"] as const) {
+    test(`${lang}: the body names the offline host instead of staying empty`, async () => {
+      const words = WORDS[lang];
+      opened(lang, { worktrees: [item("merged")], disks: [] }, undefined, { status: "offline" });
+      expect({
+        said: await settleMaybe(() => region().includes(words.offline)),
+        rows: rows().length,
+      }).toEqual({ said: true, rows: 0 });
+    });
+  }
+
+  test("an online host does not say it is offline while its worktrees are read", async () => {
+    opened("en", { worktrees: [item("merged")], disks: [] });
+    expect(await settleMaybe(() => rows().length === 1)).toBe(true);
+    expect(region().includes(WORDS.en.offline)).toBe(false);
+  });
+});
+
+describe("a card title with no break point stays inside its row (#4685)", () => {
+  for (const lang of ["en", "pt-BR"] as const) {
+    test(`${lang}: the title may shrink and breaks inside its words`, async () => {
+      const title = "Fix-the-very-long-unbroken-title-of-this-card-so-it-never-widens-the-row-4685";
+      opened(lang, { worktrees: [item("titled", { cardTitle: title })], disks: [] });
+      expect(await settleMaybe(() => rows().length === 1)).toBe(true);
+      const classes = screen.queryByText(title)?.classList;
+      expect({
+        shrinks: classes?.contains("min-w-0") ?? false,
+        breaks: classes?.contains("break-words") ?? false,
+      }).toEqual({ shrinks: true, breaks: true });
+    });
   }
 });

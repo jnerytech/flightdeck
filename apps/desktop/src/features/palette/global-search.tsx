@@ -127,6 +127,8 @@ function statusOf(
     hitCount === 0 &&
     search.silent.length > 0 &&
     o.answering === 0;
+  // Every host that did not answer refused the search: it was heard, and said no (#4683).
+  const allRefused = noAnswer && search.silent.every((id) => (search.refused ?? []).includes(id));
   const historyNone =
     typed && current && !searching && hitCount === 0 && search.silent.length === 0;
   // Some hosts answered with nothing and others stayed silent, and no row matches either (#4591).
@@ -139,6 +141,7 @@ function statusOf(
     o.answering > 0;
   let status = "";
   if (historyNone) status = t("searchUi.historyNone", { query: query.trim() });
+  else if (allRefused) status = t("searchUi.allRefused", { query: query.trim() });
   else if (noAnswer) status = t("searchUi.noAnswer", { query: query.trim() });
   else if (historyPartial) status = t("searchUi.historyPartial", { query: query.trim() });
   else if (noMatch) status = t("searchUi.noMatch", { query: query.trim() });

@@ -21,6 +21,7 @@ const WORDS = {
     placeholder: "Sessions, cards, projects, actions…",
     historyNone: "Nothing in the history matches “x”.",
     noAnswer: "No host answered the history search for “zzzz”.",
+    allRefused: "Every host refused the history search for “zzzz”.",
     partial: "Nothing in the history of the hosts that answered matches “zzzz”.",
     results: "Search results",
     unread: "Could not read the projects and cards of beta: they may be missing from this list.",
@@ -38,6 +39,7 @@ const WORDS = {
     placeholder: "Sessões, cards, projetos, ações…",
     historyNone: "Nada no histórico corresponde a “x”.",
     noAnswer: "Nenhum host respondeu à busca no histórico por “zzzz”.",
+    allRefused: "Todos os hosts recusaram a busca no histórico por “zzzz”.",
     partial: "Nada no histórico dos hosts que responderam corresponde a “zzzz”.",
     results: "Resultados da busca",
     unread: "Não foi possível ler os projetos e cards de beta: podem faltar nesta lista.",
@@ -273,6 +275,21 @@ describe.each(["en", "pt-BR"] as const)("palette status (%s)", (lang) => {
       says: status()?.textContent === WORDS[lang].noAnswer,
       seen: status() !== null && !status()?.classList.contains("sr-only"),
     }).toEqual({ says: true, seen: true });
+  });
+
+  test("a history search that every host refused says the hosts refused it, not that none answered (#4683)", async () => {
+    open(lang, { ...NO_HIT, query: "zzzz", silent: ["h1"], refused: ["h1"] });
+    await type(lang, "zzzz");
+    expect({
+      refused: status()?.textContent === WORDS[lang].allRefused,
+      seen: status() !== null && !status()?.classList.contains("sr-only"),
+    }).toEqual({ refused: true, seen: true });
+  });
+
+  test("a refusal next to a host that stayed silent is still no answer (#4683)", async () => {
+    open(lang, { ...NO_HIT, query: "zzzz", silent: ["h1", "h2"], refused: ["h1"] }, { beta: true });
+    await type(lang, "zzzz");
+    expect(status()?.textContent === WORDS[lang].noAnswer).toBe(true);
   });
 
   test("a silent host next to one that answered does not make the search a failure, and the empty answer shows (#4527, #4591)", async () => {
