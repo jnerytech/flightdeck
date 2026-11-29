@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n/context";
 import type { AppStore } from "@/lib/app-store";
+import { ActionButton } from "@/shared/feedback/index.ts";
 import { PersonaPicker } from "./persona-picker.tsx";
 
 /**
@@ -65,13 +66,13 @@ export function PersonaSwitch(
               value={value}
               onChange={setValue}
             />
-            <Button size="sm" variant="outline" disabled={!value} onClick={() => void apply()}>
+            <ActionButton size="sm" variant="outline" disabled={!value} onClick={apply}>
               {t("personas.apply.apply")}
-            </Button>
+            </ActionButton>
             {current && (
-              <Button size="sm" variant="outline" onClick={() => void clear()}>
+              <ActionButton size="sm" variant="outline" onClick={clear}>
                 {t("personas.apply.clear")}
-              </Button>
+              </ActionButton>
             )}
           </div>
           <p className="text-muted-foreground text-xs">{t("personas.apply.note")}</p>
