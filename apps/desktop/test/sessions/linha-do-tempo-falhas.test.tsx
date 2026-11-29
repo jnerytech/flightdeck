@@ -1011,3 +1011,73 @@ describe("linha-do-tempo-falhas: the list of files in a dialog", () => {
     expect(prompt.className.split(" ").includes("wrap-anywhere")).toBe(true);
   });
 });
+
+describe("linha-do-tempo-falhas: where the keyboard starts (#4641)", () => {
+  /** Three turns that each changed a file, so the newest is turn 3. */
+  const THREE_TURNS = {
+    snapshots: [1, 2, 3].flatMap((turn) =>
+      [
+        {
+          kind: "before",
+          n: 2 * turn - 1,
+          tree: `t${turn}`,
+          prompt: `prompt ${turn}`,
+          turnUuid: `u${turn}`,
+        },
+        { kind: "after", n: 2 * turn, tree: `t${turn + 1}`, prompt: null, turnUuid: null },
+      ].map((row) => ({
+        ...row,
+        claudeSessionId: "c1",
+        ref: `refs/${row.n}`,
+        createdAt: "2026-11-21T10:00:00.000Z",
+        repo: "/repo",
+      })),
+    ),
+  };
+
+  /** The row of the newest turn: the last item of the list of turns. */
+  const newestRow = (list: string) =>
+    screen.queryByRole("list", { name: list })?.lastElementChild ?? null;
+
+  test("the focus is on the newest turn once the turns load, so Tab goes on from the turn in view", async () => {
+    await timeline("en", { "snapshots.list": async () => THREE_TURNS });
+    const row = newestRow("Turns");
+    expect(row).not.toBeNull();
+    expect(document.activeElement === row).toBe(true);
+  });
+
+  test("the newest turn's row is named by its turn, in English", async () => {
+    await timeline("en", { "snapshots.list": async () => THREE_TURNS });
+    const row = screen.queryByRole("listitem", { name: "Turn 3" });
+    expect(row !== null && row === newestRow("Turns")).toBe(true);
+  });
+
+  test("the newest turn's row has the focus and its name in Portuguese", async () => {
+    await timeline("pt-BR", { "snapshots.list": async () => THREE_TURNS });
+    const row = newestRow("Turnos");
+    expect(row).not.toBeNull();
+    expect(document.activeElement === row).toBe(true);
+    expect(screen.queryByRole("listitem", { name: "Turno 3" }) === row).toBe(true);
+  });
+
+  test("the focused row draws its outline inside its edge, which the scroll box would clip", async () => {
+    await timeline("en", { "snapshots.list": async () => THREE_TURNS });
+    const classes = (newestRow("Turns") as HTMLElement).className.split(" ");
+    expect(classes.includes("focus-visible:-outline-offset-2")).toBe(true);
+  });
+
+  test("with no turns the focus stays on Close", async () => {
+    await timeline("en", { "snapshots.list": async () => ({ snapshots: [] }) });
+    expect(document.activeElement?.textContent).toBe("Close");
+  });
+
+  test("Try again after a refused first load keeps the focus on the list, as before", async () => {
+    let tries = 0;
+    await timeline("en", { "snapshots.list": async () => (++tries === 1 ? null : THREE_TURNS) });
+    await click("Try again");
+    const list = screen.queryByRole("list", { name: "Turns" });
+    expect(list).not.toBeNull();
+    // The scroll box that holds the list, not the body and not a turn's row.
+    expect(document.activeElement === list?.parentElement).toBe(true);
+  });
+});

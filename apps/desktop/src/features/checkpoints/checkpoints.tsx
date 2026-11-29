@@ -44,6 +44,7 @@ function TurnRow(
   const { store, turn } = props;
   const { t } = store.i18n;
   const noUuidId = useId();
+  const turnId = useId();
   const filesId = useId();
   const summary = {
     changed: t("timeline.changed"),
@@ -52,9 +53,16 @@ function TurnRow(
     unknown: t("timeline.unknown"),
   }[turn.files];
   return (
-    <li className="flex flex-col gap-2 rounded-lg border bg-card p-3 text-sm">
+    <li
+      aria-labelledby={turnId}
+      // The newest turn takes the focus when the turns first load (#4641), so Tab goes on from it.
+      tabIndex={-1}
+      className="flex flex-col gap-2 rounded-lg border bg-card p-3 text-sm focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
+    >
       <div className="flex flex-wrap items-center gap-2">
-        <Badge variant="outline">{t("timeline.turn", { n: turn.ordinal })}</Badge>
+        <Badge id={turnId} variant="outline">
+          {t("timeline.turn", { n: turn.ordinal })}
+        </Badge>
         <time className="text-muted-foreground text-xs" dateTime={turn.createdAt}>
           {formatDateTime(turn.createdAt, store.i18n.lang)}
         </time>
@@ -206,14 +214,25 @@ function TimelinePanel(props: Target & { busy: boolean; onOpenSession(sessionId:
     (failure ? errorBox.current?.querySelector("button") : scroll.current)?.focus();
   }, [loading, failure]);
 
+  // The first load puts the focus on the newest turn; after Try again the list box takes it instead.
+  const focusNewest = useRef(true);
   const retry = () => {
+    focusNewest.current = false;
     refocus.current = true;
     void load();
   };
 
-  // The list opens at the newest turn, which is the one a person came to act on (#4037).
+  // The list opens at the newest turn, which is the one a person came to act on (#4037). The focus
+  // goes there too: left on Close, the first Tab would jump to the oldest turn and scroll away (#4641).
   useEffect(() => {
-    if (loaded && scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight;
+    if (!loaded || !scroll.current) return;
+    scroll.current.scrollTop = scroll.current.scrollHeight;
+    if (!focusNewest.current) return;
+    focusNewest.current = false;
+    // The scroll box holds the list of turns; its last item is the newest turn's row.
+    (scroll.current.firstElementChild?.lastElementChild as HTMLElement | null)?.focus({
+      preventScroll: true,
+    });
   }, [loaded]);
 
   const toggle = async (turn: Turn) => {
