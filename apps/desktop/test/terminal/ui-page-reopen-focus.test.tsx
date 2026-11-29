@@ -14,7 +14,9 @@ async function endedThenLive() {
   const wait: { release: () => void } = { release: () => {} };
   interceptWire(d.store, d.hostId, async (type, _payload, next) => {
     if (type !== "terminal.attach") return next();
-    await new Promise<void>((resolve) => void (wait.release = resolve));
+    await new Promise<void>((resolve) => {
+      wait.release = resolve;
+    });
     return { ...((await next()) as object), exitCode: null };
   });
   return { ...d, wait };

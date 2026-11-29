@@ -18,7 +18,6 @@ async function withClipboard(read: () => Promise<string>, run: () => Promise<voi
   try {
     await act(async () => {
       await run();
-      await Bun.sleep(5);
     });
   } finally {
     if (saved) Object.defineProperty(navigator, "clipboard", saved);
