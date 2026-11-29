@@ -89,6 +89,8 @@ for (const { language, fork } of LANGS) {
         },
       ]);
       expect(button.getAttribute("aria-busy")).toBe("true");
+      // The guard is shared by the whole file: let the host answer before the next test.
+      await act(async () => host.answer(null));
     });
 
     test("the answer opens the new session and the button is ready again", async () => {
