@@ -2,6 +2,7 @@ import type { MaintenanceStatus, PruneCounts } from "@flightdeck/protocol";
 import { useCallback, useEffect, useState } from "react";
 import { useT } from "@/i18n/context";
 import { ActionButton, ConfirmDialog } from "@/shared/feedback/index.ts";
+import { useRetryFocus } from "@/shared/hooks/index.ts";
 import { ErrorState, Facts, Inline, Panel } from "@/shared/layout/index.ts";
 import { formatBytes, formatNumber } from "../../i18n/format.ts";
 import type { Key, T } from "../../i18n/index.ts";
@@ -32,6 +33,7 @@ export function MaintenanceSection(props: Readonly<{ store: AppStore; hostId: st
   const [cleaning, setCleaning] = useState(false);
   // The status was refused and none is on screen: the panel says so and Try again asks once more.
   const [failed, setFailed] = useState(false);
+  const retryFocus = useRetryFocus();
   // The host keeps one "last prune", and a simulation overwrites it. The last real cleanup seen
   // on this screen is kept apart, so Simulate never makes the panel say it cleaned up (#3998).
   const [realCleanup, setRealCleanup] = useState<MaintenanceStatus["lastPrune"]>(null);
@@ -99,13 +101,13 @@ export function MaintenanceSection(props: Readonly<{ store: AppStore; hostId: st
     <ErrorState
       message={t("maintenance.loadFailed")}
       retryLabel={t("maintenance.retry")}
-      onRetry={() => void refresh(true)}
+      onRetry={() => void retryFocus.retry(() => refresh(true))}
     />
   ) : (
     <p className="text-muted-foreground text-sm">{t("maintenance.asking")}</p>
   );
   return (
-    <section aria-label={t("maintenance.title")}>
+    <section aria-label={t("maintenance.title")} ref={retryFocus.holder} tabIndex={-1}>
       <Panel title={t("maintenance.title")}>
         {status ? (
           <Facts
