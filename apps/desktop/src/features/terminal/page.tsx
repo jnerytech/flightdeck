@@ -125,6 +125,7 @@ export function TerminalPage(
           },
           read: () => navigator.clipboard.readText(),
         },
+        onPasteRead: (error) => setPasteFailed(error === null ? null : { error }),
         onInput: (data) => session.current?.input(data),
         onResize: (cols, rows) => session.current?.resize(cols, rows),
         onSearch: () => setSearching(true),
@@ -141,8 +142,11 @@ export function TerminalPage(
         screen: xterm,
         onState: (next, exitCode) => {
           setState({ state: next, exitCode });
-          // A refused write is about the live terminal it was typed into: not one that was left or attached again.
-          if (next !== "live") setWriteFailed(null);
+          // A refused write or paste is about the live terminal it was made in: not one that was left or attached again.
+          if (next !== "live") {
+            setWriteFailed(null);
+            setPasteFailed(null);
+          }
         },
         onFailure: (kind, error) => {
           const failure = error === null ? null : { error };
@@ -237,6 +241,8 @@ export function TerminalPage(
   /** What the host refused the last attach or write with (#3950); `null` once the next one is accepted. */
   const [attachFailed, setAttachFailed] = useState<{ error: unknown } | null>(null);
   const [writeFailed, setWriteFailed] = useState<{ error: unknown } | null>(null);
+  /** What the clipboard refused the last paste with (#4796); `null` once the next one is read. */
+  const [pasteFailed, setPasteFailed] = useState<{ error: unknown } | null>(null);
   const close = async (kill: boolean) => {
     setClosing(false);
     setCloseFailed(null);
@@ -246,6 +252,18 @@ export function TerminalPage(
       return props.onClosed();
     }
     setCloseFailed(reasonText(refused, t));
+  };
+  const reopenButton = useRef<HTMLButtonElement>(null);
+  /**
+   * Reopen is gone once the terminal is live, and the focus it held would fall to the page: the
+   * terminal takes it, unless the person has moved on to another control (#4791). A reopen the host
+   * asks for (a resync) does not come through here, so it never moves the focus.
+   */
+  const reopen = async () => {
+    await session.current?.reopen();
+    const held = document.activeElement;
+    const kept = held && held !== document.body && held !== reopenButton.current;
+    if (session.current?.state === "live" && !kept) screen.current?.focus();
   };
   const stopSearch = () => {
     setSearching(false);
@@ -267,9 +285,10 @@ export function TerminalPage(
         <>
           {state.state !== "live" && (
             <ActionButton
+              ref={reopenButton}
               size="sm"
               pending={state.state === "attaching"}
-              onClick={() => session.current?.reopen()}
+              onClick={reopen}
             >
               {t("terminalUi.reopen")}
             </ActionButton>
@@ -328,6 +347,11 @@ export function TerminalPage(
         {writeFailed && (
           <InlineNotice tone="error">
             {t("terminalUi.writeFailed", { reason: reasonText(writeFailed.error, t) })}
+          </InlineNotice>
+        )}
+        {pasteFailed && (
+          <InlineNotice tone="error">
+            {t("terminalUi.pasteFailed", { reason: reasonText(pasteFailed.error, t) })}
           </InlineNotice>
         )}
         {closeFailed && (

@@ -52,6 +52,7 @@ export function TerminalFind(
     <div className="terminal-find">
       <Input
         type="search"
+        className="terminal-find-box"
         autoFocus
         aria-label={t("terminalUi.searchLabel")}
         title={t("terminalUi.searchHint")}

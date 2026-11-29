@@ -14,11 +14,17 @@
   gap: 0.75rem;
 }
 
-/* The terminal's find bar: the box, where the match is, and the buttons in one row. */
+/* The terminal's find bar: the box, where the match is, and the buttons in one row that wraps in a narrow window (#4790). */
 @utility terminal-find {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
+}
+
+/* The search box takes the free width of its line, and keeps room to type before the row wraps (#4790). */
+@utility terminal-find-box {
+  flex: 1 1 8rem;
 }
 
 /* A find option (#476): a ghost button, so pressed it takes the shared pressed look (#812). */
