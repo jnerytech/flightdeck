@@ -96,12 +96,15 @@ describe.each(["en", "pt-BR"] as const)("needs-you-focus-after-answer (%s)", (la
     document.body.append(elsewhere);
     elsewhere.focus();
     await update({ hosts: [hostWith([])] });
-    await stays(
-      () => document.activeElement === elsewhere,
-      300,
-      "the focus stays where the person put it",
-    );
-    elsewhere.remove();
+    try {
+      await stays(
+        () => document.activeElement === elsewhere,
+        300,
+        "the focus stays where the person put it",
+      );
+    } finally {
+      elsewhere.remove();
+    }
   });
 
   test("a loop released with nothing else waiting gives the focus to the page heading", async () => {
