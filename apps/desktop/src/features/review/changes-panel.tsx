@@ -226,8 +226,9 @@ export function ChangesPanel(
     if (!selection || !body.trim() || adding.current) return;
     adding.current = true;
     setAddPending(true);
+    let added: unknown;
     try {
-      const added = await store.hostCommand(hostId, "review.add", {
+      added = await store.hostCommand(hostId, "review.add", {
         target,
         path: selection.path,
         side: selection.side,
@@ -235,14 +236,15 @@ export function ChangesPanel(
         lineEnd: selection.end,
         body: body.trim(),
       });
-      if (!added) return;
-      closeComposer();
-      say(t("changes.commentAdded"));
-      await loadComments();
     } finally {
+      // Free before the list reloads: the next comment must not wait for a slow list.
       adding.current = false;
       setAddPending(false);
     }
+    if (!added) return;
+    closeComposer();
+    say(t("changes.commentAdded"));
+    await loadComments();
   };
 
   /** Whether the host took the new text: a refused save leaves the edit box open for the person. */
