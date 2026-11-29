@@ -3,6 +3,7 @@ import { REFRESH_TOKEN_ID } from "../../src/features/backup/google-oauth.ts";
 import { registerDom } from "../dom.ts";
 import { fakeGoogle } from "../fake-google.ts";
 import { memoryPlatform, waitFor } from "../fixtures.ts";
+import { settleMaybe } from "../wait.ts";
 
 registerDom();
 const { act, cleanup, fireEvent, render, screen } = await import("@testing-library/react");
@@ -18,7 +19,9 @@ setDefaultTimeout(30_000);
  */
 afterEach(cleanup);
 
-function open(options: { google?: boolean; language?: string; forged?: boolean } = {}) {
+function open(
+  options: { google?: boolean; language?: string; forged?: boolean; noBrowser?: boolean } = {},
+) {
   const { platform } = memoryPlatform(false, options.language ?? "en");
   const google = fakeGoogle();
   const keyring = new Map<string, string>();
@@ -31,6 +34,7 @@ function open(options: { google?: boolean; language?: string; forged?: boolean }
     keyring.delete(id);
   };
   platform.openExternal = async (url: string) => {
+    if (options.noBrowser) throw new Error("no browser");
     opened.push(url);
   };
   platform.backupFolder = {
@@ -133,5 +137,20 @@ describe("backup-drive-ui: Google Drive in Settings > Backup schedule (#1444)", 
     await click("Google Drive");
     await waitFor(() => shown("Não conectado ao Google"));
     expect(screen.queryByRole("button", { name: "Entrar com o Google" })).not.toBeNull();
+  });
+
+  // #4735: a sign-in that fails before Google answers (no browser, no port) came back with no word.
+  test.each([
+    ["en", "Sign in with Google", "Could not sign in to Google"],
+    ["pt-BR", "Entrar com o Google", "Não foi possível entrar no Google"],
+  ])("a sign-in that throws says so (%s)", async (language, button, words) => {
+    const { keyring } = open({ noBrowser: true, language });
+    await waitFor(() => radio("Google Drive") !== null);
+    await click("Google Drive");
+    await click(button);
+    const said = await settleMaybe(() =>
+      screen.queryAllByRole("alert").some((box) => (box.textContent ?? "").includes(words)),
+    );
+    expect([said, keyring.size]).toEqual([true, 0]);
   });
 });

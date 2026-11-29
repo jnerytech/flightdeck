@@ -3,6 +3,7 @@ import { loadSchedule, saveSchedule } from "../../src/features/backup/backup-sch
 import { formatDateTime } from "../../src/i18n/format.ts";
 import { registerDom } from "../dom.ts";
 import { memoryPlatform, waitFor } from "../fixtures.ts";
+import { settleMaybe } from "../wait.ts";
 
 registerDom();
 const { act, cleanup, fireEvent, render, screen } = await import("@testing-library/react");
@@ -25,6 +26,8 @@ function open(
     desktop?: boolean;
     language?: string;
     failWrite?: boolean;
+    /** The folder dialog itself fails (the shell refuses to open it). */
+    failPick?: boolean;
     /** A schedule saved before the app starts, as an earlier run left it. */
     saved?: Partial<ReturnType<typeof loadSchedule>>;
   } = {},
@@ -35,7 +38,10 @@ function open(
   const files = new Map<string, string>();
   if (options.desktop !== false) {
     platform.backupFolder = {
-      pick: async () => "/backups",
+      pick: async () => {
+        if (options.failPick) throw new Error("no dialog");
+        return "/backups";
+      },
       current: async () => "/backups",
       write: async (name, text) => {
         if (options.failWrite) throw new Error("disk full");
@@ -269,4 +275,24 @@ describe("backup-schedule-ui: Settings > Backup schedule (#1264)", () => {
       shown("Digite um número inteiro a partir de 1. O número salvo (5) continua valendo."),
     ).toBe(true);
   });
+
+  // #4735: the busy guard swallows a rejection, so a failed dialog came back with no word.
+  test.each([
+    ["en", "Choose folder", "folder dialog could not open"],
+    ["pt-BR", "Escolher pasta", "janela de pastas"],
+  ])(
+    "a folder dialog that fails says so, and a later pick clears it (%s)",
+    async (language, button, words) => {
+      const { platform } = open({ failPick: true, language });
+      await click(button);
+      const alert = await settleMaybe(() =>
+        screen.queryAllByRole("alert").some((box) => (box.textContent ?? "").includes(words)),
+      );
+      expect(alert).toBe(true);
+      if (platform.backupFolder) platform.backupFolder.pick = async () => "/elsewhere";
+      await click(button);
+      const cleared = await settleMaybe(() => screen.queryAllByRole("alert").length === 0);
+      expect(cleared).toBe(true);
+    },
+  );
 });
