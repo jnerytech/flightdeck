@@ -156,12 +156,12 @@ export function HostWorktrees(props: Readonly<{ store: AppStore; host: HostView 
     } finally {
       setRemoving(false);
     }
-    setPicked([]);
+    // A refusal changed nothing: the ticks stay, so the same removal can be tried again.
+    if (result.ok || result.code === "offline") setPicked([]);
     if (!result.ok) {
-      // A host that never answered leaves the removal unknown; a refusal says nothing was removed.
-      const silent = result.code === "offline" || result.code === "timeout";
+      // A lost connection leaves the removal unknown; a refusal says the host did not do it.
       setNotice(
-        silent
+        result.code === "offline"
           ? [t("worktrees.noAnswer")]
           : [
               `${t("worktrees.removeRefused")} ${refusalText(result.code, result.message, t, result)}`,
@@ -303,24 +303,24 @@ export function HostWorktrees(props: Readonly<{ store: AppStore; host: HostView 
                       />
                     ))}
                   </ul>
+                  {/* The reason is a line of the panel, not ActionButton's box hung off the button: at 390 px
+                      that box covered the next group (#3999, as #3862 for the host overview). */}
+                  <ActionButton
+                    variant="destructive"
+                    size="sm"
+                    className="self-start"
+                    disabled={chosen.length === 0 || removing}
+                    aria-describedby={chosen.length === 0 ? reasonId : undefined}
+                    onClick={() => setConfirming(true)}
+                  >
+                    {removeLabel}
+                  </ActionButton>
+                  {chosen.length === 0 && (
+                    <p id={reasonId} className="text-muted-foreground text-xs">
+                      {t("worktrees.removeNeeds")}
+                    </p>
+                  )}
                 </>
-              )}
-              {/* The reason is a line of the panel, not ActionButton's box hung off the button: at 390 px
-                  that box covered the next group (#3999, as #3862 for the host overview). */}
-              <ActionButton
-                variant="destructive"
-                size="sm"
-                className="self-start"
-                disabled={chosen.length === 0 || removing}
-                aria-describedby={chosen.length === 0 ? reasonId : undefined}
-                onClick={() => setConfirming(true)}
-              >
-                {removeLabel}
-              </ActionButton>
-              {chosen.length === 0 && (
-                <p id={reasonId} className="text-muted-foreground text-xs">
-                  {t("worktrees.removeNeeds")}
-                </p>
               )}
             </>
           )}
