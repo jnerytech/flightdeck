@@ -12,6 +12,8 @@ function inbox(
   over: {
     prefs?: Partial<NotifyPrefs>;
     shown?: boolean;
+    /** The platform's notify rejects (the permission plugin failed). */
+    showFails?: boolean;
     saved?: string;
     badgeFails?: boolean;
   } = {},
@@ -38,6 +40,7 @@ function inbox(
     now: () => Date.parse("2026-11-11T12:00:00Z"),
     show: async (n) => {
       shown.push(n.title);
+      if (over.showFails) throw new Error("the permission plugin failed");
       return over.shown ?? true;
     },
     setBadge: async (count) => {
@@ -186,5 +189,12 @@ describe("inbox slice", () => {
     const blocked = inbox({ shown: false });
     expect(await blocked.slice.sendTest()).toBe("blocked");
     expect(blocked.plays()).toBe(0);
+  });
+
+  test("a test notification whose send fails reads as blocked, with no sound (#4665)", async () => {
+    const failing = inbox({ showFails: true });
+    const answer = await failing.slice.sendTest().catch(() => "rejected");
+    expect(answer).toBe("blocked");
+    expect(failing.plays()).toBe(0);
   });
 });
