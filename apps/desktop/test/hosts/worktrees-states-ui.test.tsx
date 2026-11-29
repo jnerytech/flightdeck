@@ -64,7 +64,7 @@ const host = {
   status: "online",
   hostInfo: { daemonVersion: "x", features: ["worktrees"] },
   sessions: [],
-} as never;
+};
 
 /** The panel over a host whose `worktree.list` answers `list`. */
 function opened(lang: Lang, list: WorktreesResult, removal?: unknown, hostOver: object = {}) {
