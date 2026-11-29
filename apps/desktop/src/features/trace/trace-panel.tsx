@@ -1,7 +1,8 @@
 import type { SessionTrace, TraceNode } from "@flightdeck/protocol";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n/context";
+import { useRetryFocus } from "@/shared/hooks/index.ts";
 import {
   Bar,
   EmptyState,
@@ -86,6 +87,9 @@ export function TracePanel(
 
   // The load was refused: the tab says so and Try again asks the host once more.
   const [failed, setFailed] = useState(false);
+  const retryFocus = useRetryFocus();
+  // Every state sits in the same holder, so the focus can move once Try again has been answered.
+  const held = (content: ReactNode) => <div ref={retryFocus.holder}>{content}</div>;
 
   const load = useCallback(async () => {
     setFailed(false);
@@ -106,16 +110,16 @@ export function TracePanel(
 
   const shown = useMemo(() => (trace ? onlyTool(trace.turns, tool) : []), [trace, tool]);
   if (trace === null && failed) {
-    return (
+    return held(
       <ErrorState
         message={t("trace.loadFailed")}
         retryLabel={t("trace.retry")}
-        onRetry={() => void load()}
-      />
+        onRetry={() => void retryFocus.retry(load)}
+      />,
     );
   }
-  if (trace === null) return <LoadingState label={t("states.loading")} />;
-  if (trace.turns.length === 0) return <EmptyState title={t("trace.empty")} />;
+  if (trace === null) return held(<LoadingState label={t("states.loading")} />);
+  if (trace.turns.length === 0) return held(<EmptyState title={t("trace.empty")} />);
 
   const totals = [
     trace.costUsd === null ? null : usd(trace.costUsd, t.lang),
@@ -136,7 +140,7 @@ export function TracePanel(
     setOutcome({ saved, hidden: out.redacted });
   };
 
-  return (
+  return held(
     <section aria-label={t("trace.region")}>
       <Stack gap={3}>
         <Inline gap={3}>
@@ -219,6 +223,6 @@ export function TracePanel(
           )}
         </Panel>
       </Stack>
-    </section>
+    </section>,
   );
 }
