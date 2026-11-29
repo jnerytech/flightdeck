@@ -32,7 +32,8 @@ export function InstallDialog(
 ) {
   const t = useT();
   const { store, hostId, source } = props;
-  const [preview, setPreview] = useState<PluginPreview | null>(null);
+  /** `undefined` until the host answers; `null` when it refused the preview. */
+  const [preview, setPreview] = useState<PluginPreview | null | undefined>(undefined);
   const [change, setChange] = useState<PluginChange | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -83,7 +84,12 @@ export function InstallDialog(
           <DialogTitle>{t("pluginsUi.install", { name: shortName })}</DialogTitle>
           <DialogDescription>{t("pluginsUi.installHint")}</DialogDescription>
         </DialogHeader>
-        {preview === null && <LoadingState label={t("agent.loading")} />}
+        {preview === undefined && <LoadingState label={t("agent.loading")} />}
+        {preview === null && (
+          <InlineNotice tone="error">
+            {t("pluginsUi.previewFailed", { name: shortName })}
+          </InlineNotice>
+        )}
         {preview?.hash === null && (
           <InlineNotice tone="error">{t("pluginsUi.noPreview", { name: shortName })}</InlineNotice>
         )}
