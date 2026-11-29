@@ -228,6 +228,113 @@ describe("a card title with no break point stays inside its row (#4685)", () => 
   }
 });
 
+/** The panel's Remove button for one ticked worktree, confirmed in the dialog. */
+async function removeTicked(lang: Lang) {
+  const words = WORDS[lang];
+  await click(screen.getByRole("button", { name: words.removeOne }));
+  await click(within(screen.getByRole("alertdialog")).getByRole("button", { name: words.confirm }));
+}
+
+describe("a long project name stays inside its row (#4877)", () => {
+  for (const lang of ["en", "pt-BR"] as const) {
+    test(`${lang}: the project name may shrink and breaks inside its words`, async () => {
+      const name =
+        "a-very-long-unbroken-project-name-with-no-break-point-so-it-widens-the-row-4877";
+      opened(lang, { worktrees: [item("merged", { projectName: name })], disks: [] });
+      expect(await settleMaybe(() => rows().length === 1)).toBe(true);
+      const classes = screen.queryByText(name)?.classList;
+      expect({
+        shrinks: classes?.contains("min-w-0") ?? false,
+        breaks: classes?.contains("break-words") ?? false,
+      }).toEqual({ shrinks: true, breaks: true });
+    });
+  }
+});
+
+describe("a long line about the last removal stays inside the panel (#4876)", () => {
+  for (const lang of ["en", "pt-BR"] as const) {
+    test(`${lang}: a refusal that names a long path breaks inside its words`, async () => {
+      const path =
+        "/home/user/very/long/path/that/never/breaks/anywhere/at/all/in/the/message/text";
+      opened(
+        lang,
+        { worktrees: [item("merged")], disks: [] },
+        { ok: false, code: "unavailable", message: `fatal: ${path} is dirty` },
+      );
+      expect(await settleMaybe(() => rows().length === 1)).toBe(true);
+      await click(screen.getByRole("checkbox"));
+      await removeTicked(lang);
+      expect(await settleMaybe(() => region().includes(path))).toBe(true);
+      const line = document.querySelector("output span");
+      expect(line?.classList.contains("break-words") ?? false).toBe(true);
+    });
+
+    test(`${lang}: a kept worktree whose git detail names a long path breaks inside its words`, async () => {
+      const path =
+        "/home/user/very/long/path/that/never/breaks/anywhere/at/all/in/the/message/text";
+      const removal = {
+        ok: true,
+        data: {
+          removed: [],
+          kept: [{ path: item("merged").path, reason: "failed", detail: `cannot lock ${path}` }],
+        },
+      };
+      opened(lang, { worktrees: [item("merged")], disks: [] }, removal);
+      expect(await settleMaybe(() => rows().length === 1)).toBe(true);
+      await click(screen.getByRole("checkbox"));
+      await removeTicked(lang);
+      expect(await settleMaybe(() => region().includes(path))).toBe(true);
+      const lines = [...document.querySelectorAll("output span")];
+      expect(lines.every((line) => line.classList.contains("break-words"))).toBe(true);
+    });
+  }
+});
+
+describe("a removal with no measurable size counts its worktrees in the singular too (#4878)", () => {
+  const SAID = {
+    en: { one: "Removed 1 worktree", many: "Removed 2 worktrees" },
+    "pt-BR": { one: "Removeu 1 worktree", many: "Removeu 2 worktrees" },
+  } as const;
+  for (const lang of ["en", "pt-BR"] as const) {
+    for (const [count, expected, notExpected] of [
+      [1, SAID[lang].one, `${SAID[lang].one}s`],
+      [2, SAID[lang].many, ""],
+    ] as const) {
+      test(`${lang}: ${count} removed with no size`, async () => {
+        const names = ["merged", "stale"].slice(0, count);
+        const removal = {
+          ok: true,
+          data: { removed: names.map((n) => ({ path: item(n).path, freedBytes: null })), kept: [] },
+        };
+        opened(lang, { worktrees: names.map((n) => item(n)), disks: [] }, removal);
+        expect(await settleMaybe(() => rows().length === count)).toBe(true);
+        await click(
+          screen.getByRole("button", {
+            name: lang === "en" ? "Select all that can go" : "Selecionar todas que podem sair",
+          }),
+        );
+        await click(
+          screen.getByRole("button", {
+            name:
+              count === 1
+                ? WORDS[lang].removeOne
+                : lang === "en"
+                  ? "Remove 2 worktrees"
+                  : "Remover 2 worktrees",
+          }),
+        );
+        await click(
+          within(screen.getByRole("alertdialog")).getByRole("button", {
+            name: WORDS[lang].confirm,
+          }),
+        );
+        expect(await settleMaybe(() => region().includes(expected))).toBe(true);
+        expect(notExpected === "" || !region().includes(notExpected)).toBe(true);
+      });
+    }
+  }
+});
+
 describe("after the removal's dialog closes, the focus stays in the panel (#4879)", () => {
   const cleanups: Array<() => void> = [];
   afterEach(() => {

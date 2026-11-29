@@ -3,7 +3,7 @@ import { RequestError } from "../../src/features/hosts/host-connection.ts";
 import { liveScreen, registerDom } from "../dom.ts";
 import { interceptWire } from "../fake-host.ts";
 import { memoryPlatform } from "../fixtures.ts";
-import { settle, uiIdle } from "../wait.ts";
+import { settle, settleMaybe, uiIdle } from "../wait.ts";
 import { snippetsHost } from "./ui-setup.ts";
 
 registerDom();
@@ -67,6 +67,7 @@ const WORDS = {
     failed: "Could not read this host's snippets.",
     retry: "Try again",
     search: "Search snippet",
+    removeEco: "Remove eco",
   },
   "pt-BR": {
     empty: "Nenhum snippet.",
@@ -74,6 +75,7 @@ const WORDS = {
     failed: "Não foi possível ler os snippets deste host.",
     retry: "Tentar de novo",
     search: "Buscar snippet",
+    removeEco: "Remover eco",
   },
 } as const;
 
@@ -158,3 +160,34 @@ describe.each(["en", "pt-BR"] as const)("snippets-ui: the list's states (%s)", (
     expect(rowNames()).toEqual(["abacate"]);
   });
 });
+
+// Issue #4872: a removal asked on a host that then goes away is not left to answer later or to do nothing.
+describe.each(["en", "pt-BR"] as const)(
+  "snippets-ui: Remove confirm and the host (%s)",
+  (language) => {
+    const w = WORDS[language];
+    const setStatus = async (store: Awaited<ReturnType<typeof open>>["store"], status: string) => {
+      await act(async () => {
+        (store as unknown as { update(p: object): void }).update({
+          hosts: store.getState().hosts.map((h) => ({ ...h, status })),
+        });
+      });
+    };
+
+    test("a Remove confirmation open when the host goes offline closes, and does not come back with the host", async () => {
+      const d = await open(language);
+      await goToSnippets();
+      await settle(() => rowNames().length === 2);
+      await act(async () => {
+        fireEvent.click(screen.queryByRole("button", { name: w.removeEco }) as HTMLElement);
+      });
+      await settle(() => screen.queryByRole("alertdialog") !== null);
+      await setStatus(d.store, "offline");
+      await settleMaybe(() => screen.queryByRole("alertdialog") === null);
+      expect(screen.queryByRole("alertdialog") === null).toBe(true); // NOSONAR: toBeNull would print the DOM node on failure
+      await setStatus(d.store, "online");
+      await afterAnswer();
+      expect(screen.queryByRole("alertdialog") === null).toBe(true); // NOSONAR: toBeNull would print the DOM node on failure
+    });
+  },
+);

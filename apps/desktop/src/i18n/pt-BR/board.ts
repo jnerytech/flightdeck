@@ -620,6 +620,7 @@ export const board = {
       "O host não respondeu, então não se sabe se algo foi removido. Escaneie de novo para ver o que sobrou.",
     freed: "Liberou {size}",
     removedNoSize: "Removeu {n} worktrees",
+    removedNoSizeOne: "Removeu 1 worktree",
     keptItem: "Mantida: {branch} ({reason})",
     lowDisk: "O espaço livre em disco está abaixo de 10%: restam {free} de {total}.",
     empty: "Nenhuma worktree em .flightdeck/worktrees.",
