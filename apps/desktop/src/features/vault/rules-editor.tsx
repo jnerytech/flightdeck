@@ -70,9 +70,10 @@ export function RulesEditor(
   const id = useId();
   const { store, secret } = props;
   const state = useStoreSlice(store, STATE_KEYS);
-  const notApplied = (state.vaultRulesRefused[secret.id] ?? []).map(
-    (hostId) => state.hosts.find((h) => h.id === hostId)?.name ?? hostId,
-  );
+  const notApplied = state.hosts
+    .filter((h) => secret.allowedHosts.includes(h.id))
+    .filter((h) => (state.vaultRulesRefused[secret.id] ?? []).includes(h.id))
+    .map((h) => h.name);
   const [drafts, setDrafts] = useState<RuleDraft[]>(() => {
     const saved = store.vaultRules.get(secret.id).map(draftOf);
     return props.seed ? [{ ...newDraft(saved), ...props.seed }, ...saved] : saved;

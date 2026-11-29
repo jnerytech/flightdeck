@@ -216,8 +216,7 @@ describe("vault rules proof: the resync on connect asks for no signature and sho
       },
     };
     s.rules.onConnect("a", conn as never);
-    await Promise.resolve();
-    await Promise.resolve();
+    await flush();
     expect({ asked: s.asked, events: s.events }).toEqual({
       asked: [],
       events: ["fail approval_proof_required vaultRulesUi.notResent"],
@@ -235,7 +234,7 @@ const TAKING = { request: async () => ({ rules: [] }) };
 
 /** Lets the resend that `onConnect` starts and forgets run to its end. */
 async function flush(): Promise<void> {
-  for (let i = 0; i < 5; i++) await Promise.resolve();
+  for (let i = 0; i < 10; i++) await Promise.resolve();
 }
 
 describe("vault rules proof: rules a host did not take are shown as not applied there (#4634)", () => {
