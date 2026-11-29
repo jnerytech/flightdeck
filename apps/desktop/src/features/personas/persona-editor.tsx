@@ -392,7 +392,7 @@ export function PersonaEditor(
         className="flex flex-col gap-1 rounded-md bg-muted/40 p-3 text-sm"
       >
         <p className="font-medium">{t("personas.editor.appended")}</p>
-        <p className="whitespace-pre-wrap font-mono text-xs">{body}</p>
+        <p className="whitespace-pre-wrap break-words font-mono text-xs">{body}</p>
         <p>
           {t("personas.editor.modelLine", {
             model: model.trim() || t("personas.editor.sessionDefault"),
