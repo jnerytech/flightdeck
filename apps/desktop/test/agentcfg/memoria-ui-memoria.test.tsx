@@ -349,6 +349,32 @@ describe("memoria-ui: quando a memória não pode ser lida", () => {
   });
 });
 
+describe("memoria-ui: o foco depois de Tentar de novo (#4797)", () => {
+  test("Tentar de novo remove o botão apertado: o foco vai para o primeiro botão da aba, não para o corpo", async () => {
+    const outside = tempDir("fd-outside-");
+    const { dir, put } = await open((put) => put("MEMORY.md", INDEX));
+    rmSync(dir, { recursive: true, force: true });
+    symlinkSync(outside, dir);
+    await act(async () => {
+      fireEvent.mouseDown(screen.queryByRole("tab", { name: "MCP" }) as HTMLElement, { button: 0 });
+    });
+    await act(async () => {
+      fireEvent.mouseDown(screen.queryByRole("tab", { name: "Memória" }) as HTMLElement, {
+        button: 0,
+      });
+    });
+    await settle(() => screen.queryByRole("button", { name: "Tentar de novo" }) !== null);
+    rmSync(dir, { force: true });
+    put("MEMORY.md", INDEX);
+    (screen.queryByRole("button", { name: "Tentar de novo" }) as HTMLElement).focus();
+    await click("Tentar de novo");
+    await settle(() => names().length === 1);
+    const first = screen.queryByRole("button", { name: "Nova memória" });
+    expect(first).not.toBeNull();
+    expect(document.activeElement === first).toBe(true);
+  });
+});
+
 describe("memoria-ui: saving and the suggestions (#3938)", () => {
   test("while the write is out Save is busy, and a double confirm sends one write and no changed-on-disk notice", async () => {
     let writes = 0;
