@@ -14,7 +14,7 @@ afterEach(cleanup);
 
 type Lang = "en" | "pt-BR";
 
-/** A read that fails does not cancel an earlier one, and a Reload does not lose a save's answer (#5012, #5013). */
+/** A read that fails does not cancel an earlier one, and the answers of reads and saves reach the editor in order (#5012, #5013). */
 const WORDS = {
   en: {
     a: "alfa (From the project)",
@@ -47,7 +47,7 @@ const WORDS = {
 } as const;
 
 const file = (name: string, model = `${name}-model`) =>
-  `---\nname: ${name}\ndescription: Faz ${name}\nmodel: ${model}\n---\nCorpo.\n`;
+  `---\nname: ${name}\ndescription: Does ${name}\nmodel: ${model}\n---\nBody.\n`;
 const item = (name: string) => ({
   kind: "agent",
   path: `.claude/agents/${name}.md`,
@@ -264,5 +264,22 @@ describe.each(["en", "pt-BR"] as const)("agent files: the open counters (%s)", (
     await act(async () => release.read?.());
     await act(async () => {});
     expect(screen.queryByRole("button", { name: w.reload }) === null).toBe(true);
+  });
+
+  test("a late read does not replace a discard question the person is answering", async () => {
+    const { release, w } = await mountThree(lang);
+    await settle(() => screen.queryByRole("button", { name: w.c }) !== null);
+    await click(w.c);
+    await settle(() => model(w.model) === "gama-model");
+    await type(w.model, "one");
+    await click(w.a);
+    await click(w.discard);
+    await type(w.model, "two");
+    await click(w.b);
+    expect(release.alfa).toBeDefined();
+    await act(async () => release.alfa?.());
+    await click(w.discard);
+    await settle(() => model(w.model) !== undefined && model(w.model) !== "two");
+    expect(model(w.model)).toBe("beta-model");
   });
 });
