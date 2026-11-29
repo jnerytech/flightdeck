@@ -155,6 +155,37 @@ describe("usage of a host: loading, refused, stale and offline states (#4429)", 
     expect(alert(view.container)).toBeNull();
   });
 
+  // #4724: the pressed Try again leaves the page while the read runs, so the focus must not fall to the body.
+  test("after Try again the focus is on the first day button the host's rows show", async () => {
+    const { store } = scriptedStore([null, ROWS]);
+    const { view } = mount("en", store);
+    await uiIdle();
+    const retry = alert(view.container)?.querySelector("button") ?? null;
+    await act(async () => {
+      retry?.focus();
+      if (retry) fireEvent.click(retry);
+    });
+    await uiIdle();
+    const first = view.container.querySelector("table button");
+    expect(first).not.toBeNull();
+    expect(document.activeElement === first).toBe(true);
+  });
+
+  test("after Try again that is refused again, the focus is on the new Try again", async () => {
+    const { store } = scriptedStore([null, null]);
+    const { view } = mount("en", store);
+    await uiIdle();
+    const retry = alert(view.container)?.querySelector("button") ?? null;
+    await act(async () => {
+      retry?.focus();
+      if (retry) fireEvent.click(retry);
+    });
+    await uiIdle();
+    const again = alert(view.container)?.querySelector("button") ?? null;
+    expect(again).not.toBeNull();
+    expect(document.activeElement === again).toBe(true);
+  });
+
   test("a read that answered with no rows still shows the empty text, not an error", async () => {
     const { store } = scriptedStore([{ byDay: [] }]);
     const { view } = mount("en", store);
