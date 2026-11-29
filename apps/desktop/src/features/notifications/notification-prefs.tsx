@@ -32,6 +32,8 @@ export function NotificationPrefs(
   const hintId = useId();
   const usesVolume = prefs.sound.mode !== "off";
   const usesFile = prefs.sound.mode === "file";
+  // The sound is "A file" but none is kept: the default tone plays (#4915).
+  const noFile = usesFile && !prefs.sound.fileName;
   // #4513: after an Unmute the button is gone: the focus goes to the next one (or the group), and the change is said.
   const [said, setSaid] = useState("");
   const group = useRef<HTMLFieldSetElement>(null);
@@ -68,8 +70,11 @@ export function NotificationPrefs(
     unlisted.projects.length === 0 &&
     prefs.mutedSessions.length === 0;
 
+  // Counts the picks: a read that ends after a newer pick started is dropped (#4914).
+  const picks = useRef(0);
   const chooseFile = (file: File | undefined) => {
     if (!file) return;
+    const pick = ++picks.current;
     setProblem(null);
     // Emptied first: the same text for the same file would not be read out again (#4890).
     setSaid("");
@@ -84,6 +89,7 @@ export function NotificationPrefs(
     // A file that was moved or deleted after the pick fails to read: the earlier sound stays and the person is told (#4742).
     void file.arrayBuffer().then(
       (buffer) => {
+        if (pick !== picks.current) return;
         let binary = "";
         const bytes = new Uint8Array(buffer);
         for (let i = 0; i < bytes.length; i += 0x8000) {
@@ -94,7 +100,9 @@ export function NotificationPrefs(
           setSaid(t("notifyPrefs.fileSet", { name: file.name }));
         else setProblem(t("notifyPrefs.tooLarge"));
       },
-      () => setProblem(t("notifyPrefs.unreadable")),
+      () => {
+        if (pick === picks.current) setProblem(t("notifyPrefs.unreadable"));
+      },
     );
   };
 
@@ -264,7 +272,11 @@ export function NotificationPrefs(
             type="file"
             accept="audio/*,.mp3,.wav,.ogg,.m4a,.aac,.flac"
             disabled={!usesFile || off}
-            aria-describedby={describe(!usesFile && `${hintId}-file`, off && offId)}
+            aria-describedby={describe(
+              !usesFile && `${hintId}-file`,
+              noFile && `${hintId}-nofile`,
+              off && offId,
+            )}
             onChange={(e) => {
               chooseFile(e.target.files?.[0]);
               // A browser fires no change for the file already selected: emptied, the same file can be picked again after a failure (#4742).
@@ -278,6 +290,11 @@ export function NotificationPrefs(
         {!usesFile && (
           <small id={`${hintId}-file`} className="text-muted-foreground text-xs">
             {t("notifyPrefs.fileHint", { file: t("notifyPrefs.soundFile") })}
+          </small>
+        )}
+        {noFile && (
+          <small id={`${hintId}-nofile`} className="text-muted-foreground text-xs">
+            {t("notifyPrefs.noFile")}
           </small>
         )}
         {problem && (
