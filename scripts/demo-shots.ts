@@ -4,7 +4,7 @@
  * playwright-core (no browser download); the CI job of the last area uses Chromium instead.
  * Files land in apps/desktop/screenshots/<theme>-<lang>/<screen>.png (ignored by git).
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { basename, join, resolve } from "node:path";
 import { inSequence } from "@flightdeck/protocol";
@@ -32,7 +32,7 @@ import { pendingSelectorFor } from "./lib/shots/loaded.ts";
 import { maintenanceScript } from "./lib/shots/maintenance.ts";
 import { narrowSizes, unknownNarrowShots } from "./lib/shots/narrow.ts";
 import { releasesScript } from "./lib/shots/releases.ts";
-import { retryTimedOut } from "./lib/shots/retry.ts";
+import { checkpointOf, retryTimedOut, tooManyRetried } from "./lib/shots/retry.ts";
 import { ALFA, DEMO_CLIENTS, DEMO_ROI, parkPointer, type Shot } from "./lib/shots/shot.ts";
 import { sshScript } from "./lib/shots/ssh-frames.ts";
 import { accountShots } from "./lib/shots/table-account.ts";
@@ -495,6 +495,8 @@ export async function takeShots(
     chromium.launch({ ...attempt, headless: true, env }),
   );
   const problems: string[] = [];
+  // The prints that timed out and ran again: more than a few is a slow runner, and fails the run.
+  const retried: string[] = [];
   const ratchet = (file: string): Ratchet => ({
     baseline: loadCounts(
       () => (existsSync(file) ? readFileSync(file, "utf8") : null),
@@ -552,14 +554,10 @@ export async function takeShots(
               name: `${theme} ${lang} ${shot.name}`,
               log,
               // What a failed attempt added is put back, so the retry does not count it twice.
-              checkpoint() {
-                const kept = [problems.length, spacing.gone.length, narrow.gone.length] as const;
-                return () => {
-                  problems.length = kept[0];
-                  spacing.gone.length = kept[1];
-                  narrow.gone.length = kept[2];
-                };
-              },
+              checkpoint: () => checkpointOf(problems, [spacing, narrow]),
+              retried,
+              // The failed attempt's picture is no use next to a print that passed.
+              retryPassed: () => rmSync(join(dir, `${shot.name}-FALHOU.png`), { force: true }),
             },
           ),
       );
@@ -593,5 +591,8 @@ export async function takeShots(
       `prints: ${problems.length} problems (axe serious or critical, a background that does not match the theme, or a page that scrolls sideways)\n${problems.join("\n")}`,
     );
   }
+  // Every print passed: a run that needed more than a few retries is a slow runner, and says so.
+  const slow = tooManyRetried(retried);
+  if (slow) throw new Error(slow);
   return SHOTS_DIR;
 }
