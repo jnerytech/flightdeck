@@ -65,8 +65,8 @@ const press = async (name: string) => {
 };
 /** Whether the control is the one with the focus: a boolean, so a failed check never prints a DOM node. */
 const focused = (el: Element | null) => el !== null && document.activeElement === el;
-/** The focus sits on a control of the page: not lost on the body. */
-const kept = () => document.activeElement !== null && document.activeElement !== document.body;
+/** The focus sits on the page's title, the stop a screen reader reads from: not lost on the body, not left on another control. */
+const onTitle = () => focused(document.querySelector("[data-slot=page-title]"));
 
 describe.each([
   [
@@ -128,14 +128,14 @@ describe.each([
     await settle(() => focused(button(words.publishFor)));
   });
 
-  test("a confirmed Remove while another card's editor is open leaves the focus on the page", async () => {
+  test("a confirmed Remove while another card's editor is open puts the focus on the page title", async () => {
     mount(language);
     await settle(() => button(words.editFor) !== null);
     await press(words.editFor);
     await press(words.removeFor);
     await press(words.remove);
     await settle(() => !has("alertdialog", words.remove));
-    await settle(kept);
-    expect(kept()).toBe(true);
+    await settle(onTitle);
+    expect(onTitle()).toBe(true);
   });
 });

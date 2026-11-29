@@ -147,6 +147,8 @@ describe.each([
         await settle(() => said(words.storage));
       });
       expect(said("Mine")).toBe(true);
+      // The persona is still listed: nothing was removed.
+      expect(button(words.removeFor) !== null).toBe(true);
     });
   },
 );

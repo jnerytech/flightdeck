@@ -161,7 +161,6 @@ export function PersonaEditor(
     if (place === "app") {
       try {
         store.personas.global.save(input);
-        return saved();
       } catch (error_) {
         // Not a refusal of ours: the app's storage would not take the write (full or blocked).
         if (!(error_ instanceof PersonaModelError)) {
@@ -177,6 +176,7 @@ export function PersonaEditor(
           ...(error_.params ? { params: error_.params } : {}),
         });
       }
+      return saved();
     }
     const result = await store.hostRequest(hostId, "personas.save", {
       scope: place === "project" ? "project" : "host",
