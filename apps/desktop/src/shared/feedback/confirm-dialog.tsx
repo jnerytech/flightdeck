@@ -10,6 +10,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useT } from "@/i18n/context";
+import { useFocusReturn } from "./focus-return.ts";
 
 /**
  * In-app confirmation (never `window.confirm`, which blocks the webview): an AlertDialog with
@@ -31,8 +32,8 @@ export function ConfirmDialog(
     onConfirm(): void;
     onCancel(): void;
     /**
-     * The dialog closed: where the focus goes. Left out, Radix returns it to the control that opened
-     * the dialog, which is gone when confirming removes it.
+     * The dialog closed: where the focus goes. Left out, it returns to the control that held it when the
+     * dialog opened, or to the content region when confirming removed that control (#4855).
      */
     onRestoreFocus?(): void;
   }>,
@@ -40,6 +41,7 @@ export function ConfirmDialog(
   const t = useT();
   // The action closes the dialog too: only a close that was not a confirmation is a cancel.
   const confirmed = useRef(false);
+  const focus = useFocusReturn();
   return (
     <AlertDialog
       open
@@ -48,8 +50,9 @@ export function ConfirmDialog(
       }}
     >
       <AlertDialogContent
+        onOpenAutoFocus={focus.remember}
         onCloseAutoFocus={(event) => {
-          if (!props.onRestoreFocus) return;
+          if (!props.onRestoreFocus) return focus.restore(event);
           event.preventDefault();
           props.onRestoreFocus();
         }}

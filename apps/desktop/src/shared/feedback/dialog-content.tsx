@@ -2,6 +2,7 @@ import { XIcon } from "lucide-react";
 import type { ComponentProps } from "react";
 import { DialogClose, DialogContent } from "@/components/ui/dialog";
 import { useT } from "../../i18n/context.tsx";
+import { useFocusReturn } from "./focus-return.ts";
 
 /**
  * A dialog's content with a × named from the dictionary: the vendored one hardcodes an English
@@ -19,12 +20,22 @@ export function AppDialogContent({
   returnFocus?: () => void;
 }) {
   const t = useT();
+  const focus = useFocusReturn();
   return (
     <DialogContent
       {...props}
       showCloseButton={false}
+      onOpenAutoFocus={(event) => {
+        focus.remember();
+        props.onOpenAutoFocus?.(event);
+      }}
       onCloseAutoFocus={(event) => {
-        if (!returnFocus) return props.onCloseAutoFocus?.(event);
+        if (!returnFocus) {
+          // A caller's handler that takes over (preventDefault) owns the focus; one that does not still gets it back.
+          props.onCloseAutoFocus?.(event);
+          if (!event.defaultPrevented) focus.restore(event);
+          return;
+        }
         event.preventDefault();
         if (document.activeElement === document.body) returnFocus();
       }}

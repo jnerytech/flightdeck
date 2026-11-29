@@ -8,6 +8,7 @@
   background-color: oklch(0 0 0 / 60%);
   backdrop-filter: blur(1px);
 }
+[data-slot="alert-dialog-content"],
 [data-slot="dialog-content"] {
   inset: 0;
   margin: auto;
@@ -166,6 +167,12 @@
 [data-slot="alert-dialog-title"] {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+/* #4857: the × sits over the top right corner of a dialog (24 px at 1rem from the edge). A title that fills
+   its line keeps the × clear on its end side, for every dialog that has one. */
+[data-slot="dialog-content"]:has(> [data-slot="dialog-close"]) [data-slot="dialog-title"] {
+  padding-inline-end: 1.5rem;
 }
 
 /* #4739: the confirming button repeats the title's verb and can carry a host or a card name: the label
