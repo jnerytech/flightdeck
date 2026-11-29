@@ -61,6 +61,12 @@ describe.each(["pt-BR", "en"] as const)("the rules editor at 360 px (%s)", (lang
     ).toBe(true);
   });
 
+  test("the footer's Add, Save and Cancel sit in a row that wraps", async () => {
+    const t = await open(language);
+    const row = screen.queryByRole("button", { name: t("vaultRulesUi.save") })?.parentElement;
+    expect(/\brule-actions\b/.test(row?.className ?? "")).toBe(true);
+  });
+
   test("the secret's name in the title breaks inside the panel", async () => {
     const t = await open(language);
     const title = screen.queryByRole("heading", { name: t("vaultRulesUi.title", { name: LONG }) });
