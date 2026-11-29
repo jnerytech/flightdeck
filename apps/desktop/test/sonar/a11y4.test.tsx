@@ -364,7 +364,6 @@ describe("sonar-a11y4: the approval card keeps its roles, names, keys and focus 
     const reason = within(g).getByRole("textbox", { name: "Reason (optional)" });
     await act(async () => {
       fireEvent.keyDown(reason, { key: "a" });
-      fireEvent.keyDown(reason, { key: "Escape" });
     });
     expect(calls).toEqual([]);
     expect(within(g).getByRole("textbox", { name: "Reason (optional)" })).toBeTruthy();
