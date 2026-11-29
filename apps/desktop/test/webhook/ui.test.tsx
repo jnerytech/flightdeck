@@ -411,6 +411,36 @@ describe("webhook-ui", () => {
     expect(screen.getByRole("button", { name: "Test Team" }).getAttribute("aria-busy")).toBeNull();
   });
 
+  test("while one webhook's test is out the other rows' Test is off, and live again after the answer (#4743)", async () => {
+    const { store } = await open("en");
+    for (const name of ["Team", "Ops"]) {
+      await fill("Name", name);
+      await fill("Webhook URL", `${SECRET}${name}`);
+      await act(async () => {
+        fireEvent.click(screen.getByRole("checkbox", { name: "Needs you" }));
+      });
+      await click("Save webhook");
+      await settle(() => screen.queryByRole("button", { name: `Test ${name}` }) !== null);
+    }
+    let release: (value: { ok: boolean; httpStatus: number | null; at: string }) => void = () => {};
+    store.webhooks.test = () =>
+      new Promise((resolve) => {
+        release = resolve;
+      });
+    const off = (name: string) =>
+      (screen.getByRole("button", { name: `Test ${name}` }) as HTMLButtonElement).disabled;
+    await click("Test Team");
+    const during = [off("Team"), off("Ops")];
+    await act(async () => {
+      release({ ok: true, httpStatus: 200, at: new Date().toISOString() });
+    });
+    await settle(() => screen.queryByText(/^Sent: HTTP 200 at /) !== null);
+    expect([during, [off("Team"), off("Ops")]]).toEqual([
+      [false, true],
+      [false, false],
+    ]);
+  });
+
   test("saving an edit clears the last test result of that webhook", async () => {
     await open("en");
     await fill("Name", "Team");
