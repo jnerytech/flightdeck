@@ -22,6 +22,8 @@ export interface Settings {
   shortcutProblem: string | null;
   /** The last shortcut typed in the settings was not valid. */
   shortcutError: string | null;
+  /** The OS refused the last Window change (tray, autostart); the setting stayed as it was (#4895). */
+  windowProblem: string | null;
   /** Phase 9: look for app updates at startup and every 6 h. */
   notifyUpdates: boolean;
   /** Issue #280: a newer version downloads by itself, to install on a restart (on by default). */
@@ -52,6 +54,7 @@ export const initialSettingsState = (platform: SettingsPlatform): SettingsSliceS
     globalShortcutSupported: platform.globalShortcut.supported,
     shortcutProblem: null,
     shortcutError: null,
+    windowProblem: null,
     notifyUpdates: true,
     autoUpdate: true,
     updaterSupported: platform.updater.supported,
@@ -105,14 +108,28 @@ export class SettingsSlice {
   }
 
   async setCloseToTray(enabled: boolean): Promise<void> {
-    this.core.platform.storage.setItem(CLOSE_TO_TRAY_KEY, String(enabled));
-    await this.core.platform.setCloseToTray(enabled);
-    this.patch({ closeToTray: enabled });
+    try {
+      await this.core.platform.setCloseToTray(enabled);
+      this.core.platform.storage.setItem(CLOSE_TO_TRAY_KEY, String(enabled));
+      this.patch({ closeToTray: enabled, windowProblem: null });
+    } catch (error) {
+      this.refuse(error);
+    }
   }
 
   async setAutostart(enabled: boolean): Promise<void> {
-    await this.core.platform.autostart.setEnabled(enabled);
-    this.patch({ autostart: enabled });
+    try {
+      await this.core.platform.autostart.setEnabled(enabled);
+      this.patch({ autostart: enabled, windowProblem: null });
+    } catch (error) {
+      this.refuse(error);
+    }
+  }
+
+  /** The OS said no to a Window change: the setting stays as it was and the page says why (#4895). */
+  private refuse(error: unknown): void {
+    const reason = error instanceof Error ? error.message : String(error);
+    this.patch({ windowProblem: this.core.t()("messages.windowRefused", { error: reason }) });
   }
 
   /** The save in progress: the next one waits for it, so two never swap the registration at once. */

@@ -1,6 +1,7 @@
 import { useId, useSyncExternalStore } from "react";
 import type { T } from "@/i18n/index.ts";
 import type { AppStore } from "@/lib/app-store.ts";
+import { InlineNotice } from "@/shared/feedback/index.ts";
 import { Panel } from "@/shared/layout/index.ts";
 import { check } from "./appearance-section.tsx";
 import type { Settings as SettingsState } from "./index.ts";
@@ -20,6 +21,7 @@ export function WindowSection(
   const setupHidden = useSyncExternalStore(store.setup.subscribe, () => store.setup.hidden);
   return (
     <Panel title={t("prefs.window")}>
+      {settings.windowProblem && <InlineNotice tone="error">{settings.windowProblem}</InlineNotice>}
       <label className={check}>
         <input
           type="checkbox"
