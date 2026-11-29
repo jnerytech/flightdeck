@@ -41,6 +41,25 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
+  /* The status keeps its width while a long title wraps beside it (#4907). */
+  & > :not(.session-tile-title) {
+    flex-shrink: 0;
+  }
+}
+
+/* The title button of a tile: a name with no spaces breaks at the tile's edge instead of pushing the status out of it (#4907).
+   `:is(button)` adds the element's specificity, so the Button's own `whitespace-nowrap shrink-0` do not win. */
+@utility session-tile-title {
+  &:is(button) {
+    height: auto;
+    min-height: 2rem;
+    min-width: 0;
+    flex-shrink: 1;
+    padding-block: 0.25rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: left;
+  }
 }
 
 @utility session-tile-lines {

@@ -152,6 +152,7 @@ function SessionTile(
         <Button
           variant="ghost"
           size="sm"
+          className="session-tile-title"
           aria-label={t("tiles.open", { name: row.title })}
           onClick={props.onOpen}
         >
