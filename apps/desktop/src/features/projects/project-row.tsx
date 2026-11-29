@@ -31,6 +31,7 @@ export function ProjectRow(
         <Button
           variant="ghost"
           size="sm"
+          className="wrap-button"
           aria-label={t("projectsUi.openBoard", { name: project.name })}
           onClick={() => props.onOpenBoard(project.id)}
         >
