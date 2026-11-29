@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 
+/** The controls a person moves to on purpose; a container that took the focus when the pressed button left is not one. */
+const MOVED_ON_TO = "input, textarea, select, button, a[href], [contenteditable]";
+
 /**
  * Try again removes the button that was pressed, and the read ends with either the list or a new
  * error with a new button. The focus then goes to the button of an error that is still there, else to
@@ -18,7 +21,7 @@ export function useRetryFocus() {
     const panel = holder.current;
     // The person went on to another field outside the panel while the read ran: that focus is theirs.
     const now = document.activeElement;
-    if (now && now !== document.body && now !== pressed.current && !panel?.contains(now)) return;
+    if (now?.matches(MOVED_ON_TO) && now !== pressed.current && !panel?.contains(now)) return;
     (
       panel?.querySelector<HTMLElement>("[role=alert] button:not(:disabled)") ??
       panel?.querySelector<HTMLElement>("button:not(:disabled)") ??
