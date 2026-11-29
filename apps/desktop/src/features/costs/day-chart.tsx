@@ -67,42 +67,45 @@ export function DayChart(
   };
   return (
     <>
-      <div className="flex h-40 items-end gap-1">
-        {days.map((day, index) => (
-          <IconTip key={day} label={dayText(day)}>
-            <fieldset // NOSONAR: a group the arrow keys walk, one day at a time (roving tabindex); a native control would not hold the bars
-              data-day={day}
-              aria-label={dayText(day)}
-              tabIndex={index === current ? 0 : -1}
-              onKeyDown={walk}
-              onFocus={() => setAt(index)}
-              className="m-0 flex h-full min-w-2 flex-1 flex-col justify-end rounded-sm border-0 p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              {byDay
-                .filter((row) => row.day === day)
-                .map((row) => (
-                  <svg
-                    key={row.projectKey}
-                    data-project={row.projectKey}
-                    role="img"
-                    aria-label={`${day} · ${projectLabel(row.projectKey)}: ${usd(row.costUsd, t.lang)}`}
-                    className={cn(
-                      "w-full border-card border-t first:rounded-t-sm",
-                      SEGMENTS[tintOf(row.projectKey)],
-                    )}
-                    style={{ height: `${highest > 0 ? (row.costUsd / highest) * 100 : 0}%` }}
-                  />
-                ))}
-            </fieldset>
-          </IconTip>
-        ))}
-      </div>
-      <div className="mt-1 flex gap-1 text-muted-foreground text-xs tabular-nums" aria-hidden>
-        {days.map((day, i) => (
-          <span key={day} data-day-label className="min-w-2 flex-1 text-center">
-            {i % labelEvery === 0 ? formatDay(day, t.lang) : ""}
-          </span>
-        ))}
+      {/* The bars and their labels scroll together: 30 days of 8 px bars do not fit a card at 360 px (#4949). */}
+      <div data-chart-scroll className="chart-scroll">
+        <div className="flex h-40 items-end gap-1">
+          {days.map((day, index) => (
+            <IconTip key={day} label={dayText(day)}>
+              <fieldset // NOSONAR: a group the arrow keys walk, one day at a time (roving tabindex); a native control would not hold the bars
+                data-day={day}
+                aria-label={dayText(day)}
+                tabIndex={index === current ? 0 : -1}
+                onKeyDown={walk}
+                onFocus={() => setAt(index)}
+                className="m-0 flex h-full min-w-2 flex-1 flex-col justify-end rounded-sm border-0 p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {byDay
+                  .filter((row) => row.day === day)
+                  .map((row) => (
+                    <svg
+                      key={row.projectKey}
+                      data-project={row.projectKey}
+                      role="img"
+                      aria-label={`${day} · ${projectLabel(row.projectKey)}: ${usd(row.costUsd, t.lang)}`}
+                      className={cn(
+                        "w-full border-card border-t first:rounded-t-sm",
+                        SEGMENTS[tintOf(row.projectKey)],
+                      )}
+                      style={{ height: `${highest > 0 ? (row.costUsd / highest) * 100 : 0}%` }}
+                    />
+                  ))}
+              </fieldset>
+            </IconTip>
+          ))}
+        </div>
+        <div className="mt-1 flex gap-1 text-muted-foreground text-xs tabular-nums" aria-hidden>
+          {days.map((day, i) => (
+            <span key={day} data-day-label className="min-w-2 flex-1 text-center">
+              {i % labelEvery === 0 ? formatDay(day, t.lang) : ""}
+            </span>
+          ))}
+        </div>
       </div>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
         <Inline as="ul" label={t("costsUi.legend")} gap={4}>
