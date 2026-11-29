@@ -139,7 +139,8 @@ for (const w of LANGS) {
       await settle(() => screen.queryByRole("alert") === null);
       const region = screen.queryByRole("region");
       expect(region).not.toBeNull();
-      expect(document.activeElement?.contains(region)).toBe(true);
+      // The first control of the list (Refresh, #5028), inside the section, not the page body.
+      expect(region?.contains(document.activeElement)).toBe(true);
       expect(document.activeElement === document.body).toBe(false);
     });
 
