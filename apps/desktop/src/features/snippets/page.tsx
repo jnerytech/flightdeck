@@ -282,7 +282,7 @@ export const SnippetsPage = memo(function SnippetsPage(props: {
       </div>
       {file && (
         <div className="flex flex-col gap-2 rounded-lg border p-3 text-sm">
-          <p className="font-mono">{t("snippets.file.path", { path: file.path })}</p>
+          <p className="break-all font-mono">{t("snippets.file.path", { path: file.path })}</p>
           <p>{file.trusted ? t("snippets.file.trusted") : t("snippets.file.untrusted")}</p>
           {!file.trusted && (
             <ActionButton size="sm" variant="outline" className="self-start" onClick={trust}>
@@ -292,7 +292,9 @@ export const SnippetsPage = memo(function SnippetsPage(props: {
           {file.errors.length > 0 && (
             <ul aria-label={t("snippets.file.errors")} className="list-disc pl-5 text-destructive">
               {file.errors.map((error) => (
-                <li key={error}>{error}</li>
+                <li key={error} className="break-words">
+                  {error}
+                </li>
               ))}
             </ul>
           )}
@@ -316,7 +318,7 @@ export const SnippetsPage = memo(function SnippetsPage(props: {
           {ordered.map((snippet) => (
             <li key={snippet.id} className="flex flex-col gap-2 rounded-lg border p-3">
               <div className="flex flex-wrap items-center gap-2">
-                <span data-name className="font-medium">
+                <span data-name className="min-w-0 break-words font-medium">
                   {snippet.name}
                 </span>
                 <span className="text-muted-foreground text-sm">
@@ -326,7 +328,7 @@ export const SnippetsPage = memo(function SnippetsPage(props: {
                   {t(`snippets.origin.${originOf(snippet)}`)}
                 </span>
                 {snippet.tags.map((tag) => (
-                  <span key={tag} className="rounded bg-muted px-1.5 text-xs">
+                  <span key={tag} className="min-w-0 break-words rounded bg-muted px-1.5 text-xs">
                     {tag}
                   </span>
                 ))}
