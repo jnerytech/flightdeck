@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
  * Try again removes the button that was pressed, and the read ends with either the list or a new
  * error with a new button. The focus then goes to the button of an error that is still there, else to
  * the first enabled button of the panel: the list's first control. The effect runs once per finished retry, so it also holds when the
- * panel already had data (a refetch after a save) and the read fails again.
+ * panel already had data (a refetch after a save) and the read fails again. A focus the person put on a
+ * control outside the panel meanwhile is left alone.
  */
 export function useRetryFocus() {
   const holder = useRef<HTMLDivElement>(null);
@@ -13,6 +14,9 @@ export function useRetryFocus() {
     if (finished === 0) return;
     // A panel with no enabled button left (every read answered, or the rest disabled) takes the focus itself when it is focusable (`tabIndex={-1}`).
     const panel = holder.current;
+    // The person went on to a field outside the panel while the read ran: that focus is theirs.
+    const now = document.activeElement;
+    if (now && now !== document.body && !panel?.contains(now)) return;
     (
       panel?.querySelector<HTMLElement>("[role=alert] button:not(:disabled)") ??
       panel?.querySelector<HTMLElement>("button:not(:disabled)") ??

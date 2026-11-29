@@ -84,7 +84,7 @@ export function HistoryList(
   const [failed, setFailed] = useState(false);
   const loading = useMinLoading(sessions === null && !failed);
   const retryFocus = useRetryFocus();
-  /** Ends the wait of a Try again when the read it started answers. */
+  /** Ends the wait of a button that asked for a read (Try again, Clear the filters, Show them, Clear project) when that read answers. */
   const answered = useRef<(() => void) | null>(null);
   const { t } = store.i18n;
   /** Runs a change that reads the list again, and gives the focus back once the read is over: the button that asked for it is gone by then. */
