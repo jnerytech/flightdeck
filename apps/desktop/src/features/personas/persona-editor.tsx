@@ -393,21 +393,23 @@ export function PersonaEditor(
       >
         <p className="font-medium">{t("personas.editor.appended")}</p>
         <p className="whitespace-pre-wrap break-words font-mono text-xs">{body}</p>
-        <p>
+        <p className="break-words">
           {t("personas.editor.modelLine", {
             model: model.trim() || t("personas.editor.sessionDefault"),
             effort: effortName(effort) ?? t("personas.editor.sessionDefault"),
           })}
         </p>
-        <p>
+        <p className="break-words">
           {toolList.length > 0
             ? t("personas.editor.toolsOnly", { tools: toolList.join(", ") })
             : t("personas.editor.toolsAll")}
         </p>
-        {mode && <p>{t("personas.editor.modeLine", { mode: modeName(mode) })}</p>}
+        {mode && (
+          <p className="break-words">{t("personas.editor.modeLine", { mode: modeName(mode) })}</p>
+        )}
       </section>
       {error && (
-        <p role="alert" className="text-destructive text-sm">
+        <p role="alert" className="wrap-anywhere text-destructive text-sm">
           {error}
         </p>
       )}
