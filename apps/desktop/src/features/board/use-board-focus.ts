@@ -5,7 +5,7 @@ import { cardKey } from "./board-card-keys.ts";
 /**
  * Where the keyboard focus goes on the board: a card's title is looked up in the columns, a narrow
  * board first shows the card's column (the focus waits for it), and a key on a title becomes the
- * action `cardKey` returns. `titleOf` and `keyOn` come back for the board's own markup.
+ * action `cardKey` returns. `titleOf`, `keyOn` and `focusCard` come back for the board's own markup.
  */
 export function useBoardFocus(input: {
   board: RefObject<HTMLElement | null>;
@@ -42,5 +42,5 @@ export function useBoardFocus(input: {
   /** A key on a card's title (see `cardKey`): the action comes back for what is the board's own. */
   const keyOn = (cardId: string) => (e: KeyboardEvent<HTMLButtonElement>) =>
     cardKey({ ...keys, lastKey, cards, focusCard }, cardId, e);
-  return { titleOf, keyOn };
+  return { titleOf, keyOn, focusCard };
 }

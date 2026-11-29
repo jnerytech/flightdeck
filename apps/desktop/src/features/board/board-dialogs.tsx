@@ -27,6 +27,7 @@ export function BoardDialogs(
     deleting: Card | null;
     onDeleteClose(): void;
     onDeleteRestoreFocus(cardId: string | null): void;
+    onDeleteRefused(cardId: string): void;
     ask: MoveAsk | null;
     onAskClose(): void;
     /** Where the focus goes once a move has happened. */
@@ -62,6 +63,7 @@ export function BoardDialogs(
           card={props.deleting}
           onClose={props.onDeleteClose}
           onRestoreFocus={props.onDeleteRestoreFocus}
+          onRefused={props.onDeleteRefused}
         />
       )}
       {ask && (

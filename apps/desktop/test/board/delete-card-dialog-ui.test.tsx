@@ -43,6 +43,7 @@ function Board(props: Readonly<{ store: Store; returned: Array<string | null> }>
       card={CARD}
       onClose={() => setOpen(false)}
       onRestoreFocus={(cardId) => props.returned.push(cardId)}
+      onRefused={() => {}}
     />
   ) : null;
 }
