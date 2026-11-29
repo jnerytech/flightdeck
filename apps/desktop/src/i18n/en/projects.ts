@@ -279,6 +279,8 @@ export const projects = {
     noCost: "—",
   },
   projectsUi: {
+    hostOffline:
+      "{host} is offline. Any projects shown are the last read; registering, editing and saving the limit need it back.",
     title: "Projects of {host}",
     list: "Projects",
     automations: "Automations of {name}",
