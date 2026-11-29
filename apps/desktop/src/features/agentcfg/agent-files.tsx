@@ -449,6 +449,8 @@ export function AgentFiles(
     else action();
   };
 
+  /** Reads can overlap, and a new file or a reload can come while one is out: only the latest request to open is heard (#4982). */
+  const latestOpen = useRef(0);
   const show = (file: Opened, content: string) => {
     setShown((n) => n + 1);
     setOpened(file);
@@ -459,13 +461,14 @@ export function AgentFiles(
   };
 
   const read = async (item: AgentCfgItem) => {
+    const mine = ++latestOpen.current;
     const result = await store.hostCommand(hostId, "agentcfg.read", {
       projectId,
       kind,
       path: item.path,
       origin: item.origin,
     });
-    if (result) {
+    if (result && mine === latestOpen.current) {
       show(
         {
           path: item.path,
@@ -485,6 +488,7 @@ export function AgentFiles(
     const path = newPath(kind, typed);
     if (!path) return;
     replacing(() => {
+      latestOpen.current++;
       show(
         { path, origin: "project", readOnly: false, hash: null, saved: "" },
         template(kind, typed),
@@ -523,7 +527,10 @@ export function AgentFiles(
 
   const reload = () => {
     if (!opened || !stale) return;
-    replacing(() => show({ ...opened, hash: stale.hash, saved: stale.content }, stale.content));
+    replacing(() => {
+      latestOpen.current++;
+      show({ ...opened, hash: stale.hash, saved: stale.content }, stale.content);
+    });
   };
 
   const originLabel = (origin: Origin) =>
