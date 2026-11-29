@@ -197,7 +197,10 @@ function FileDiff(
       return (
         // biome-ignore lint/suspicious/noArrayIndexKey: rows are immutable and ordered
         <tr key={i} className="bg-muted text-muted-foreground">
-          <td colSpan={props.mode === "split" ? 2 : 1} className="px-2 py-0.5">
+          <td
+            colSpan={props.mode === "split" ? 2 : 1}
+            className="whitespace-pre-wrap break-all px-2 py-0.5"
+          >
             {row.header}
           </td>
         </tr>
@@ -293,7 +296,7 @@ export function DiffView(
       {props.files.map((file, index) => (
         <div key={`${file.path}:${file.uncommitted}`} className="flex flex-col gap-2">
           <Inline>
-            <h4 className="font-medium font-mono text-xs">{file.path}</h4>
+            <h4 className="min-w-0 break-all font-medium font-mono text-xs">{file.path}</h4>
             {/* A path can be listed twice (committed and not): its comments are marked once. */}
             {props.files.findIndex((f) => f.path === file.path) === index && (
               <PrCommentsMark path={file.path} marks={props.prComments} />
