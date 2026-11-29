@@ -110,6 +110,7 @@ export const plugins = {
     installHint:
       "Veja o que o plugin traz antes de instalar. A confirmação vale para este conteúdo.",
     installed: "Instalado.",
+    previewFailed: "Não foi possível ler do host o conteúdo de {name}.",
     noPreview:
       "O conteúdo de {name} não pode ser mostrado antes de instalar: o plugin vem de outro repositório.",
     validateRefused: "O validate recusou o plugin:",

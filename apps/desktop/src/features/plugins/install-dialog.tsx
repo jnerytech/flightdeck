@@ -32,12 +32,14 @@ export function InstallDialog(
 ) {
   const t = useT();
   const { store, hostId, source } = props;
-  const [preview, setPreview] = useState<PluginPreview | null>(null);
+  /** `undefined` until the host answers; `null` when it refused the preview. */
+  const [preview, setPreview] = useState<PluginPreview | null | undefined>(undefined);
   const [change, setChange] = useState<PluginChange | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    void store.hostCommand(hostId, "plugins.preview", source).then(setPreview);
+    // The dialog says a refusal itself: a toast's retry would run the preview and drop its answer.
+    void store.hostCommand(hostId, "plugins.preview", source, { retry: false }).then(setPreview);
   }, [store, hostId, source]);
 
   const name = preview?.plugin ?? ("plugin" in source ? source.plugin : source.dir);
@@ -83,7 +85,12 @@ export function InstallDialog(
           <DialogTitle>{t("pluginsUi.install", { name: shortName })}</DialogTitle>
           <DialogDescription>{t("pluginsUi.installHint")}</DialogDescription>
         </DialogHeader>
-        {preview === null && <LoadingState label={t("agent.loading")} />}
+        {preview === undefined && <LoadingState label={t("agent.loading")} />}
+        {preview === null && (
+          <InlineNotice tone="error">
+            {t("pluginsUi.previewFailed", { name: shortName })}
+          </InlineNotice>
+        )}
         {preview?.hash === null && (
           <InlineNotice tone="error">{t("pluginsUi.noPreview", { name: shortName })}</InlineNotice>
         )}

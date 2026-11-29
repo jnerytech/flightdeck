@@ -60,6 +60,11 @@ const calls = (fake: FakeCli) => fake.calls().map((c) => c.join(" "));
 const changes = (fake: FakeCli) =>
   calls(fake).filter((c) => /^plugin (update|uninstall|marketplace (add|remove|update))/.test(c));
 const dialog = (name: string) => screen.queryByRole("dialog", { name });
+/** The marketplace buttons answer again: no change is running (#4656). */
+const marketplaceButtonsOn = () =>
+  screen
+    .queryByRole("button", { name: "Remover marketplace acme" })
+    ?.getAttribute("aria-disabled") === null;
 /** The text of every error notice on the page, as strings: a failed check never prints a DOM node. */
 const alerts = () => screen.queryAllByRole("alert").map((node) => node.textContent ?? "");
 
@@ -200,6 +205,7 @@ describe("plugins-ui: a change the CLI refuses says why (#4490)", () => {
     await click("Atualizar marketplace acme");
     expect(await settleMaybe(() => alerts().some((text) => text.includes("sem rede")))).toBe(true);
     expect(alerts()).toEqual(["sem rede"]);
+    await settle(() => marketplaceButtonsOn());
     await click("Remover marketplace acme");
     await click("Remover", "button");
     expect(await settleMaybe(() => alerts().length === 0)).toBe(true);
@@ -230,8 +236,11 @@ describe("plugins-ui: marketplaces", () => {
     expect(changes(fake)).toEqual([]);
     await click("Adicionar marketplace");
     await click("Adicionar", "button");
+    // One change at a time on a host (#4656): the next one starts when the last one is done.
+    await settle(() => changes(fake).length === 1 && marketplaceButtonsOn());
     await click("Remover marketplace acme");
     await click("Remover", "button");
+    await settle(() => changes(fake).length === 2 && marketplaceButtonsOn());
     await click("Atualizar marketplace acme");
     await settle(() => changes(fake).length === 3);
     expect(changes(fake)).toEqual([
