@@ -207,18 +207,41 @@ describe("projetos-lista-ui: the Projects overview", () => {
     },
   );
 
-  // #4825: Try again must leave the focus on the page title, not on the body.
-  test("after Try again the focus is on the page title", async () => {
+  // #4825: Try again leaves the focus on the page title once the notice is gone, and on Try again while it stays.
+  test("after Try again the focus is on the page title once the hosts answer", async () => {
     const { store, view, state } = setup();
-    store.palette.load = async () => {};
-    render(view({ ...state, projects: {}, projectsFailed: { h1: true } } as never));
+    let loaded = false;
+    store.palette.load = async () => {
+      loaded = true;
+    };
+    const { rerender } = render(
+      view({ ...state, projects: {}, projectsFailed: { h1: true } } as never),
+    );
     await waitFor(() => expect(screen.queryByRole("button", { name: "Try again" })).not.toBeNull());
     const retry = screen.getByRole("button", { name: "Try again" });
     retry.focus();
     fireEvent.click(retry);
+    await waitFor(() => expect(loaded).toBe(true));
+    await act(async () => rerender(view(state)));
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
     const title = document.querySelector("[data-slot=page-title]");
     expect(title).not.toBeNull();
-    await waitFor(() => expect(document.activeElement === title).toBe(true));
+    expect(document.activeElement === title).toBe(true);
+  });
+
+  test("after a Try again that leaves a host failed the focus stays on Try again", async () => {
+    const { store, view, state } = setup();
+    let loads = 0;
+    store.palette.load = async () => void loads++;
+    render(view({ ...state, projects: {}, projectsFailed: { h1: true } } as never));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Try again" })).not.toBeNull());
+    const retry = screen.getByRole("button", { name: "Try again" });
+    const before = loads;
+    retry.focus();
+    fireEvent.click(retry);
+    await waitFor(() => expect(loads).toBeGreaterThan(before));
+    await act(async () => {});
+    expect(document.activeElement === screen.getByRole("button", { name: "Try again" })).toBe(true);
   });
 
   test("a failed host that is offline says it is offline, not that its read failed, and its projects that loaded still show", async () => {

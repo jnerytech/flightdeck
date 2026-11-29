@@ -122,6 +122,32 @@ describe.each([
     expect(title).not.toBeNull();
     expect(document.activeElement === title).toBe(true);
   });
+
+  // A retry that fails again keeps its notice: the focus is back on Try again, not left on the title.
+  test.each([
+    ["the page", undefined],
+    ["the picker of Board", "board"],
+  ] as const)(
+    "after a failed Try again on %s the focus stays on Try again",
+    async (_name, focus) => {
+      let asked = 0;
+      mount(
+        (kind) => {
+          if (kind === "project.list") asked++;
+          return kind === "project.list" ? null : {};
+        },
+        { language, focus },
+      );
+      await settle(() => screen.queryByRole("button", { name: words.retry }) !== null);
+      const retry = screen.getByRole("button", { name: words.retry });
+      retry.focus();
+      await press(retry);
+      await settle(() => asked === 2);
+      await act(async () => {});
+      const again = screen.getByRole("button", { name: words.retry });
+      expect(document.activeElement === again).toBe(true);
+    },
+  );
 });
 
 describe("host projects page: a failed read next to the rest of the page", () => {
