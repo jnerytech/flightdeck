@@ -147,12 +147,12 @@ export function PaletteScopeChips(
           type="button"
           variant="secondary"
           size="sm"
-          className="h-6 gap-1 rounded-full px-2 text-xs"
+          className="h-6 max-w-full gap-1 rounded-full px-2 text-xs"
           aria-label={t("palette.removeFilter", { what: `${chip.kind} ${chip.name}` })}
           onClick={() => props.onRemove(chip.key)}
         >
-          {chip.name}
-          <X aria-hidden="true" className="size-3" />
+          <span className="truncate">{chip.name}</span>
+          <X aria-hidden="true" className="size-3 shrink-0" />
         </Button>
       ))}
       <Button
