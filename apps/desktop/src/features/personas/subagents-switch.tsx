@@ -1,9 +1,8 @@
 import type { PersonaSubagentsMode } from "@flightdeck/protocol";
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useT } from "@/i18n/context";
 import type { AppStore } from "@/lib/app-store";
 import { cn } from "@/lib/utils";
-import { useRetryFocus } from "@/shared/hooks/index.ts";
 import { ErrorState } from "@/shared/layout/index.ts";
 
 const SELECT =
@@ -20,7 +19,9 @@ export function SubagentsSwitch(
   const [mode, setMode] = useState<PersonaSubagentsMode | null>(null);
   /** The host refused the read of the project: the switch has no value to show (#4712). */
   const [failed, setFailed] = useState(false);
-  const retryFocus = useRetryFocus();
+  const select = useRef<HTMLSelectElement>(null);
+  // Try again removed the button that had the focus: once the read gives the switch back, it gets it.
+  const refocus = useRef(false);
   const read = useCallback(async () => {
     const projects = await store.projectList.load(hostId);
     setFailed(projects === null);
@@ -30,6 +31,11 @@ export function SubagentsSwitch(
   useEffect(() => {
     void read();
   }, [read]);
+  useEffect(() => {
+    if (!refocus.current || failed || mode === null) return;
+    refocus.current = false;
+    select.current?.focus();
+  }, [failed, mode]);
   const change = async (next: PersonaSubagentsMode) => {
     const saved = await store.hostCommand(hostId, "project.update", {
       projectId,
@@ -39,20 +45,22 @@ export function SubagentsSwitch(
   };
   if (failed) {
     return (
-      <div ref={retryFocus.holder} tabIndex={-1}>
-        <ErrorState
-          message={t("personas.subagents.loadFailed")}
-          retryLabel={t("personas.subagents.retry")}
-          onRetry={() => void retryFocus.retry(read)}
-        />
-      </div>
+      <ErrorState
+        message={t("personas.subagents.loadFailed")}
+        retryLabel={t("personas.subagents.retry")}
+        onRetry={() => {
+          refocus.current = true;
+          void read();
+        }}
+      />
     );
   }
   return (
-    <div ref={retryFocus.holder} tabIndex={-1} className="flex flex-col gap-1 text-sm">
+    <div className="flex flex-col gap-1 text-sm">
       <label htmlFor={`${id}-subagents`}>{t("personas.subagents.label")}</label>
       <select
         id={`${id}-subagents`}
+        ref={select}
         className={cn(SELECT, "self-start")}
         aria-describedby={`${id}-hint`}
         value={mode ?? "all"}
