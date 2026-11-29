@@ -42,7 +42,9 @@ export function ShortcutSection(
   }, [settings.globalShortcut, shortcut, t, props.onDraft]);
   return (
     <Panel title={t("prefs.shortcut")}>
-      {settings.shortcutProblem && <InlineNotice>{settings.shortcutProblem}</InlineNotice>}
+      {settings.shortcutProblem && (
+        <InlineNotice tone="error">{settings.shortcutProblem}</InlineNotice>
+      )}
       <Form variant="inline" onSubmit={() => props.onGlobalShortcut(shortcut)}>
         <Field
           label={t("prefs.shortcutKeys")}
