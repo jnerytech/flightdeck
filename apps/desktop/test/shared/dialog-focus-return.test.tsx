@@ -9,7 +9,7 @@ registerDom();
 const { act, cleanup, fireEvent, render, within } = await import("@testing-library/react");
 const screen = liveScreen(within);
 const { TContext } = await import("../../src/i18n/context.tsx");
-const { Dialog, DialogTitle } = await import("../../src/components/ui/dialog.tsx");
+const { Dialog, DialogTitle, DialogTrigger } = await import("../../src/components/ui/dialog.tsx");
 const { AppDialogContent, ConfirmDialog } = await import("../../src/shared/feedback/index.ts");
 
 afterEach(cleanup);
@@ -152,5 +152,32 @@ describe("a dialog gives the focus back (#4855)", () => {
     expect(await settleMaybe(() => screen.queryByRole("dialog") === null)).toBe(true);
     await settleMaybe(() => false, 200);
     expect(focused()).toBe("#app-content");
+  });
+});
+
+function TriggerPage() {
+  return (
+    <TContext.Provider value={translator("en")}>
+      <main id="app-content" tabIndex={-1}>
+        <Dialog>
+          <DialogTrigger>Open</DialogTrigger>
+          <AppDialogContent aria-describedby={undefined}>
+            <DialogTitle>Rename</DialogTitle>
+          </AppDialogContent>
+        </Dialog>
+      </main>
+    </TContext.Provider>
+  );
+}
+
+describe("a dialog with a Trigger keeps Radix's own return (#4855)", () => {
+  test("the trigger gets the focus back even when the click never focused it", async () => {
+    render(<TriggerPage />);
+    // A click does not focus a button everywhere (Safari, a synthetic click): the page body holds the focus.
+    await press("Open");
+    expect(await settleMaybe(() => screen.queryByRole("dialog") !== null)).toBe(true);
+    await press("Close");
+    expect(await settleMaybe(() => screen.queryByRole("dialog") === null)).toBe(true);
+    expect(await settleMaybe(() => focused() === "button:Open", 500)).toBe(true);
   });
 });
