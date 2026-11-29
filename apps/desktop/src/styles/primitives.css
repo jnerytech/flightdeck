@@ -8,8 +8,8 @@
   background-color: oklch(0 0 0 / 60%);
   backdrop-filter: blur(1px);
 }
-[data-slot="dialog-content"],
-[data-slot="alert-dialog-content"] {
+[data-slot="alert-dialog-content"],
+[data-slot="dialog-content"] {
   inset: 0;
   margin: auto;
   translate: none;
