@@ -10,6 +10,17 @@ export const focusLost = () => {
 };
 
 /**
+ * A control that leaves the page when it is pressed (Try again, a one-time suggestion) takes the focus
+ * with it, and the next Tab starts at the top of the app. This puts the focus on the title of the page
+ * that holds the control, a stop that is never in the Tab order (#1546). Call it from the press, while
+ * the control still holds the focus; a focus that is elsewhere is left alone.
+ */
+export function focusPageTitle(from: Element | null = document.activeElement) {
+  if (from !== document.activeElement) return;
+  from?.closest("[data-slot=page]")?.querySelector<HTMLElement>("[data-slot=page-title]")?.focus();
+}
+
+/**
  * A step that opens a page (Test and add, Add project, opening a card) removes the control that had
  * the focus, so the browser leaves it on the page body: a screen reader says nothing about the new
  * page and the next Tab starts at the top of the app (#1546). When `navKey` changes and the focus was

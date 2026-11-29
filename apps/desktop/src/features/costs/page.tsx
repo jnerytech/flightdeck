@@ -8,7 +8,7 @@ import { useProjectLabels } from "@/hooks/use-project-labels";
 import { useT } from "@/i18n/context";
 import { useStoreSlice } from "@/lib/use-store";
 import { ActionButton, InlineNotice } from "@/shared/feedback/index.ts";
-import { useMinLoading } from "@/shared/hooks/index.ts";
+import { focusPageTitle, useMinLoading } from "@/shared/hooks/index.ts";
 import { EmptyState, ErrorState, LoadingState, Page, Panel } from "@/shared/layout/index.ts";
 import type { AppStore } from "../../lib/app-store.ts";
 import { hasFeature } from "../../lib/version.ts";
@@ -233,7 +233,10 @@ export const CostsPage = memo(function CostsPage(props: {
           <ErrorState
             message={t("costsUi.failed")}
             retryLabel={t("costsUi.retry")}
-            onRetry={reload}
+            onRetry={() => {
+              focusPageTitle();
+              reload();
+            }}
           />
         )}
         {refreshing && (
@@ -253,7 +256,13 @@ export const CostsPage = memo(function CostsPage(props: {
             title={t("costsUi.empty")}
             action={
               period === "today" || period === "7d" ? (
-                <Button variant="outline" onClick={() => setPeriod("30d")}>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    focusPageTitle();
+                    setPeriod("30d");
+                  }}
+                >
                   {t("costsUi.emptyAction")}
                 </Button>
               ) : undefined
