@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useT } from "@/i18n/context";
 import { cn } from "@/lib/utils";
-import { ShortArea } from "@/shared/layout/index.ts";
+import { ShortArea, Stack } from "@/shared/layout/index.ts";
 import { useHeight, useWidth } from "@/shared/lib/index.ts";
 
 /** Below this width of the header's own box it is one line and the actions fold into a menu. */
@@ -104,6 +104,12 @@ export function SessionHeader(
               aria-label={t("session.moreActions")}
               className="flex w-auto max-w-[calc(100vw-2rem)] flex-col gap-2"
             >
+              {/* The tooltip of the title is out of reach of a keyboard or a touch screen (#4763). */}
+              {props.subtitle && (
+                <Stack gap={1} className="min-w-0 break-all text-muted-foreground text-xs">
+                  {props.subtitle}
+                </Stack>
+              )}
               {props.actions}
               {props.extra}
             </PopoverContent>
