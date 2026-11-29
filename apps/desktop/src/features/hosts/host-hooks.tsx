@@ -156,6 +156,12 @@ export function useHostHooks(
       destructive={confirming === "uninstall"}
       onConfirm={() => void apply()}
       onCancel={() => setConfirming(null)}
+      // The pressed button is off while its write runs, so the dialog's own return would drop the focus on
+      // the page: a cancel goes back to the button, and a confirmation leaves it to the effect that runs
+      // when the write ends (#4997).
+      onRestoreFocus={(confirmed) => {
+        if (!confirmed) buttons.current[confirming]?.focus();
+      }}
     />
   );
   return { refresh, section, dialog };
