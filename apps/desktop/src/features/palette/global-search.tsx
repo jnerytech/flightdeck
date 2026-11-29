@@ -260,7 +260,11 @@ function HistoryHits(
           <span key={id}>{t("searchUi.searching", { host: props.name(id) })}</span>
         ))}
         {search.silent.map((id) => (
-          <span key={id}>{t("searchUi.silent", { host: props.name(id) })}</span>
+          <span key={id}>
+            {t(search.refused?.includes(id) ? "searchUi.refused" : "searchUi.silent", {
+              host: props.name(id),
+            })}
+          </span>
         ))}
       </output>
       {search.hits.length > 0 && (

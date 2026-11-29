@@ -97,6 +97,7 @@ export const shortcuts = {
     history: "History",
     searching: "{host}: searching…",
     silent: "{host}: no answer",
+    refused: "{host}: refused the search",
     results: "Search results",
     noMatch: "Nothing matches “{query}”. Press Enter to search the history.",
     noAnswer: "No host answered the history search for “{query}”.",
