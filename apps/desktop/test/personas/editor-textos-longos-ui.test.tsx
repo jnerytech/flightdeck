@@ -39,7 +39,8 @@ const persona: AppPersona = {
   model: LONG,
   effort: null,
   tools: [`mcp__${LONG}`],
-  permissionMode: "plan",
+  // A mode this app does not know (a newer host) is shown as stored.
+  permissionMode: `a-mode-from-a-newer-host-${"x".repeat(60)}` as never,
   hash: null,
   scope: "host",
   trusted: true,
@@ -73,16 +74,16 @@ function mount(lang: "en" | "pt-BR", refusal?: string) {
 }
 
 describe.each(["en", "pt-BR"] as const)("persona-editor-long-text (%s)", (lang) => {
-  test("the lines of the preview that name the model and the tools let a long word break", () => {
+  test("the lines of the preview that name the model, the tools and the mode let a long word break", () => {
     const w = mount(lang);
     const region = screen.getByRole("region", { name: w.preview });
     const lines = [...region.querySelectorAll("p")].filter((p) =>
-      /very-long-path-segment/.test(p.textContent ?? ""),
+      /very-long-path-segment|a-mode-from-a-newer-host/.test(p.textContent ?? ""),
     );
     expect({
       shown: lines.length,
       allBreak: lines.every((line) => breaks(line)),
-    }).toEqual({ shown: 2, allBreak: true });
+    }).toEqual({ shown: 3, allBreak: true });
   });
 
   test("a refusal with a long word in it breaks inside the panel", async () => {
