@@ -236,7 +236,10 @@ export function BackupSchedulePanel(props: Readonly<{ store: AppStore }>) {
                     className="hit-control"
                     name={`${id}-target`}
                     checked={schedule.target === target}
-                    onChange={() => scheduler.setTarget(target)}
+                    onChange={() => {
+                      setTrouble(null);
+                      scheduler.setTarget(target);
+                    }}
                   />
                   {t(`backupSchedule.target.${target}`)}
                 </label>
