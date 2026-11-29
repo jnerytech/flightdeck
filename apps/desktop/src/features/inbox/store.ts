@@ -147,10 +147,10 @@ export class InboxSlice {
   /** Sends a notification of the app's own and says whether the system showed it. */
   async sendTest(): Promise<"delivered" | "blocked"> {
     const t = this.core.t();
-    const shown = await this.core.show({
-      title: t("notify.testTitle"),
-      body: t("notify.testBody"),
-    });
+    // A platform that fails to ask the system (the permission plugin threw) is a test that was not shown (#4665).
+    const shown = await this.core
+      .show({ title: t("notify.testTitle"), body: t("notify.testBody") })
+      .catch(() => false);
     if (shown) this.soundPlayer();
     return shown ? "delivered" : "blocked";
   }
