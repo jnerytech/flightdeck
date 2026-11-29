@@ -129,6 +129,7 @@ export const notifications = {
     chooseFile: "Choose a sound file",
     notAudio: "That is not a sound file (MP3, WAV, OGG, M4A, AAC or FLAC).",
     tooLarge: "That file is too large to keep (about 400 KB at most).",
+    unreadable: "That file could not be read. Try again or choose another file.",
     test: "Send test notification",
     delivered: "Delivered.",
     notShown: "Not displayed.",

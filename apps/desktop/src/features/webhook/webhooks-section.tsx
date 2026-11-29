@@ -308,7 +308,8 @@ export function WebhooksSection(props: Readonly<{ store: AppStore }>) {
                             aria-label={t("webhooks.test", { name: target.name })}
                             aria-busy={testing.busy && testingId === target.id ? true : undefined}
                             // With no online host that can post a test could only fail: the notice says why (#4403).
-                            disabled={!canPost}
+                            // While another row's test is out, a press would be swallowed: the row's own busy label says why (#4743).
+                            disabled={!canPost || (testing.busy && testingId !== target.id)}
                             aria-describedby={canPost ? undefined : noHostId}
                             onClick={() => testing.run(() => test(target))}
                           >
