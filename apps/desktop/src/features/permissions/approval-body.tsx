@@ -91,7 +91,7 @@ export function CardTitle(props: Readonly<{ asks: boolean; plan: boolean; tool: 
   if (plan) return <strong>{t("approval.planTitle")}</strong>;
   return (
     <>
-      {t("approval.title")} <strong>{tool}</strong>
+      {t("approval.title")} <strong className="break-words">{tool}</strong>
     </>
   );
 }
