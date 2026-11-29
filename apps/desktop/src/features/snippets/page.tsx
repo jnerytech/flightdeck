@@ -7,7 +7,7 @@ import { selectedClient, tagsFirst } from "@/features/clients/index.ts";
 import { useT } from "@/i18n/context";
 import { useStoreSlice } from "@/lib/use-store";
 import { ActionButton, ConfirmDialog } from "@/shared/feedback/index.ts";
-import { useMinLoading } from "@/shared/hooks/index.ts";
+import { focusLost, useMinLoading } from "@/shared/hooks/index.ts";
 import {
   EmptyState,
   ErrorState,
@@ -141,6 +141,16 @@ export const SnippetsPage = memo(function SnippetsPage(props: {
     }
   };
 
+  /** Trust was just answered: the next file the page reads is the trusted one, and Trust the file is gone with it. */
+  const trustAnswered = useRef(false);
+  // Trust the file leaves with the answer and takes the focus: it goes to the search field, which stays (#4882).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the file read after the answer is the trigger
+  useEffect(() => {
+    if (!trustAnswered.current) return;
+    trustAnswered.current = false;
+    if (focusLost()) searchRef.current?.focus();
+  }, [file]);
+
   const trust = async () => {
     if (!hostId || !file || !project) return;
     // With a device enrolled the person signs the folder and the hash in the system's dialog; a no, or a
@@ -154,7 +164,9 @@ export const SnippetsPage = memo(function SnippetsPage(props: {
     }
     if (made.kind === "declined") return;
     const trusted = await store.hostCommand(hostId, "snippets.trust", made.payload);
-    if (trusted) await reload();
+    if (!trusted) return;
+    trustAnswered.current = true;
+    await reload();
   };
 
   /** What the page shows: nothing while it waits or after a refusal, and no host means no snippets to wait for. */
@@ -286,7 +298,9 @@ export const SnippetsPage = memo(function SnippetsPage(props: {
       {file && (
         <div className="flex flex-col gap-2 rounded-lg border p-3 text-sm">
           <p className="break-all font-mono">{t("snippets.file.path", { path: file.path })}</p>
-          <p>{file.trusted ? t("snippets.file.trusted") : t("snippets.file.untrusted")}</p>
+          <p role="status">
+            {file.trusted ? t("snippets.file.trusted") : t("snippets.file.untrusted")}
+          </p>
           {!file.trusted && (
             <ActionButton size="sm" variant="outline" className="self-start" onClick={trust}>
               {t("snippets.file.trust")}
