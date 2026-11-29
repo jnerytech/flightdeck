@@ -119,7 +119,11 @@ export class HistorySlice {
         let refused = false;
         const result = await withTimeout(request, timeoutMs).catch((error: unknown) => {
           // The host's own refusal, matched by name: importing `RequestError` from hosts closes an import cycle.
-          refused = error instanceof Error && error.name === "RequestError";
+          // A connection lost mid-search is also a `RequestError`, coded `offline`: the host never saw the query.
+          refused =
+            error instanceof Error &&
+            error.name === "RequestError" &&
+            (error as { code?: string }).code !== "offline";
           return null;
         });
         // A newer search replaced this one.
