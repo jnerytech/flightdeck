@@ -87,6 +87,15 @@ export function HistoryList(
   /** Ends the wait of a Try again when the read it started answers. */
   const answered = useRef<(() => void) | null>(null);
   const { t } = store.i18n;
+  /** Runs a change that reads the list again, and gives the focus back once the read is over: the button that asked for it is gone by then. */
+  const thenFocus = (change: () => void) =>
+    void retryFocus.retry(
+      () =>
+        new Promise<void>((done) => {
+          answered.current = done;
+          change();
+        }),
+    );
   /** Lines or cards: the same choice as the hub's. */
   const [view, setView] = useState<HubView>(() => store.viewPrefs.hubView());
   /** Estimated cost by session id (hosts with costs); asked only for the cards. */
@@ -157,18 +166,22 @@ export function HistoryList(
     filtered: Object.keys(filter).length > 0,
   });
   /** Every filter back to empty, and the list read again without them. */
-  const clearFilters = () => {
-    const empty: Draft = { cwd: "", projectKey: "", from: "", to: "", origin: "" };
-    setDraft(empty);
-    setReversed(false);
-    setFilter(toFilter(empty));
-  };
+  const clearFilters = () =>
+    thenFocus(() => {
+      const empty: Draft = { cwd: "", projectKey: "", from: "", to: "", origin: "" };
+      setDraft(empty);
+      setReversed(false);
+      setFilter(toFilter(empty));
+    });
+  const showAutomated = () => thenFocus(() => setHideAutomated(false));
   const clearProject = () => {
     const next = { ...draft, projectKey: "" };
     // A reversed period is said, not sent; the chip stays until the dates are fixed.
     if (periodReversed(next)) return setReversed(true);
-    setDraft(next);
-    apply(next);
+    thenFocus(() => {
+      setDraft(next);
+      apply(next);
+    });
   };
 
   return (
@@ -253,7 +266,7 @@ export function HistoryList(
               <span className="text-muted-foreground text-xs">
                 {t("historyUi.automatedHidden", { count: automatedCount })}
               </span>
-              <Button variant="link" size="sm" onClick={() => setHideAutomated(false)}>
+              <Button variant="link" size="sm" onClick={showAutomated}>
                 {t("historyUi.showAutomated")}
               </Button>
             </>
@@ -267,15 +280,7 @@ export function HistoryList(
             message={t("historyUi.loadFailed")}
             retryLabel={t("historyUi.retry")}
             // A copy of the applied filters is a new value, so the effect reads once more.
-            onRetry={() =>
-              void retryFocus.retry(
-                () =>
-                  new Promise<void>((done) => {
-                    answered.current = done;
-                    setFilter({ ...filter });
-                  }),
-              )
-            }
+            onRetry={() => thenFocus(() => setFilter({ ...filter }))}
           />
         )}
         {/* Issue #180: an empty list says why: the hidden automated runs, the filters, or nothing yet. */}
@@ -284,7 +289,7 @@ export function HistoryList(
             icon={History}
             title={t("historyUi.emptyAutomated", { count: automatedCount })}
             action={
-              <Button variant="link" onClick={() => setHideAutomated(false)}>
+              <Button variant="link" onClick={showAutomated}>
                 {t("historyUi.showAutomated")}
               </Button>
             }
