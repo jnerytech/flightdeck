@@ -56,7 +56,7 @@ const CHORD_ROUTES: Record<string, Route> = {
   "go-settings": { name: "settings" },
 };
 
-/** Ctrl+K, the tab shortcuts, Alt+Shift+C and Alt+←/→: what the whole app answers to. */
+/** Ctrl+K, the tab shortcuts, Alt+Shift+C and Alt+←/→ (unless a screen took the keys, as the tiles do): what the whole app answers to. */
 function windowShortcut(e: KeyboardEvent, store: AppStore): void {
   const mod = e.ctrlKey || e.metaKey;
   const key = e.key.toLowerCase();
@@ -68,7 +68,7 @@ function windowShortcut(e: KeyboardEvent, store: AppStore): void {
   } else if (e.altKey && e.shiftKey && key === "c") {
     e.preventDefault();
     store.clientScope.next();
-  } else if (e.altKey && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+  } else if (!e.defaultPrevented && e.altKey && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
     e.preventDefault();
     if (e.key === "ArrowLeft") store.router.back();
     else store.router.forward();
