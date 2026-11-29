@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { liveScreen, registerDom } from "../dom.ts";
 import { memoryPlatform } from "../fixtures.ts";
+import { waiter } from "../wait.ts";
 
 registerDom();
 const { cleanup, render, within } = await import("@testing-library/react");
@@ -20,11 +21,12 @@ const breaks = (el: Element | null) => BREAKS.test(el?.getAttribute("class") ?? 
 function open(
   search: { query: string; silent?: string[]; refused?: string[] } | null,
   route?: object,
+  unread: string[] = [],
 ) {
   const store = new AppStore(memoryPlatform(false, "en").platform, { baseDelayMs: 600_000 });
   store.i18n.start();
   store.palette.load = (async () => {}) as never;
-  store.palette.loadAndReport = (async () => ({ unread: [] })) as never;
+  store.palette.loadAndReport = (async () => ({ unread })) as never;
   store.palette.recents = () => [];
   if (route) store.router.push(route as never);
   const state = {
@@ -94,5 +96,23 @@ describe("palette-long-text: a long unbroken word in the palette's own lines sta
       chipFits: chip.hasAttribute("data-name-button"),
       nameCut: breaks(name),
     }).toEqual({ chipFits: true, nameCut: true });
+  });
+
+  test("the line of the hosts the palette could not read breaks", async () => {
+    open({ query: "q" }, undefined, ["h1"]);
+    const settle = waiter(5000);
+    const unreadLines = () =>
+      [...document.querySelectorAll("output:not([data-slot])")].filter((el) =>
+        el.textContent?.includes(WORD),
+      );
+    await settle(() => unreadLines().length === 1);
+    const line = unreadLines();
+    expect(line.every(breaks)).toBe(true);
+  });
+
+  test("a chip whose name is cut shows the whole name in its tooltip", () => {
+    open(null, { name: "board", host: "h1", projectId: "p1" });
+    const chip = screen.getAllByRole("button", { name: /Remove filter/ })[0] as HTMLElement;
+    expect(chip.getAttribute("title") ?? "").toContain(WORD);
   });
 });
