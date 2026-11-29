@@ -6,6 +6,7 @@ import { Dialog, DialogDescription, DialogHeader, DialogTitle } from "@/componen
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useT } from "@/i18n/context";
+import { refusalText } from "@/i18n/errors.ts";
 import { useStoreSlice } from "@/lib/use-store";
 import { AppDialogContent, ConfirmDialog, InlineNotice } from "@/shared/feedback/index.ts";
 import {
@@ -91,9 +92,9 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
   const [asking, setAsking] = useState<Asking | null>(null);
   const [source, setSource] = useState("");
   /**
-   * Why the CLI refused the last remove or marketplace change: shown until the next one (#4490). These four
-   * answer `ok`, `failed` or, when the marketplace declares a command the page cannot accept,
-   * `needs-command-confirmation`; the last two show the CLI's message.
+   * Why the host refused the last remove, marketplace change or pin: shown until the next one (#4490). The
+   * CLI's changes answer `ok`, `failed` or, when the marketplace declares a command the page cannot accept,
+   * `needs-command-confirmation`; the last two show the CLI's message. A refused pin is the host's own refusal.
    */
   const [refusal, setRefusal] = useState<string | null>(null);
   /** A change is running on the host: its buttons wait, so a second click cannot run it twice. */
@@ -124,7 +125,12 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
   const pin = async (plugin: InstalledPlugin) => {
     if (!hostId) return;
     await whileChanging(async () => {
-      await store.hostCommand(hostId, "plugins.pin", { plugin: plugin.id, pinned: !plugin.pinned });
+      // The page says a refusal itself, with the host's reason: a toast's retry would drop it.
+      const result = await store.hostRequest(hostId, "plugins.pin", {
+        plugin: plugin.id,
+        pinned: !plugin.pinned,
+      });
+      setRefusal(result.ok ? null : refusalText(result.code, result.message, t, result));
       await reload();
     });
   };

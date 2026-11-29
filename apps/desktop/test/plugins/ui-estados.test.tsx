@@ -26,6 +26,8 @@ const WORDS = {
     previewFailed: "The content of outro could not be read from the host.",
     remove: "Remove deploy-tools",
     removePlugin: "Remove plugin",
+    offline:
+      "The host is offline: check that the daemon runs there (flightdeckd start) and that the network reaches its address.",
   },
   "pt-BR": {
     noHost: "Nenhum host online guarda plugins. Ligue um host que os tenha para vê-los aqui.",
@@ -38,6 +40,8 @@ const WORDS = {
     previewFailed: "Não foi possível ler do host o conteúdo de outro.",
     remove: "Remover deploy-tools",
     removePlugin: "Remover plugin",
+    offline:
+      "O host está offline: confira se o daemon roda lá (flightdeckd start) e se a rede alcança o endereço.",
   },
 } as const;
 
@@ -54,6 +58,9 @@ const PLUGIN = {
   errors: [],
 };
 const LIST = { installed: [PLUGIN], available: [], marketplaces: [] };
+
+/** What the host says when it refuses a pin. */
+const REASON = "No installed plugin deploy-tools@acme.";
 
 /** The command types asked, in order. */
 type Asked = Array<{ type: string; options: unknown }>;
@@ -75,6 +82,14 @@ async function page(lang: Lang, online: boolean, answer: (type: string, nth: num
   ) => {
     asked.push({ type, options });
     return answer(type, asked.filter((a) => a.type === type).length);
+  }) as never;
+  // A command the page explains itself comes back as a result, with the host's reason on a refusal.
+  store.hostRequest = (async (_host: string, type: string) => {
+    asked.push({ type, options: undefined });
+    const data = answer(type, asked.filter((a) => a.type === type).length);
+    if (data !== null && typeof data === "object" && "refusedWith" in data)
+      return { ok: false, code: data.refusedWith, message: REASON };
+    return data === null ? { ok: false, code: "refused", message: REASON } : { ok: true, data };
   }) as never;
   render(
     <TContext.Provider value={store.i18n.t}>
@@ -168,5 +183,42 @@ describe.each(["en", "pt-BR"] as const)("the Plugins page states (%s)", (lang) =
     expect(asked.filter((a) => a.type === "plugins.uninstall").length).toBe(1);
     running.resolve({ outcome: "ok", message: "" });
     await settle(() => button().getAttribute("aria-disabled") === null);
+  });
+
+  test("a refused pin says why, keeps the row as it was and leaves the focus on Pin", async () => {
+    const { asked } = await page(lang, true, (type) => (type === "plugins.pin" ? null : LIST));
+    await settle(() => screen.queryByText("deploy-tools") !== null);
+    const pin = screen.queryByRole("button", { name: w.pin }) as HTMLElement;
+    pin.focus();
+    await click(w.pin);
+    const said = await settleMaybe(() =>
+      screen.queryAllByRole("alert").some((node) => node.textContent?.includes(REASON)),
+    );
+    expect(said).toBe(true);
+    expect(asked.filter((a) => a.type === "plugins.pin").length).toBe(1);
+    // Still unpinned (the same button, not "Unpin"), and the keyboard is where it was.
+    const again = screen.queryByRole("button", { name: w.pin }) as HTMLElement;
+    expect(again.getAttribute("aria-disabled")).toBeNull();
+    expect(document.activeElement === again).toBe(true);
+  });
+
+  test("a pin the host cannot be reached for says so in the page's language, and a later pin clears it", async () => {
+    let reached = false;
+    await page(lang, true, (type) => {
+      if (type !== "plugins.pin") return LIST;
+      return reached ? PLUGIN : { refusedWith: "offline" };
+    });
+    await settle(() => screen.queryByText("deploy-tools") !== null);
+    await click(w.pin);
+    const said = await settleMaybe(() =>
+      screen.queryAllByRole("alert").some((node) => node.textContent?.includes(w.offline)),
+    );
+    expect(said).toBe(true);
+    reached = true;
+    await settle(
+      () => screen.queryByRole("button", { name: w.pin })?.getAttribute("aria-disabled") === null,
+    );
+    await click(w.pin);
+    await settle(() => screen.queryByRole("alert") === null);
   });
 });
