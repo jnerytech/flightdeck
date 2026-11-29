@@ -5,7 +5,7 @@ import { HostsBanner } from "@/features/hosts/ui.ts";
 import { WorktreeChip } from "@/features/projects/ui.ts";
 import type { Density } from "@/features/shell/index.ts";
 import { TeleportMove } from "@/features/teleport/ui.ts";
-import { EmptyState, LoadingState, Page } from "@/shared/layout/index.ts";
+import { EmptyState, Inline, LoadingState, Page } from "@/shared/layout/index.ts";
 import type { AppState, AppStore } from "../../lib/app-store.ts";
 import { InlineNotice } from "../../shared/feedback/index.ts";
 import { ALL_SCOPE, awayKey } from "../costs/index.ts";
@@ -189,10 +189,27 @@ export function SessionsHub(
           <EmptyState
             icon={Server}
             title={state.hosts.length === 0 ? t("hub.noHost") : t("hub.noOnlineHost")}
+            {...(state.hosts.length > 0 && { detail: t("hub.noOnlineHostHint") })}
             action={
-              <Button onClick={() => store.router.push({ name: "add-host" })}>
-                {t("hub.addHost")}
-              </Button>
+              <Inline gap={2}>
+                {/* #4651: hosts that are paired but down are opened, not paired a second time. */}
+                {state.hosts.map((host) => (
+                  <Button
+                    key={host.id}
+                    variant="outline"
+                    aria-label={t("hub.openHost", { name: host.name })}
+                    onClick={() => store.router.push({ name: "host", host: host.id })}
+                  >
+                    {host.name}
+                  </Button>
+                ))}
+                <Button
+                  variant={state.hosts.length === 0 ? "default" : "ghost"}
+                  onClick={() => store.router.push({ name: "add-host" })}
+                >
+                  {t("hub.addHost")}
+                </Button>
+              </Inline>
             }
           />
         ) : (
