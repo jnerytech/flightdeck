@@ -286,7 +286,11 @@ export function ApprovalCard(
               reason={reason}
               reasonRef={reasonRef}
               onReason={setReason}
-              onDenying={setDenying}
+              onDenying={(on) => {
+                setDenying(on);
+                // The reason form goes with its focus: the card takes it, so A and N work again (#4905).
+                if (!on) root.current?.focus();
+              }}
               onDeny={deny}
               answers={answers}
               asks={questions !== null}
