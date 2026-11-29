@@ -2,6 +2,7 @@ import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { seedDemoHosts } from "../../src/demo/boot.ts";
 import { registerDom } from "../dom.ts";
 import { memoryPlatform } from "../fixtures.ts";
+import { settleMaybe } from "../wait.ts";
 
 registerDom();
 const { act, cleanup, fireEvent, render, screen, within } = await import("@testing-library/react");
@@ -149,6 +150,47 @@ describe("atalhos-ui: the ? sheet and the go-to chords", () => {
       });
       expect(document.activeElement).toBe(card);
       card.remove();
+      store.dispose();
+    });
+  });
+
+  describe("opened from a button, the focus goes back to that button", () => {
+    const closeWithEscape = async (press: (key: string) => Promise<void>) => {
+      expect(await settleMaybe(() => sheet() !== null, 1000)).toBe(true);
+      await press("Escape");
+      await settleMaybe(() => sheet() === null, 1000);
+    };
+
+    test("the Settings button", async () => {
+      const { store, press } = await mount();
+      await act(async () => {
+        store.router.push({ name: "settings" });
+      });
+      const button = await screen.findByRole("button", { name: "Show the keyboard shortcuts" });
+      button.focus();
+      await act(async () => void fireEvent.click(button));
+      await closeWithEscape(press);
+      expect({ closed: sheet() === null, back: document.activeElement === button }).toEqual({
+        closed: true,
+        back: true,
+      });
+      store.dispose();
+    });
+
+    test("the account menu's Keyboard shortcuts item (characterization: Radix gives the focus back too)", async () => {
+      const { store, press } = await mount();
+      const trigger = document.querySelector<HTMLElement>("[data-slot='account-trigger']");
+      trigger?.focus();
+      await act(async () => {
+        fireEvent.pointerDown(trigger as HTMLElement, { button: 0, ctrlKey: false });
+      });
+      const item = await screen.findByRole("menuitem", { name: "Keyboard shortcuts" });
+      await act(async () => void fireEvent.click(item));
+      await closeWithEscape(press);
+      expect({ closed: sheet() === null, back: document.activeElement === trigger }).toEqual({
+        closed: true,
+        back: true,
+      });
       store.dispose();
     });
   });

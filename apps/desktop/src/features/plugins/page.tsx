@@ -1,5 +1,5 @@
 import type { InstalledPlugin, PluginChange, PluginList } from "@flightdeck/protocol";
-import { memo, useCallback, useEffect, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -9,7 +9,7 @@ import { useT } from "@/i18n/context";
 import { refusalText } from "@/i18n/errors.ts";
 import { useStoreSlice } from "@/lib/use-store";
 import { AppDialogContent, ConfirmDialog, InlineNotice } from "@/shared/feedback/index.ts";
-import { useRetryFocus } from "@/shared/hooks/index.ts";
+import { focusLost, useRetryFocus } from "@/shared/hooks/index.ts";
 import {
   EmptyState,
   ErrorState,
@@ -176,14 +176,44 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
     });
     await done(t("pluginsUi.marketplaceRemoved"), result);
   };
+  /**
+   * Where a confirmed removal stood in its list. Once the lists are drawn again, a removal that took its row
+   * (and the Remove button that had the focus with it) sends the focus to the Remove of the row now at that
+   * place, or to the field above the list when it is empty; a refusal left the button, so nothing moves, and
+   * neither does focus a person put elsewhere meanwhile (#4844).
+   */
+  const removedAt = useRef<number | null>(null);
+  useEffect(() => {
+    if (changing || removedAt.current === null) return;
+    const at = removedAt.current;
+    removedAt.current = null;
+    if (!focusLost()) return;
+    const holder = retryFocus.holder.current;
+    const rows = holder?.querySelectorAll<HTMLElement>("[data-remove]") ?? [];
+    const next = rows[Math.min(at, rows.length - 1)] ?? holder?.querySelector("[data-list-field]");
+    if (next instanceof HTMLElement) next.focus();
+  }, [changing, retryFocus.holder]);
   const confirmed = async () => {
     const asked = asking;
     setAsking(null);
     if (!asked || !hostId) return;
     await whileChanging(async () => {
-      if (asked.kind === "remove") await removePlugin(hostId, asked.plugin);
-      else if (asked.kind === "add") await addMarketplace(hostId);
-      else await removeMarketplace(hostId, asked.name);
+      if (asked.kind === "remove") {
+        removedAt.current = Math.max(
+          0,
+          list?.installed.findIndex(
+            (p) => p.id === asked.plugin.id && p.scope === asked.plugin.scope,
+          ) ?? 0,
+        );
+        await removePlugin(hostId, asked.plugin);
+      } else if (asked.kind === "add") await addMarketplace(hostId);
+      else {
+        removedAt.current = Math.max(
+          0,
+          list?.marketplaces.findIndex((m) => m.name === asked.name) ?? 0,
+        );
+        await removeMarketplace(hostId, asked.name);
+      }
     });
   };
   const refreshMarketplace = async (name: string) => {
@@ -256,6 +286,7 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
                       <Inline gap={2}>
                         <Input
                           {...control}
+                          data-list-field
                           className="flex-1"
                           value={folder}
                           onChange={(e) => setFolder(e.target.value)}
@@ -278,7 +309,7 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
                     <Panel as="li" size="sm" key={`${plugin.id}/${plugin.scope}`}>
                       <Inline gap={2} className="justify-between">
                         <Inline gap={2}>
-                          <span data-name className="font-medium">
+                          <span data-name className="min-w-0 wrap-anywhere font-medium">
                             {plugin.name}
                           </span>
                           <Badge variant="secondary">{plugin.version}</Badge>
@@ -332,6 +363,7 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
                             variant="outline"
                             aria-disabled={changing || undefined}
                             className={OFF_WHILE_CHANGING}
+                            data-remove
                             aria-label={t("pluginsUi.remove", { name: plugin.name })}
                             onClick={() => ask({ kind: "remove", plugin })}
                           >
@@ -348,7 +380,7 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
                         </Inline>
                       </Inline>
                       {plugin.errors.map((error) => (
-                        <p key={error} className="text-status-needs-you text-sm">
+                        <p key={error} className="wrap-anywhere text-status-needs-you text-sm">
                           {error}
                         </p>
                       ))}
@@ -364,14 +396,21 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
                   {list.available.map((plugin) => (
                     <Panel as="li" size="sm" key={plugin.id}>
                       <Inline gap={2}>
-                        <span data-name className="font-medium">
+                        <span data-name className="min-w-0 wrap-anywhere font-medium">
                           {plugin.name}
                         </span>
                         {plugin.version && <Badge variant="secondary">{plugin.version}</Badge>}
-                        <Badge variant="outline">{plugin.marketplace}</Badge>
+                        <Badge
+                          variant="outline"
+                          className="min-w-0 shrink whitespace-normal wrap-anywhere"
+                        >
+                          {plugin.marketplace}
+                        </Badge>
                       </Inline>
                       {plugin.description && (
-                        <p className="text-muted-foreground text-sm">{plugin.description}</p>
+                        <p className="wrap-anywhere text-muted-foreground text-sm">
+                          {plugin.description}
+                        </p>
                       )}
                       <Inline>
                         <Button
@@ -399,6 +438,7 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
                       <Inline gap={2}>
                         <Input
                           {...control}
+                          data-list-field
                           className="flex-1"
                           value={source}
                           onChange={(e) => setSource(e.target.value)}
@@ -424,10 +464,15 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
                     <Panel as="li" size="sm" key={market.name}>
                       <Inline gap={2} className="justify-between">
                         <Inline gap={2}>
-                          <span data-name className="font-medium">
+                          <span data-name className="min-w-0 wrap-anywhere font-medium">
                             {market.name}
                           </span>
-                          <Badge variant="outline">{market.source}</Badge>
+                          <Badge
+                            variant="outline"
+                            className="min-w-0 shrink whitespace-normal wrap-anywhere"
+                          >
+                            {market.source}
+                          </Badge>
                           {market.origin && (
                             <span className="break-all text-muted-foreground text-sm">
                               {market.origin}
@@ -450,6 +495,7 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
                             variant="outline"
                             aria-disabled={changing || undefined}
                             className={OFF_WHILE_CHANGING}
+                            data-remove
                             aria-label={t("pluginsUi.dropMarketplace", { name: market.name })}
                             onClick={() => ask({ kind: "drop", name: market.name })}
                           >

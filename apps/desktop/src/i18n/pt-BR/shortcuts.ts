@@ -51,6 +51,12 @@ export const shortcuts = {
     boardMove: "Passar de um card a outro no board",
     boardStart: "Iniciar o card em foco",
     boardActions: "Mostrar as ações do card em foco",
+    boardMenuKey: "Mostrar as ações do card em foco, como a tecla Menu",
+    boardEdges: "Ir ao primeiro ou ao último card da coluna",
+    boardSelect: "Incluir o card em foco na seleção, ou tirá-lo",
+    boardExtend: "Estender a seleção a outro card (setas, Home, End)",
+    boardClear: "Limpar a seleção",
+    tilesMove: "Passar de um bloco de sessão a outro em um projeto",
   },
   tiles: {
     title: "Sessões lado a lado",
