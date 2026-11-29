@@ -236,7 +236,9 @@ export const SnippetUse = memo(function SnippetUse(props: {
     <Dialog open onOpenChange={(open) => !open && props.onClose()}>
       <AppDialogContent aria-describedby={undefined}>
         <DialogHeader>
-          <DialogTitle>{t("snippets.use.title", { name: snippet.name })}</DialogTitle>
+          <DialogTitle className="[overflow-wrap:anywhere]">
+            {t("snippets.use.title", { name: snippet.name })}
+          </DialogTitle>
         </DialogHeader>
         <p className="break-all font-mono text-muted-foreground text-sm">
           {snippet.run ?? snippet.text}
