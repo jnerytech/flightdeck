@@ -118,10 +118,17 @@ export function SessionComposer(props: Readonly<SessionComposerProps>) {
   /** The host refused the last send and the message is back in the box. */
   const [sendRefused, setSendRefused] = useState(false);
 
+  const { queued, enqueue, remove } = useComposerQueue({
+    send: actions.send,
+    working,
+    closed,
+    cards,
+  });
+
   const sendShown = text.trim() !== "" || attached.length > 0;
   // The button of the message card (Send, Stop, Queue) that holds the focus. These buttons leave
-  // the page when a send or the end of a turn changes what the card offers, and the focus would
-  // fall to the page body (#3813). A blur that fires because the button was removed keeps it.
+  // the page when a send, the end of a turn or the removal of a thumbnail or queued message
+  // changes what the card offers, and the focus would fall to the page body (#3813, #4701, #4702). A blur that fires because the button was removed keeps it.
   const heldButton = useRef<HTMLElement | null>(null);
   const holdFocus = {
     onFocus: (e: FocusEvent<HTMLElement>) => {
@@ -131,7 +138,7 @@ export function SessionComposer(props: Readonly<SessionComposerProps>) {
       if (e.currentTarget.isConnected) heldButton.current = null;
     },
   };
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the buttons change with these two
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the buttons change with these four
   useLayoutEffect(() => {
     const held = heldButton.current;
     // Only a focus that fell to the body when its button was removed goes to the box.
@@ -139,14 +146,7 @@ export function SessionComposer(props: Readonly<SessionComposerProps>) {
       heldButton.current = null;
       box.current?.focus();
     }
-  }, [working, sendShown]);
-
-  const { queued, enqueue, remove } = useComposerQueue({
-    send: actions.send,
-    working,
-    closed,
-    cards,
-  });
+  }, [working, sendShown, attached.length, queued.length]);
 
   const submit = () => {
     const value = text.trim();
@@ -205,6 +205,7 @@ export function SessionComposer(props: Readonly<SessionComposerProps>) {
             box.current?.focus();
           }}
           onRemove={remove}
+          hold={holdFocus}
         />
         {sendRefused && (
           <p role="alert" className="text-status-error text-xs">
@@ -216,6 +217,7 @@ export function SessionComposer(props: Readonly<SessionComposerProps>) {
           attached={attached}
           refusal={refusal}
           onRemove={(at) => setAttached((before) => before.filter((_, i) => i !== at))}
+          hold={holdFocus}
         />
         {working && <ActivityLine activity={activity} t={t} />}
         {wand && <WandPanel wand={wand} t={t} focusField={() => box.current?.focus()} />}

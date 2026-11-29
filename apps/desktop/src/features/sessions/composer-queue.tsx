@@ -1,3 +1,4 @@
+import type { HTMLAttributes } from "react";
 import { Button } from "@/components/ui/button";
 import type { T } from "../../i18n/index.ts";
 import type { QueuedMessage } from "./use-composer-queue.ts";
@@ -9,6 +10,8 @@ export function ComposerQueue(
     queued: QueuedMessage[];
     onEdit(item: QueuedMessage, at: number): void;
     onRemove(at: number): void;
+    /** Tells the message box which button holds the focus, so it can take it back when the button goes (#4702). */
+    hold?: Pick<HTMLAttributes<HTMLElement>, "onFocus" | "onBlur">;
   }>,
 ) {
   const { t, queued } = props;
@@ -40,6 +43,7 @@ export function ComposerQueue(
             variant="ghost"
             aria-label={t("session.queueRemove", { text: item.text })}
             onClick={() => props.onRemove(at)}
+            {...props.hold}
           >
             {t("session.remove")}
           </Button>
