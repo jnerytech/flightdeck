@@ -2,9 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { liveScreen, registerDom } from "../dom.ts";
 
 registerDom();
-const { act, cleanup, fireEvent, render, waitFor, within } = await import(
-  "@testing-library/react"
-);
+const { act, cleanup, fireEvent, render, waitFor, within } = await import("@testing-library/react");
 const screen = liveScreen(within);
 const { SessionView } = await import("../../src/features/sessions/session-view.tsx");
 const { emptySession } = await import("../../src/features/sessions/domain/session-state.ts");
@@ -146,7 +144,9 @@ describe("composer focus when a removed item took its button along (#4701, #4702
     await act(async () => {
       fireEvent.paste(box, { clipboardData: { files: [image()], items: [], getData: () => "" } });
     });
-    await waitFor(() => expect(screen.queryByRole("img", { name: "Imagem anexada 1" })).not.toBeNull());
+    await waitFor(() =>
+      expect(screen.queryByRole("img", { name: "Imagem anexada 1" })).not.toBeNull(),
+    );
   };
 
   test("removing the only attached image leaves the focus in the message box", async () => {
