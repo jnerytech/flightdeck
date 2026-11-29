@@ -232,7 +232,7 @@ export function WebhooksSection(props: Readonly<{ store: AppStore }>) {
     focusAfter.current = (section) => {
       const rows = section.querySelectorAll<HTMLElement>("[data-webhook]");
       const row = rows[Math.min(index, rows.length - 1)];
-      return row?.querySelector("button") ?? section.querySelector("form input");
+      return row?.querySelector("button") ?? firstField(section);
     };
     setSaid(t("webhooks.removed", { name: target.name }));
     refresh();
@@ -465,7 +465,10 @@ export function WebhooksSection(props: Readonly<{ store: AppStore }>) {
                 ? {
                     cancel: t("webhooks.cancel"),
                     onCancel: () =>
-                      load(EMPTY, (section) => rowButton(section, editing.id, "edit")),
+                      load(
+                        EMPTY,
+                        (section) => rowButton(section, editing.id, "edit") ?? firstField(section),
+                      ),
                   }
                 : {})}
             />
