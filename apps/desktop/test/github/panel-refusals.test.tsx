@@ -181,6 +181,53 @@ for (const [language, t] of [
       expect(screen.queryByText(CODE.code)).not.toBeNull();
     });
 
+    // #5047: the pressed button leaves the page with the step it belonged to; the focus must not fall to the body.
+    const pressFocused = async (name: string) => {
+      const button = screen.queryByRole("button", { name }) as HTMLElement;
+      expect(button).not.toBeNull();
+      await act(async () => {
+        button.focus();
+        fireEvent.click(button);
+      });
+    };
+    const onButton = (name: string) => {
+      const button = screen.queryByRole("button", { name });
+      return button !== null && document.activeElement === button;
+    };
+
+    test("Sign in hands the focus to the first button of the code step", async () => {
+      await open(language, { "github.login.start": CODE }, [STATUS]);
+      await settleMaybe(() => screen.queryByText(t.github.signedOut) !== null, 1000);
+      await pressFocused(t.github.signIn);
+      await settleMaybe(() => onButton(t.github.copyCode), 1000);
+      expect(onButton(t.github.copyCode), `focus is on ${document.activeElement?.tagName}`).toBe(
+        true,
+      );
+    });
+
+    test("Cancel hands the focus back to Sign in", async () => {
+      await open(language, { "github.login.start": CODE }, [STATUS]);
+      await settleMaybe(() => screen.queryByText(t.github.signedOut) !== null, 1000);
+      await press(t.github.signIn);
+      await settleMaybe(() => screen.queryByText(CODE.code) !== null, 1000);
+      await pressFocused(t.github.cancel);
+      await settleMaybe(() => onButton(t.github.signIn), 1000);
+      expect(onButton(t.github.signIn), `focus is on ${document.activeElement?.tagName}`).toBe(
+        true,
+      );
+    });
+
+    test("Sign out hands the focus to Sign in once the account is out", async () => {
+      await open(language, {}, [SIGNED_IN, STATUS]);
+      const who = t.github.signedIn.replace("{login}", "octocat");
+      await settleMaybe(() => screen.queryByText(who) !== null, 1000);
+      await pressFocused(t.github.signOut);
+      await settleMaybe(() => onButton(t.github.signIn), 1000);
+      expect(onButton(t.github.signIn), `focus is on ${document.activeElement?.tagName}`).toBe(
+        true,
+      );
+    });
+
     test("the waiting line says how long the code works and what to do when it is not accepted", async () => {
       await open(language, { "github.login.start": CODE }, [STATUS]);
       await settleMaybe(() => screen.queryByText(t.github.signedOut) !== null, 1000);
