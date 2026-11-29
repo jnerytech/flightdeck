@@ -183,7 +183,7 @@ export function StartFromGithub(
                           checked={repo === item.name}
                           onChange={() => void pickRepo(item.name)}
                         />
-                        <span className="font-mono text-xs">
+                        <span className="check-path font-mono text-xs">
                           {item.name}
                           {item.private ? ` (${t("githubStart.private")})` : ""}
                         </span>
