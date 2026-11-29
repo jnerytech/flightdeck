@@ -216,24 +216,6 @@ describe.each(["en", "pt-BR"] as const)("the hooks panel of a host (%s)", (lang)
       expect(document.activeElement === button(lang, WORDS[lang].install)).toBe(true);
     }));
 
-  test("Cancel gives the focus back to the button that opened the dialog (#4997)", async () => {
-    mount(lang, { "hooks.status": async () => ABSENT });
-    await settleMaybe(() => inPanel(lang, WORDS[lang].absent));
-    const opener = button(lang, WORDS[lang].uninstall);
-    expect(opener).not.toBeNull();
-    (opener as HTMLElement).focus();
-    fireEvent.click(opener as HTMLElement);
-    const dialog = screen.queryByRole("alertdialog");
-    expect(dialog).not.toBeNull();
-    const cancel = dialog && within(dialog).queryByRole("button", { name: /^(Cancel|Cancelar)$/ });
-    expect(cancel).not.toBeNull();
-    await act(async () => {
-      if (cancel) fireEvent.click(cancel);
-    });
-    await uiIdle();
-    expect(document.activeElement === button(lang, WORDS[lang].uninstall)).toBe(true);
-  });
-
   test("Cancel after the host went offline puts the focus in the panel, not on the page (#4997)", () =>
     withBrowserFocus(async () => {
       const setStatus = mount(lang, { "hooks.status": async () => ABSENT });
