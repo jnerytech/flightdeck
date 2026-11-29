@@ -48,7 +48,7 @@ describe("dialog-title-wrap: a long unbroken name in a dialog title or its confi
     expect({
       wraps: /white-space:\s*normal/.test(rule),
       breaks: /overflow-wrap:\s*anywhere/.test(rule),
-      shrinks: /min-width:\s*0/.test(rule),
+      shrinks: /min-width:\s*0/.test(rule) && /flex-shrink:\s*1/.test(rule),
       grows: /height:\s*auto/.test(rule) && /min-height:\s*2\.25rem/.test(rule),
     }).toEqual({ wraps: true, breaks: true, shrinks: true, grows: true });
   });
