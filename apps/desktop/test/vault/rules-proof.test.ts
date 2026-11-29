@@ -37,6 +37,8 @@ function slice(
   const asked: string[] = [];
   const sent: string[] = [];
   const events: string[] = [];
+  /** The marks the screens were told, each as the JSON of the whole map. */
+  const shown: string[] = [];
   const idsOf = (rules: unknown) => (rules as Array<{ id: string }>).map((r) => r.id).join(",");
   const core: VaultRulesCore = {
     rules: {
@@ -54,6 +56,9 @@ function slice(
     clients: () => [],
     projectKeysOf: () => [],
     secretsChanged: () => {},
+    refusedChanged: (refused) => {
+      shown.push(JSON.stringify(refused));
+    },
     proveRules: async (hostId, payload) => {
       asked.push(`${hostId} ${idsOf(payload.rules)}`);
       if (over.signerThrows?.includes(hostId)) throw new Error(`${hostId} cannot sign`);
@@ -83,7 +88,7 @@ function slice(
     success: () => {},
     t: () => ((key: string) => key) as never,
   };
-  return { rules: new VaultRulesSlice(core), saved, asked, sent, events };
+  return { rules: new VaultRulesSlice(core), saved, asked, sent, events, shown };
 }
 
 describe("vault rules proof: saving rules that loosen asks the device to sign them (#3754)", () => {
@@ -213,6 +218,104 @@ describe("vault rules proof: the resync on connect asks for no signature and sho
     expect({ asked: s.asked, events: s.events }).toEqual({
       asked: [],
       events: ["fail approval_proof_required vaultRulesUi.notResent"],
+    });
+  });
+});
+
+/** What the resend on connect meets: a host that refuses (the request rejects) or one that takes the rules. */
+const REFUSING = {
+  request: async () => {
+    throw new Error("approval_proof_required");
+  },
+};
+const TAKING = { request: async () => ({ rules: [] }) };
+
+/** Lets the resend that `onConnect` starts and forgets run to its end. */
+async function flush(): Promise<void> {
+  for (let i = 0; i < 5; i++) await Promise.resolve();
+}
+
+describe("vault rules proof: rules a host did not take are shown as not applied there (#4634)", () => {
+  test("a host that refuses the resend is marked for the secret, and the screens are told", async () => {
+    const s = slice({ saved: ALLOW });
+    s.rules.onConnect("a", REFUSING as never);
+    await flush();
+    expect({ marked: s.rules.refusedHosts("s1"), shown: s.shown }).toEqual({
+      marked: ["a"],
+      shown: ['{"s1":["a"]}'],
+    });
+  });
+
+  test("a host that takes the resend is not marked, and the screens are told nothing", async () => {
+    const s = slice({ saved: ALLOW });
+    s.rules.onConnect("a", TAKING as never);
+    await flush();
+    expect({ marked: s.rules.refusedHosts("s1"), shown: s.shown }).toEqual({
+      marked: [],
+      shown: [],
+    });
+  });
+
+  test("a later connect that is taken takes the mark away", async () => {
+    const s = slice({ saved: ALLOW });
+    s.rules.onConnect("a", REFUSING as never);
+    await flush();
+    s.rules.onConnect("a", TAKING as never);
+    await flush();
+    expect({ marked: s.rules.refusedHosts("s1"), shown: s.shown }).toEqual({
+      marked: [],
+      shown: ['{"s1":["a"]}', "{}"],
+    });
+  });
+
+  test("signing again sends the saved rules with the proof to the marked host only, and the mark goes", async () => {
+    const s = slice({ saved: ALLOW, answers: { a: { kind: "proof", proof: PROOF } } });
+    s.rules.onConnect("a", REFUSING as never);
+    await flush();
+    const result = await s.rules.resend("s1");
+    expect({
+      result,
+      asked: s.asked,
+      sent: s.sent,
+      marked: s.rules.refusedHosts("s1"),
+      shown: s.shown,
+    }).toEqual({
+      result: { ok: true },
+      asked: ["a r1"],
+      sent: ["a r1 proof"],
+      marked: [],
+      shown: ['{"s1":["a"]}', "{}"],
+    });
+  });
+
+  test("a signature that is declined keeps the mark and says why", async () => {
+    const s = slice({ saved: ALLOW, answers: { a: { kind: "declined" } } });
+    s.rules.onConnect("a", REFUSING as never);
+    await flush();
+    const result = await s.rules.resend("s1");
+    expect({ result, sent: s.sent, marked: s.rules.refusedHosts("s1") }).toEqual({
+      result: {
+        ok: false,
+        code: "approval_proof_required",
+        message: "the device's signature was declined",
+      },
+      sent: [],
+      marked: ["a"],
+    });
+  });
+
+  test("a host that still refuses the signed rules keeps the mark and gives its reason", async () => {
+    const s = slice({
+      saved: ALLOW,
+      answers: { a: { kind: "proof", proof: PROOF } },
+      refuseSend: ["a r1"],
+    });
+    s.rules.onConnect("a", REFUSING as never);
+    await flush();
+    const result = await s.rules.resend("s1");
+    expect({ result, marked: s.rules.refusedHosts("s1") }).toEqual({
+      result: { ok: false, code: "refused", message: "a says no" },
+      marked: ["a"],
     });
   });
 });

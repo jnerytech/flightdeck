@@ -43,6 +43,7 @@ function slice(
     secretsChanged: () => {
       events.push("secrets");
     },
+    refusedChanged: () => {},
     request: (async (hostId: string, type: string, payload: { rules?: unknown[] }) => {
       sent.push({ host: hostId, type, rules: payload.rules });
       if (over.refuse?.includes(hostId)) {
