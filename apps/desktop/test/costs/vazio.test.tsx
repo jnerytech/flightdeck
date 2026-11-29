@@ -72,6 +72,19 @@ describe("custos-ui: a tela nunca fica em branco", () => {
     ).toBe("true");
   });
 
+  // Issue #4686 follow-up: the pressed button leaves the page, so the focus must not fall to the body.
+  test("ao ver os 30 dias, o foco vai para o título da tela, não para o corpo", async () => {
+    await setup({ costs: true });
+    await settle(() => text().includes("Nenhum custo neste período"));
+    const more = within(main()).getByRole("button", { name: "Ver os últimos 30 dias" });
+    await act(async () => {
+      more.focus();
+      fireEvent.click(more);
+    });
+    const title = within(main()).getByRole("heading", { level: 1, name: "Custos" });
+    expect(document.activeElement === title).toBe(true);
+  });
+
   test("aberta antes de o host conectar, a tela carrega quando ele conecta", async () => {
     await setup({ costs: true, routeFirst: true });
     await settle(() => text().includes("Nenhum custo neste período"));
