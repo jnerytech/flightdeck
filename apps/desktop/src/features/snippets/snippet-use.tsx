@@ -1,5 +1,5 @@
 import { type SnippetContext, SnippetModelError } from "@flightdeck/protocol";
-import { memo, useId, useState } from "react";
+import { memo, useId, useRef, useState } from "react";
 import { Dialog, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { RequestError } from "@/features/hosts/index.ts";
@@ -56,6 +56,8 @@ export const SnippetUse = memo(function SnippetUse(props: {
   );
   const [folder, setFolder] = useState("");
   const [error, setError] = useState<string | null>(null);
+  /** A paste went through: the person is back in the terminal they pasted into (#4901). */
+  const pasted = useRef(false);
   if (!snippet) return null;
 
   const route = store.router.current;
@@ -112,6 +114,7 @@ export const SnippetUse = memo(function SnippetUse(props: {
       await store.terminals
         .host(terminal.host)
         .write(terminal.terminalId, enter ? `${text}\r` : text);
+      pasted.current = true;
       return done();
     }
     const result = await store.hostRequest(choice.hostId, "snippets.use", {
@@ -122,7 +125,9 @@ export const SnippetUse = memo(function SnippetUse(props: {
       context,
       enter,
     });
-    return result.ok ? done() : fail(refusalText(result.code, result.message, t, result));
+    if (!result.ok) return fail(refusalText(result.code, result.message, t, result));
+    pasted.current = true;
+    done();
   };
 
   /** A global command opens a terminal on the host on screen, else the first online one. */
@@ -234,7 +239,16 @@ export const SnippetUse = memo(function SnippetUse(props: {
 
   return (
     <Dialog open onOpenChange={(open) => !open && props.onClose()}>
-      <AppDialogContent aria-describedby={undefined}>
+      <AppDialogContent
+        aria-describedby={undefined}
+        onCloseAutoFocus={(event) => {
+          // The terminal's own input, so the next key goes to the shell: the opener (the palette) is gone.
+          const input = document.querySelector<HTMLElement>("[data-terminal-area] textarea");
+          if (!pasted.current || !input) return;
+          event.preventDefault();
+          input.focus();
+        }}
+      >
         <DialogHeader>
           <DialogTitle className="[overflow-wrap:anywhere]">
             {t("snippets.use.title", { name: snippet.name })}
