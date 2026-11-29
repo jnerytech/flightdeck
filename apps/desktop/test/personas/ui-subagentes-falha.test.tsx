@@ -71,6 +71,21 @@ describe.each(["en", "pt-BR"] as const)("the subagent switch of a project (%s)",
     expect(screen.queryByText(w.failed)).toBeNull();
   });
 
+  test("after Try again enables the switch, the keyboard focus stays on the switch's panel, not on the page body (#4820)", async () => {
+    const w = await mount(lang, 1);
+    await settleMaybe(() => screen.queryByRole("button", { name: w.retry }) !== null);
+    (screen.getByRole("button", { name: w.retry }) as HTMLElement).focus();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: w.retry }));
+    });
+    await uiIdle();
+    await settleMaybe(() => screen.queryByLabelText(w.label) !== null);
+    const focused = document.activeElement;
+    expect(focused !== document.body && focused?.contains(screen.getByLabelText(w.label))).toBe(
+      true,
+    );
+  });
+
   test("the switch is described by its hint, so a screen reader reads both", async () => {
     const w = await mount(lang, 0);
     await settleMaybe(

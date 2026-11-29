@@ -119,6 +119,18 @@ for (const w of LANGS) {
       expect(screen.queryByRole("alert")).toBeNull();
     });
 
+    test("after Try again heals the status, the keyboard focus is inside the panel, not on the page body (#4818)", async () => {
+      const { store } = host({ "telemetry.status": [null, info("absent")] });
+      show(store, w.lang);
+      await settle(() => screen.queryByRole("alert") !== null);
+      button(w.retry).focus();
+      await press(w.retry);
+      await settle(() => status() === w.notInstalled);
+      await act(async () => {});
+      const panel = screen.getByRole("region");
+      expect(panel.contains(document.activeElement)).toBe(true);
+    });
+
     test("a conflict is named Conflict, not Not installed, and nothing can be installed or removed", async () => {
       const { store } = host({ "telemetry.status": [info("conflict")] });
       show(store, w.lang);

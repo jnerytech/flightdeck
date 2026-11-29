@@ -141,6 +141,21 @@ describe.each(["en", "pt-BR"] as const)("the Maintenance panel (%s)", (lang) => 
     expect(alertText()).toBe("");
   });
 
+  test("after Try again shows the facts, the keyboard focus is inside the panel, not on the page body (#4819)", async () => {
+    let refuse = true;
+    await section(lang, (type) =>
+      type === "maintenance.status" ? (refuse ? null : STATUS) : null,
+    );
+    (screen.getByRole("button", { name: w.retry }) as HTMLElement).focus();
+    refuse = false;
+    await click(w.retry);
+    await settle(() => screen.queryByText(w.sessions) !== null);
+    await act(async () => {});
+    expect(screen.getByRole("region", { name: w.title }).contains(document.activeElement)).toBe(
+      true,
+    );
+  });
+
   test("the outcome line is an output element that is empty and out of the way until a result arrives", async () => {
     await section(lang, (type) => (type === "maintenance.status" ? STATUS : null));
     await settle(() => screen.queryByText(w.sessions) !== null);
