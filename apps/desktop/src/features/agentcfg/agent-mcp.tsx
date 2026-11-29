@@ -274,7 +274,7 @@ export function AgentMcp(props: Readonly<{ store: AppStore; hostId: string; proj
     <div ref={retryFocus.holder} className="flex flex-col gap-4">
       <InlineNotice>{t("agent.mcp.versioned")}</InlineNotice>
       {liveSession && live.length > 0 && (
-        <p className="text-muted-foreground text-xs">
+        <p className="break-words text-muted-foreground text-xs">
           {t("agent.mcp.live.session", { name: liveSession.name ?? liveSession.id })}
         </p>
       )}
@@ -357,12 +357,12 @@ export function AgentMcp(props: Readonly<{ store: AppStore; hostId: string; proj
                   {commandLine(server)}
                 </code>
                 {status?.status === "failed" && status.error && (
-                  <p role="alert" className="text-destructive text-xs">
+                  <p role="alert" className="break-words text-destructive text-xs">
                     {status.error}
                   </p>
                 )}
                 {refused[server.name] && (
-                  <p role="alert" className="text-destructive text-xs">
+                  <p role="alert" className="break-words text-destructive text-xs">
                     {refused[server.name]}
                   </p>
                 )}
@@ -373,12 +373,12 @@ export function AgentMcp(props: Readonly<{ store: AppStore; hostId: string; proj
                   >
                     {(["tools", "resources"] as const).map((kind) => (
                       <div key={kind}>
-                        <h4 className="font-medium text-xs">
+                        <h4 className="break-words font-medium text-xs">
                           {t(kind === "tools" ? "agent.mcp.tools" : "agent.mcp.resources", {
                             name: server.name,
                           })}
                         </h4>
-                        <p className="text-muted-foreground text-xs">
+                        <p className="break-words text-muted-foreground text-xs">
                           {result[kind].length > 0 ? result[kind].join(", ") : t("agent.mcp.none")}
                         </p>
                       </div>

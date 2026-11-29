@@ -529,16 +529,16 @@ export function AgentFiles(
   const originLabel = (origin: Origin) =>
     origin === "project" ? t("agent.originProject") : t("agent.originUser");
 
-  if (failed) {
-    return (
-      <div ref={retryFocus.holder}>
-        <ErrorState
-          message={t("agent.loadFailed")}
-          retryLabel={t("agent.retry")}
-          onRetry={() => void retryFocus.retry(load)}
-        />
-      </div>
-    );
+  const loadError = (
+    <ErrorState
+      message={t("agent.loadFailed")}
+      retryLabel={t("agent.retry")}
+      onRetry={() => void retryFocus.retry(load)}
+    />
+  );
+  // With a file open, the read that failed was the refresh after its save: the editor stays (#4731).
+  if (failed && (items === null || opened === null)) {
+    return <div ref={retryFocus.holder}>{loadError}</div>;
   }
   if (items === null) {
     return (
@@ -552,6 +552,7 @@ export function AgentFiles(
 
   return (
     <div ref={retryFocus.holder} className="grid gap-4 @3xl:grid-cols-[18rem_minmax(0,1fr)]">
+      {failed && <div className="@3xl:col-span-2">{loadError}</div>}
       <div className="flex flex-col gap-3">
         <div>
           <Button ref={newButton} variant="outline" size="sm" onClick={() => setCreating(true)}>
