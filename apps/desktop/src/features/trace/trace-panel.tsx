@@ -31,7 +31,7 @@ function Node(props: Readonly<{ node: TraceNode; against: number; trace: Session
   return (
     <TreeItem id={node.id}>
       <Inline gap={2}>
-        <span className="font-medium text-sm">{nodeTitle(node, t)}</span>
+        <span className="wrap-anywhere font-medium text-sm">{nodeTitle(node, t)}</span>
         {numbers && <span className="text-muted-foreground text-xs">{numbers}</span>}
         {trace.costliest === node.id && (
           <span data-highlight="costliest" className="text-xs">
@@ -47,9 +47,9 @@ function Node(props: Readonly<{ node: TraceNode; against: number; trace: Session
       {node.kind !== "turn" && node.durationMs !== null && against > 0 && (
         <Bar ratio={node.durationMs / against} />
       )}
-      {detail && <span className="text-muted-foreground text-xs">{detail}</span>}
+      {detail && <span className="wrap-anywhere text-muted-foreground text-xs">{detail}</span>}
       {node.kind !== "turn" && node.input && node.result && (
-        <span className="text-muted-foreground text-xs">{node.result}</span>
+        <span className="wrap-anywhere text-muted-foreground text-xs">{node.result}</span>
       )}
       {node.children.length > 0 && (
         <TreeBranch>

@@ -118,10 +118,10 @@ export function TraceReplay(
           </Inline>
           {step && (
             <Stack gap={1}>
-              <span className="font-medium text-sm">{nodeTitle(step, t)}</span>
+              <span className="wrap-anywhere font-medium text-sm">{nodeTitle(step, t)}</span>
               <span className="text-muted-foreground text-xs">{nodeNumbers(step, t)}</span>
-              {step.input && <span className="text-xs">{step.input}</span>}
-              {step.result && <span className="text-xs">{step.result}</span>}
+              {step.input && <span className="wrap-anywhere text-xs">{step.input}</span>}
+              {step.result && <span className="wrap-anywhere text-xs">{step.result}</span>}
             </Stack>
           )}
           {/* Said aloud when the person steps (#3935). A screen reader speaks only text that changes
@@ -142,7 +142,7 @@ export function TraceReplay(
               </span>
               <Stack as="ul" label={t("trace.files")} gap={1}>
                 {changed.files.map((file) => (
-                  <li key={file.path} className="text-xs">
+                  <li key={file.path} className="wrap-anywhere text-xs">
                     {file.path + " · " + t(`trace.${file.change}` as never)}
                   </li>
                 ))}
