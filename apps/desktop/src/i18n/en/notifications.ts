@@ -95,6 +95,7 @@ export const notifications = {
       not_found: "That webhook no longer exists.",
       change_failed: "Could not change {name}. Try again.",
       remove_failed: "Could not remove {name}. Try again.",
+      save_failed: "Could not save {name}. Try again.",
       invalid_topic: "Use the address of one topic, like https://ntfy.sh/your-topic.",
       invalid_token: "That is not an ntfy access token (letters, digits, - and _).",
     },
