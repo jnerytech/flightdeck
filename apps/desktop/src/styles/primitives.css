@@ -150,3 +150,22 @@
   padding-block: 0.25rem;
   text-align: left;
 }
+
+/* #4739: a title can carry a host, a vault entry or a card name. A word with no space in it breaks
+   inside the dialog instead of running past it at 360 px (the descriptions follow the same rule, #4729). */
+[data-slot="dialog-title"],
+[data-slot="alert-dialog-title"] {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* #4739: the confirming button repeats the title's verb and can carry a host or a card name: the label
+   wraps and the button grows, with the height of a one-line button as its minimum. */
+[data-slot="alert-dialog-action"] {
+  height: auto;
+  min-height: 2.25rem;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding-block: 0.25rem;
+}
