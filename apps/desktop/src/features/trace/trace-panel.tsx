@@ -89,7 +89,15 @@ export function TracePanel(
   const [failed, setFailed] = useState(false);
   const retryFocus = useRetryFocus();
   // Every state sits in the same holder, so the focus can move once Try again has been answered.
-  const held = (content: ReactNode) => <div ref={retryFocus.holder}>{content}</div>;
+  const held = (content: ReactNode) => (
+    <div
+      ref={retryFocus.holder}
+      tabIndex={-1}
+      className="outline-none focus-visible:outline-2 focus-visible:outline-ring"
+    >
+      {content}
+    </div>
+  );
 
   const load = useCallback(async () => {
     setFailed(false);

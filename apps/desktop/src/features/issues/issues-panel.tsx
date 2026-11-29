@@ -376,7 +376,11 @@ export function IssuesPanel(
                   </Button>
                 )}
               </Inline>
-              <div ref={retryFocus.holder}>
+              <div
+                ref={retryFocus.holder}
+                tabIndex={-1}
+                className="outline-none focus-visible:outline-2 focus-visible:outline-ring"
+              >
                 <Stack gap={3}>
                   {loading && <LoadingState label={t("issuesUi.loading")} />}
                   {failure && (

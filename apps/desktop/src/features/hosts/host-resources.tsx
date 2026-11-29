@@ -163,7 +163,11 @@ export function HostResources(
   // The numbers on screen are the last ones read: the host does not answer now, so ending a process cannot work.
   return (
     <Panel title={t("resources.title")} label={t("resources.title")} slot="host-resources">
-      <div ref={retryFocus.holder}>
+      <div
+        ref={retryFocus.holder}
+        tabIndex={-1}
+        className="outline-none focus-visible:outline-2 focus-visible:outline-ring"
+      >
         <Stack gap={3}>
           {!snap && reading && !refused && <LoadingState label={t("resources.loading")} />}
           {!snap && refused && !down && (
