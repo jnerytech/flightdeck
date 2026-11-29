@@ -19,9 +19,9 @@ import { WhileAway } from "./while-away.tsx";
 const inSummary = (target: EventTarget | null) =>
   (target as HTMLElement | null)?.closest?.("[data-slot='while-away']") != null;
 
-/** A key pressed on a button or a link is that control's: Enter activates it. */
-const onControl = (target: EventTarget | null) =>
-  (target as HTMLElement | null)?.closest?.("button, a[href]") != null;
+/** A key pressed with no control focused: on the window or the page body. */
+const onBody = (target: EventTarget | null) =>
+  !(target instanceof Element) || target === document.body;
 
 const NOTE = `${ROW_PAD} text-muted-foreground text-sm`;
 const HEADING = `${ROW_PAD} font-medium text-muted-foreground text-xs`;
@@ -89,6 +89,8 @@ export function NeedsYou(
     quietActed.current = false;
     (listRef.current?.querySelector<HTMLElement>("button") ?? titleRef.current)?.focus();
   });
+  const inList = (target: EventTarget | null) =>
+    target instanceof Node && listRef.current?.contains(target) === true;
   const open = (entry: Entry) => {
     if (entry.kind === "alert")
       go(
@@ -117,9 +119,12 @@ export function NeedsYou(
       if (e.ctrlKey || e.metaKey || e.altKey || typing(e.target) || inSummary(e.target)) return;
       if (e.key === "j") setCursor(Math.min(entries.length - 1, cursor + 1));
       else if (e.key === "k") setCursor(Math.max(0, cursor - 1));
-      // The Enter of a focused button or link is that control's: it is not the cursor row's.
-      else if (e.key === "Enter" && entries[cursor] && !onControl(e.target))
+      // Enter opens the cursor row from the page body or from a row of the list; a button of the
+      // detail pane keeps its own Enter. On a row the key is taken, so the click does not follow.
+      else if (e.key === "Enter" && entries[cursor] && (onBody(e.target) || inList(e.target))) {
+        if (inList(e.target)) e.preventDefault();
         open(entries[cursor] as Entry);
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -157,19 +162,22 @@ export function NeedsYou(
       ?.focus({ preventScroll: true });
   }, [chosenRequest]);
 
-  // A row the person tabbed to goes (answered elsewhere, the session ended): the focus goes to the
-  // row now at its place, or the heading when none is left. It runs after the card takes its focus,
-  // so a chosen row's card is never read as a focused row; a blur clears it, so a focus the person
-  // moved off the list stays where it is.
-  const rowFocus = useRef<number | null>(null);
+  // The row the person has the focus on, by its element and place. When that row goes (answered
+  // elsewhere, the session ended) and the focus is lost, it goes to the row now at its place, or
+  // the heading when none is left. A browser may blur the row as it leaves, so this reads the
+  // element, not the blur; a focus the person moved off the row (the body, another control) drops it.
+  const rowFocus = useRef<{ el: HTMLElement; at: number } | null>(null);
   useEffect(() => {
-    const rows = [...(listRef.current?.querySelectorAll<HTMLElement>("button") ?? [])];
-    let at = rows.indexOf(document.activeElement as HTMLElement);
-    if (at < 0 && rowFocus.current !== null && focusLost()) {
-      at = Math.min(rowFocus.current, rows.length - 1);
-      (rows[at] ?? titleRef.current)?.focus();
+    const was = rowFocus.current;
+    if (!was) return;
+    if (was.el.isConnected) {
+      if (document.activeElement !== was.el) rowFocus.current = null;
+      return;
     }
-    rowFocus.current = at >= 0 ? at : null;
+    rowFocus.current = null;
+    if (!focusLost()) return;
+    const rows = [...(listRef.current?.querySelectorAll<HTMLElement>("button") ?? [])];
+    (rows[Math.min(was.at, rows.length - 1)] ?? titleRef.current)?.focus();
   });
 
   if (entries.length === 0) {
@@ -215,10 +223,9 @@ export function NeedsYou(
         onFocus={(e) => {
           const rows = [...e.currentTarget.querySelectorAll<HTMLElement>("button")];
           const at = rows.indexOf(e.target as HTMLElement);
-          rowFocus.current = at >= 0 ? at : null;
-        }}
-        onBlur={() => {
-          rowFocus.current = null;
+          rowFocus.current = at < 0 ? null : { el: e.target as HTMLElement, at };
+          // The cursor follows the focus, so Enter on a row the person tabbed to opens that row.
+          if (at >= 0) setCursor(at);
         }}
       >
         {waiting.length === 0 && (
