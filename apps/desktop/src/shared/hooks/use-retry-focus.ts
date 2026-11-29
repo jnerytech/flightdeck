@@ -10,13 +10,15 @@ import { useEffect, useRef, useState } from "react";
 export function useRetryFocus() {
   const holder = useRef<HTMLDivElement>(null);
   const [finished, setFinished] = useState(0);
+  /** What had the focus when the retry started: the pressed button, which may still be mounted. */
+  const pressed = useRef<Element | null>(null);
   useEffect(() => {
     if (finished === 0) return;
     // A panel with no enabled button left (every read answered, or the rest disabled) takes the focus itself when it is focusable (`tabIndex={-1}`).
     const panel = holder.current;
-    // The person went on to a field outside the panel while the read ran: that focus is theirs.
+    // The person went on to another field outside the panel while the read ran: that focus is theirs.
     const now = document.activeElement;
-    if (now && now !== document.body && !panel?.contains(now)) return;
+    if (now && now !== document.body && now !== pressed.current && !panel?.contains(now)) return;
     (
       panel?.querySelector<HTMLElement>("[role=alert] button:not(:disabled)") ??
       panel?.querySelector<HTMLElement>("button:not(:disabled)") ??
@@ -27,6 +29,7 @@ export function useRetryFocus() {
     holder,
     /** Runs the read that Try again asked for and, once it is over (it threw or not), moves the focus (#4827). */
     retry: async (read: () => Promise<void>) => {
+      pressed.current = document.activeElement;
       try {
         await read();
       } finally {
