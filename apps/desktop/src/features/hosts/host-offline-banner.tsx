@@ -2,6 +2,7 @@ import { useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useT } from "@/i18n/context";
+import { focusLost } from "@/shared/hooks/index.ts";
 import { Inline, Stack } from "@/shared/layout/index.ts";
 import type { HostView } from "../../lib/app-store.ts";
 import { mayBeRefusedAddress, offlineHint } from "./domain/host-offline.ts";
@@ -61,6 +62,7 @@ export function HostOfflineBanner(
   const [pairError, setPairError] = useState<string | null>(null);
   const [pairing, setPairing] = useState(false);
   const pairField = useRef<HTMLInputElement>(null);
+  const pairForm = useRef<HTMLFormElement>(null);
   const pairErrorId = useId();
   // How many copies landed: the live region says "Copied" once per press, even on the same command.
   const [copied, setCopied] = useState(0);
@@ -139,6 +141,7 @@ export function HostOfflineBanner(
         </div>
         {host.status === "unauthorized" && props.onPairAgain && (
           <form
+            ref={pairForm}
             className="flex flex-wrap items-end gap-2"
             onSubmit={async (event) => {
               event.preventDefault();
@@ -152,8 +155,11 @@ export function HostOfflineBanner(
               setPairing(false);
               setPairError(error);
               if (error === null) setFresh("");
-              // The button was off while the host answered: a refusal sends the person back to what they typed (#4829).
-              else pairField.current?.focus();
+              // The button was off while the host answered: a refusal sends the person back to what they typed,
+              // unless they moved the focus to something else meanwhile (#4829).
+              else if (focusLost() || pairForm.current?.contains(document.activeElement)) {
+                pairField.current?.focus();
+              }
             }}
           >
             <Input
