@@ -67,7 +67,8 @@ const goTo = (name: string) =>
     fireEvent.mouseDown(tab, { button: 0, ctrlKey: false });
     tab.focus();
   });
-const model = (name: string) => (screen.queryByLabelText(name) as HTMLInputElement | null)?.value;
+const model = (name: string) =>
+  (screen.queryByRole("textbox", { name }) as HTMLInputElement | null)?.value;
 
 describe.each(["en", "pt-BR"] as const)("agent tabs and unsaved edits (%s)", (lang) => {
   test("an edit typed in the Agents tab is still there after a visit to Skills", async () => {
@@ -85,6 +86,8 @@ describe.each(["en", "pt-BR"] as const)("agent tabs and unsaved edits (%s)", (la
     });
     await goTo(w.skills);
     await settle(() => screen.queryByRole("tab", { name: w.skills, selected: true }) !== null);
+    // Kept mounted, but out of sight: only the chosen tab's panel shows.
+    expect(model(w.model)).toBeUndefined();
     await goTo(w.agents);
     await settle(() => screen.queryByRole("tab", { name: w.agents, selected: true }) !== null);
     expect(model(w.model)).toBe("opus");
