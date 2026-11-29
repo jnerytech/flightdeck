@@ -1,0 +1,160 @@
+import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
+import type { WorktreeItem, WorktreesResult } from "@flightdeck/protocol";
+import { liveScreen, registerDom } from "../dom.ts";
+import { memoryPlatform } from "../fixtures.ts";
+import { settleMaybe } from "../wait.ts";
+
+registerDom();
+// Loaded after the DOM exists: react-dom and Testing Library read it on import.
+const { act, cleanup, fireEvent, render, within } = await import("@testing-library/react");
+const screen = liveScreen(within);
+const { AppStore } = await import("../../src/lib/app-store.ts");
+const { HostWorktrees } = await import("../../src/features/hosts/host-worktrees.tsx");
+const { TContext } = await import("../../src/i18n/context.tsx");
+
+setDefaultTimeout(30_000);
+afterEach(cleanup);
+
+type Lang = "en" | "pt-BR";
+const WORDS = {
+  en: {
+    protectedFilter: "Protected",
+    none: "No worktree matches this filter.",
+    needs: "Tick the worktrees to remove.",
+    removeOne: "Remove 1 worktree",
+    confirm: "Remove worktrees",
+    refused: "The host refused the removal.",
+    noAnswer: "The host did not answer",
+  },
+  "pt-BR": {
+    protectedFilter: "Protegidas",
+    none: "Nenhuma worktree corresponde a este filtro.",
+    needs: "Marque as worktrees a remover.",
+    removeOne: "Remover 1 worktree",
+    confirm: "Remover worktrees",
+    refused: "O host recusou a remoção.",
+    noAnswer: "O host não respondeu",
+  },
+} as const;
+
+const item = (name: string, over: Partial<WorktreeItem> = {}): WorktreeItem => ({
+  projectId: "p1",
+  projectName: "api",
+  path: `/work/api/.flightdeck/worktrees/${name}`,
+  branch: `fd/${name}`,
+  cardId: null,
+  cardTitle: null,
+  column: null,
+  prState: null,
+  dirty: false,
+  unpushed: 0,
+  sizeBytes: 100 * 1024 * 1024,
+  lastActivity: "2026-10-01T00:00:00.000Z",
+  idleDays: 30,
+  blockers: [],
+  suggested: true,
+  ...over,
+});
+
+const host = {
+  id: "h1",
+  name: "pc",
+  status: "online",
+  hostInfo: { daemonVersion: "x", features: ["worktrees"] },
+  sessions: [],
+} as never;
+
+/** The panel over a host whose `worktree.list` answers `list`. */
+function opened(lang: Lang, list: WorktreesResult, removal?: unknown) {
+  const store = new AppStore(memoryPlatform(false, lang).platform, { baseDelayMs: 600_000 });
+  store.i18n.start();
+  store.hostCommand = (async (_host: string, type: string) =>
+    type === "worktree.list" ? list : null) as never;
+  // A removal answers through `hostRequest`: the panel explains a refusal itself, with no banner.
+  store.hostRequest = (async () => removal) as never;
+  render(
+    <TContext.Provider value={store.i18n.t}>
+      <HostWorktrees store={store} host={host} />
+    </TContext.Provider>,
+  );
+  return { store };
+}
+
+const rows = () => [...document.querySelectorAll("[data-slot='worktree-row']")] as HTMLElement[];
+const region = () => screen.queryByRole("region", { name: "Worktrees" })?.textContent ?? "";
+const click = (el: Element) =>
+  act(async () => {
+    fireEvent.click(el);
+  });
+
+describe("a filter that hides every worktree says so (#4668)", () => {
+  for (const lang of ["en", "pt-BR"] as const) {
+    test(`${lang}: the empty list is replaced by a line that says the filter hides every worktree`, async () => {
+      const words = WORDS[lang];
+      opened(lang, { worktrees: [item("merged")], disks: [] });
+      expect(await settleMaybe(() => rows().length === 1)).toBe(true);
+      await click(screen.getByRole("button", { name: words.protectedFilter }));
+      expect({
+        said: await settleMaybe(() => region().includes(words.none)),
+        rows: rows().length,
+        // A Remove button over nothing to tick is as dangling as the select buttons.
+        removeHint: region().includes(words.needs),
+      }).toEqual({ said: true, rows: 0, removeHint: false });
+    });
+  }
+});
+
+describe("a row's cut name carries its full text (#4669)", () => {
+  for (const lang of ["en", "pt-BR"] as const) {
+    test(`${lang}: the branch, or the folder when there is no branch, is the title of the name`, async () => {
+      const branch = "fd/card-4521-a-branch-name-long-enough-to-be-cut-at-360-px";
+      const bare = item("bare", {
+        branch: null,
+        path: "/work/api/.flightdeck/worktrees/no-branch-here",
+      });
+      opened(lang, { worktrees: [item("long", { branch }), bare], disks: [] });
+      expect(await settleMaybe(() => rows().length === 2)).toBe(true);
+      expect({
+        branch: screen.queryByTitle(branch) !== null,
+        folder: screen.queryByTitle(bare.path) !== null,
+      }).toEqual({ branch: true, folder: true });
+    });
+  }
+});
+
+describe("a removal the host refused is a refusal, not silence (#4670)", () => {
+  for (const lang of ["en", "pt-BR"] as const) {
+    for (const [what, removal, said, notSaid, ticked] of [
+      [
+        "a refusal says so, with the host's reason",
+        { ok: false, code: "unavailable", message: "git is busy" },
+        [WORDS[lang].refused, "git is busy"],
+        WORDS[lang].noAnswer,
+        true,
+      ],
+      [
+        "a connection lost mid-removal keeps the line about no answer",
+        { ok: false, code: "offline", message: "connection lost" },
+        [WORDS[lang].noAnswer],
+        WORDS[lang].refused,
+        false,
+      ],
+    ] as const) {
+      test(`${lang}: ${what}`, async () => {
+        const words = WORDS[lang];
+        opened(lang, { worktrees: [item("merged")], disks: [] }, removal);
+        expect(await settleMaybe(() => rows().length === 1)).toBe(true);
+        await click(screen.getByRole("checkbox"));
+        await click(screen.getByRole("button", { name: words.removeOne }));
+        await click(
+          within(screen.getByRole("alertdialog")).getByRole("button", { name: words.confirm }),
+        );
+        expect(await settleMaybe(() => said.every((line) => region().includes(line)))).toBe(true);
+        expect(region().includes(notSaid)).toBe(false);
+        // A refusal changed nothing: the ticks stay, so the same removal can be tried again.
+        const box = screen.queryByRole("checkbox") as HTMLInputElement | null;
+        expect(box?.checked).toBe(ticked);
+      });
+    }
+  }
+});

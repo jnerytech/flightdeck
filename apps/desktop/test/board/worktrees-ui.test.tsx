@@ -75,6 +75,18 @@ function setup(options: { list?: WorktreesResult; language?: "en" | "pt-BR" } = 
     }
     return {};
   }) as never;
+  // The removal asks through `hostRequest` (#4670): it answers what the stubbed command answers, read
+  // when it is called, so a test that swaps `hostCommand` later still drives it; no answer is a lost connection.
+  store.hostRequest = (async (host: string, type: string, payload: unknown) => {
+    const data = await (store.hostCommand as (...args: unknown[]) => Promise<unknown>)(
+      host,
+      type,
+      payload,
+    );
+    return data === null
+      ? { ok: false, code: "offline", message: "no answer" }
+      : { ok: true, data };
+  }) as never;
   const view = () => (
     <TContext.Provider value={store.i18n.t}>
       <HostWorktrees store={store} host={host} />

@@ -616,6 +616,7 @@ export const board = {
     confirmList: "Worktrees to remove",
     confirmItem: '{name} (card "{card}", {column})',
     branchKept: "{branch}: folder removed, branch kept (it has newer work)",
+    removeRefused: "The host refused the removal.",
     noAnswer:
       "The host did not answer, so nothing is known to have been removed. Scan again to see what is left.",
     freed: "Freed {size}",
@@ -623,6 +624,7 @@ export const board = {
     keptItem: "Kept: {branch} ({reason})",
     lowDisk: "Free disk space is under 10%: {free} of {total} left.",
     empty: "No worktrees under .flightdeck/worktrees.",
+    noMatch: "No worktree matches this filter.",
     loading: "Reading the worktrees…",
     readFailed: "The worktrees of this host could not be read.",
     retry: "Try again",

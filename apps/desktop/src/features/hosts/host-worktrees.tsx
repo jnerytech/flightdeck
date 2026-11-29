@@ -3,6 +3,7 @@ import { TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n/context";
+import { refusalText } from "@/i18n/errors";
 import { ActionButton, ConfirmDialog, InlineNotice } from "@/shared/feedback/index.ts";
 import { ErrorState, LoadingState, Panel, Stack } from "@/shared/layout/index.ts";
 import { formatBytes } from "../../i18n/format.ts";
@@ -44,7 +45,10 @@ function Row(
           disabled={protectedRow}
           onChange={props.onToggle}
         />
-        <span className="min-w-0 flex-1 truncate font-medium">{name}</span>
+        {/* A long name ends in an ellipsis; the whole text is in the tooltip (#4669). */}
+        <span title={name} className="min-w-0 flex-1 truncate font-medium">
+          {name}
+        </span>
         {item.suggested && (
           <span className="rounded bg-muted px-1 text-xs">{t("worktrees.suggestedBadge")}</span>
         )}
@@ -143,36 +147,46 @@ export function HostWorktrees(props: Readonly<{ store: AppStore; host: HostView 
 
   const remove = async () => {
     setRemoving(true);
-    let result: Awaited<ReturnType<typeof store.hostCommand<"worktree.remove">>>;
+    let result: Awaited<ReturnType<typeof store.hostRequest<"worktree.remove">>>;
     try {
-      result = await store.hostCommand(host.id, "worktree.remove", {
+      result = await store.hostRequest(host.id, "worktree.remove", {
         items: chosen.map((item) => ({ projectId: item.projectId, path: item.path })),
         confirm: true,
       });
     } finally {
       setRemoving(false);
     }
-    setPicked([]);
-    if (!result) setNotice([t("worktrees.noAnswer")]);
-    else {
-      const freed = result.removed.reduce((sum, r) => sum + (r.freedBytes ?? 0), 0);
+    // A refusal changed nothing: the ticks stay, so the same removal can be tried again.
+    if (result.ok || result.code === "offline") setPicked([]);
+    if (!result.ok) {
+      // A lost connection leaves the removal unknown; a refusal says the host did not do it.
+      setNotice(
+        result.code === "offline"
+          ? [t("worktrees.noAnswer")]
+          : [
+              `${t("worktrees.removeRefused")} ${refusalText(result.code, result.message, t, result)}`,
+            ],
+      );
+    } else {
+      const done = result.data;
+      const freed = done.removed.reduce((sum, r) => sum + (r.freedBytes ?? 0), 0);
       let removedLine = "";
-      if (result.removed.length > 0) {
+      if (done.removed.length > 0) {
         removedLine =
           freed > 0
             ? t("worktrees.freed", { size: formatBytes(freed, lang) })
-            : t("worktrees.removedNoSize", { n: result.removed.length });
+            : t("worktrees.removedNoSize", { n: done.removed.length });
       }
       const lines = [
         removedLine,
-        ...result.removed
+        ...done.removed
           .filter((r) => r.branchKept)
           .map((r) =>
             t("worktrees.branchKept", {
               branch: all.find((i) => i.path === r.path)?.branch ?? r.path,
             }),
           ),
-        ...result.kept.map((k) =>
+        ...done.kept.map((k) =>
           t("worktrees.keptItem", {
             branch: all.find((i) => i.path === k.path)?.branch ?? k.path,
             reason: reasonOf(k.reason, k.detail),
@@ -254,50 +268,59 @@ export function HostWorktrees(props: Readonly<{ store: AppStore; host: HostView 
             <p className="text-muted-foreground text-sm">{t("worktrees.empty")}</p>
           ) : (
             <>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setPicked(removable.filter((i) => i.suggested).map((i) => i.path))}
-                >
-                  {t("worktrees.selectSuggested")}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setPicked(removable.map((i) => i.path))}
-                >
-                  {t("worktrees.selectAll")}
-                </Button>
-              </div>
-              <ul className="flex flex-col">
-                {shown.map((item) => (
-                  <Row
-                    key={item.path}
-                    item={item}
-                    t={t}
-                    lang={lang}
-                    checked={picked.includes(item.path)}
-                    onToggle={() => toggle(item.path)}
-                  />
-                ))}
-              </ul>
-              {/* The reason is a line of the panel, not ActionButton's box hung off the button: at 390 px
-                  that box covered the next group (#3999, as #3862 for the host overview). */}
-              <ActionButton
-                variant="destructive"
-                size="sm"
-                className="self-start"
-                disabled={chosen.length === 0 || removing}
-                aria-describedby={chosen.length === 0 ? reasonId : undefined}
-                onClick={() => setConfirming(true)}
-              >
-                {removeLabel}
-              </ActionButton>
-              {chosen.length === 0 && (
-                <p id={reasonId} className="text-muted-foreground text-xs">
-                  {t("worktrees.removeNeeds")}
-                </p>
+              {shown.length === 0 ? (
+                // A filter can hide every row: the select buttons and the list would sit over nothing.
+                <p className="text-muted-foreground text-sm">{t("worktrees.noMatch")}</p>
+              ) : (
+                <>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        setPicked(removable.filter((i) => i.suggested).map((i) => i.path))
+                      }
+                    >
+                      {t("worktrees.selectSuggested")}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setPicked(removable.map((i) => i.path))}
+                    >
+                      {t("worktrees.selectAll")}
+                    </Button>
+                  </div>
+                  <ul className="flex flex-col">
+                    {shown.map((item) => (
+                      <Row
+                        key={item.path}
+                        item={item}
+                        t={t}
+                        lang={lang}
+                        checked={picked.includes(item.path)}
+                        onToggle={() => toggle(item.path)}
+                      />
+                    ))}
+                  </ul>
+                  {/* The reason is a line of the panel, not ActionButton's box hung off the button: at 390 px
+                      that box covered the next group (#3999, as #3862 for the host overview). */}
+                  <ActionButton
+                    variant="destructive"
+                    size="sm"
+                    className="self-start"
+                    disabled={chosen.length === 0 || removing}
+                    aria-describedby={chosen.length === 0 ? reasonId : undefined}
+                    onClick={() => setConfirming(true)}
+                  >
+                    {removeLabel}
+                  </ActionButton>
+                  {chosen.length === 0 && (
+                    <p id={reasonId} className="text-muted-foreground text-xs">
+                      {t("worktrees.removeNeeds")}
+                    </p>
+                  )}
+                </>
               )}
             </>
           )}
