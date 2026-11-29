@@ -603,3 +603,21 @@ describe("notify-prefs-ui: every checkbox is a 24 px target (#4435)", () => {
     expect({ count: boxes.length > 8, small }).toEqual({ count: true, small: [] });
   });
 });
+
+describe("notify-prefs-ui: a long muted name stays readable and clearable (#4680)", () => {
+  // happy-dom has no layout: the rule is read from the classes (as the other wrap tests do).
+  test("a muted name wraps in its row, and its group may shrink so Unmute stays on the screen", () => {
+    const name = `h2/${"a-very-long-project-name-".repeat(6)}end`;
+    const { store } = settings();
+    act(() => store.notifyPrefs.muteProject(name, true));
+    const unmute = within(panel()).getByRole("button", { name: `Unmute ${name}` });
+    const row = unmute.parentElement as HTMLElement;
+    const text = row.querySelector("span")?.className ?? "";
+    const group = (row.closest("fieldset")?.className ?? "").split(" ");
+    expect({
+      textWraps: text.includes("wrap-anywhere"),
+      textNotCut: !text.includes("truncate"),
+      groupShrinks: group.includes("min-w-0"),
+    }).toEqual({ textWraps: true, textNotCut: true, groupShrinks: true });
+  });
+});
