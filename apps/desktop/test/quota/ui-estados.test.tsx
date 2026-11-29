@@ -573,3 +573,20 @@ describe.each(["en", "pt-BR"] as const)("the quota screens, states (%s)", (lang)
     });
   });
 });
+
+// Issue #4686: a host name with no space ran past the quota popover on a narrow screen. happy-dom has
+// no layout: the test reads the class that lets the name wrap.
+test("the popover's host heading wraps a long name", () => {
+  const long = "a-very-long-host-name-with-no-space-".repeat(3);
+  const store = panelStore("en");
+  const shown = store as unknown as { getState: () => { hosts: Array<{ name: string }> } };
+  const host = shown.getState().hosts[0];
+  if (host) host.name = long;
+  render(
+    <TContext.Provider value={translator("en")}>
+      <QuotaDetail store={store} onClose={() => undefined} />
+    </TContext.Provider>,
+  );
+  const heading = screen.queryByRole("heading", { name: long });
+  expect(heading?.classList.contains("wrap-anywhere")).toBe(true);
+});

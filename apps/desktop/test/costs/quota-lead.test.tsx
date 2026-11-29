@@ -131,3 +131,18 @@ for (const language of ["en", "pt-BR"] as const) {
     });
   });
 }
+
+// Issue #4686: a host name with no space ran past the quota card on a narrow screen. happy-dom has
+// no layout: the test reads the class that lets the name wrap.
+describe("costs-quota-lead: a long host name wraps in its heading (#4686)", () => {
+  test("with several hosts the heading of each wraps anywhere", async () => {
+    const long = "a-very-long-host-name-with-no-space-".repeat(3);
+    await online("en", [
+      { name: long, five: 0.2 },
+      { name: "beta", five: 0.5 },
+    ]);
+    await settle(() => total(WORDS.en.total) === usd(12, "en"));
+    const heading = screen.queryByRole("heading", { name: long });
+    expect(heading?.classList.contains("wrap-anywhere")).toBe(true);
+  });
+});
