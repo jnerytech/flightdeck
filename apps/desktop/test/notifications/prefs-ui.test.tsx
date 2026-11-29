@@ -2,7 +2,7 @@ import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { liveScreen, registerDom } from "../dom.ts";
 import { memoryPlatform } from "../fixtures.ts";
 import { unfoldAll } from "../unfold.ts";
-import { settle } from "../wait.ts";
+import { settle, settleMaybe } from "../wait.ts";
 
 registerDom();
 const { act, cleanup, fireEvent, render, within, waitFor } = await import("@testing-library/react");
@@ -652,3 +652,62 @@ describe("notify-prefs-ui: a long host or project name in the mute lists wraps (
     });
   });
 });
+
+for (const lang of ["en", "pt-BR"] as const) {
+  describe(`notify-prefs-ui: the sound file the person chose (${lang})`, () => {
+    const MODE = { en: "Sound", "pt-BR": "Som" }[lang];
+    const box = () =>
+      screen.getByRole("region", { name: { en: "Notifications", "pt-BR": "Notificações" }[lang] });
+    // The label also holds the chosen file's name, so the input is found by its type.
+    const chooser = () => box().querySelector('input[type="file"]') as HTMLInputElement;
+    const choose = async (file: File) => {
+      await act(async () => {
+        fireEvent.change(chooser(), { target: { files: [file] } });
+      });
+    };
+
+    test("a long unbroken file name breaks inside the panel (#4741)", async () => {
+      const { store } = settings(lang);
+      await act(async () => {
+        fireEvent.change(within(box()).getByLabelText(MODE), { target: { value: "file" } });
+      });
+      const name = `${"a-very-long-recording-name-".repeat(6)}end.mp3`;
+      await choose(new File([new Uint8Array([1, 2, 3])], name, { type: "audio/mpeg" }));
+      await waitFor(() => expect(store.notifyPrefs.value.sound.fileName).toBe(name));
+      // happy-dom has no layout: the rule is read from the classes (as the other wrap tests do).
+      const classes = (within(box()).queryByText(name)?.className ?? "").split(" ");
+      expect({
+        shown: within(box()).queryByText(name) !== null,
+        wraps: classes.includes("wrap-anywhere"),
+        shrinks: classes.includes("min-w-0"),
+      }).toEqual({ shown: true, wraps: true, shrinks: true });
+    });
+
+    test("a file that passes the checks but cannot be read says so and keeps the earlier one (#4742)", async () => {
+      const { store } = settings(lang);
+      await act(async () => {
+        fireEvent.change(within(box()).getByLabelText(MODE), { target: { value: "file" } });
+      });
+      await choose(new File([new Uint8Array([1, 2, 3])], "ding.mp3", { type: "audio/mpeg" }));
+      await waitFor(() => expect(store.notifyPrefs.value.sound.fileName).toBe("ding.mp3"));
+      const broken = new File([new Uint8Array([1])], "gone.mp3", { type: "audio/mpeg" });
+      // A read that fails to the handler given to `then`, the way a rejected promise does, but with no
+      // unhandled rejection when nobody gave one: a missing handler then shows as a failed assertion.
+      const read = new Promise<ArrayBuffer>(() => {});
+      Reflect.set(read, "then", (_ok: unknown, fail?: (e: Error) => void) =>
+        fail?.(new Error("x")),
+      );
+      Object.defineProperty(broken, "arrayBuffer", { value: () => read });
+      await choose(broken);
+      const said = {
+        en: "That file could not be read. Try again or choose another file.",
+        "pt-BR": "Não foi possível ler o arquivo. Tente de novo ou escolha outro.",
+      }[lang];
+      await settleMaybe(() => within(box()).queryByRole("alert")?.textContent === said, 500);
+      expect({
+        alert: within(box()).queryByRole("alert")?.textContent ?? null,
+        kept: store.notifyPrefs.value.sound.fileName,
+      }).toEqual({ alert: said, kept: "ding.mp3" });
+    });
+  });
+}
