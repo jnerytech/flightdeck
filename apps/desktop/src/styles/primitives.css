@@ -76,6 +76,15 @@
   }
 }
 
+/* #4729: a description names a vault entry, a host, a card or an ssh prompt. A word with no space in it
+   breaks inside the dialog instead of running past it at 360 px. The vendored components keep the CLI's
+   classes, so the rule sits here and covers every caller. */
+[data-slot="dialog-description"],
+[data-slot="alert-dialog-description"] {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 /* Primary actions are strong; the controls around them (filters, pills, ghosts) are label weight. */
 [data-slot="button"][data-variant="default"],
 [data-slot="button"][data-variant="destructive"] {
