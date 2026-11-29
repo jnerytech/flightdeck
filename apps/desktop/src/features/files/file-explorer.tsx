@@ -121,7 +121,8 @@ export function FileExplorer(
     if (!opening) return;
     // A folder is asked for once; one the host refused is asked again each time it opens (#3971).
     const known = folders[path];
-    if (!known || (typeof known === "object" && "refused" in known)) void load(path);
+    const refused = typeof known === "object" && "refused" in known;
+    if (!known || (refused && !retrying.has(path))) void load(path);
   };
 
   const status = new Map(changes.map((file) => [file.path, file.status]));
@@ -189,7 +190,7 @@ export function FileExplorer(
       const retry = () => {
         if (again) return;
         setRetrying((now) => new Set(now).add(dir));
-        void load(dir, true).then(() =>
+        void load(dir, true).finally(() =>
           setRetrying((now) => new Set([...now].filter((other) => other !== dir))),
         );
       };
