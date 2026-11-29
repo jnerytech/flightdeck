@@ -5,7 +5,7 @@ import type {
   RuleIssue,
   VaultVerdict,
 } from "@flightdeck/protocol";
-import { inSequence, ruleLoosens } from "@flightdeck/protocol";
+import { canonicalJson, inSequence, ruleLoosens } from "@flightdeck/protocol";
 import {
   type Client,
   effectiveRules,
@@ -196,18 +196,17 @@ export class VaultRulesSlice {
     const hosts = this.core.hosts();
     const marked = this.refusedHosts(secretId);
     const online = marked.filter((id) => hosts.find((h) => h.id === id)?.status === "online");
-    // Nothing to send to is said, not left as a button that does nothing.
-    if (marked.length > 0 && online.length === 0) {
-      const names = marked.map((id) => hosts.find((h) => h.id === id)?.name ?? id).join(", ");
-      return { ok: false, code: "offline", message: `${names} is offline` };
-    }
     let refusal: RulesRefusal | null = null;
     await inSequence(online, async (hostId) => {
       const result = await this.put(hostId, { secretId, tags: secret.tags, rules });
       if (result.ok) this.took(hostId, secretId, JSON.stringify(rules));
       else refusal ??= result;
     });
-    return refusal ?? { ok: true };
+    // A marked host that is offline is named, not left as a note that stays with no word why.
+    const skipped = marked.filter((id) => !online.includes(id));
+    const names = skipped.map((id) => hosts.find((h) => h.id === id)?.name ?? id).join(", ");
+    if (refusal) return refusal;
+    return skipped.length > 0 ? { ok: false, code: "offline", message: names } : { ok: true };
   }
 
   /** A host took the rules of a secret: what the app last sent it, and no mark of not applied. */
@@ -266,9 +265,9 @@ export class VaultRulesSlice {
           // A host that holds the very rules refused only the missing signature: nothing is out of force.
           const held = await conn
             .request("vault.rules.get", { secretId: secret.id })
-            .then((answer) => JSON.stringify(answer.rules))
+            .then((answer) => canonicalJson(answer.rules))
             .catch(() => null);
-          if (held === JSON.stringify(rules)) return this.took(hostId, secret.id, held);
+          if (held === canonicalJson(rules)) return this.took(hostId, secret.id, JSON.stringify(rules));
           // What the host answered is what the app records: it does not hold them, and the editor says so.
           this.mark(secret.id, hostId, true);
           this.core.fail(

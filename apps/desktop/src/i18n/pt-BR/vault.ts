@@ -174,7 +174,7 @@ export const vault = {
     notPutBack:
       "O host {host} não voltou às regras salvas do segredo {secret}: {message}. Ele ainda tem as regras que acabou de receber, não as salvas. Salve as regras de novo para assiná-las.",
     notApplied:
-      "Não estão valendo em {hosts}: o host não aceitou as regras salvas deste segredo, então pede aprovação a cada uso. Assine de novo para aplicá-las.",
+      "Não estão valendo em {hosts}: as regras salvas deste segredo não chegaram lá, e ele fica com as regras que já tinha. Assine de novo para aplicá-las.",
     signAgain: "Assinar e enviar de novo",
     notResent:
       "O host {host} não aceitou as regras do segredo {secret}: {message}. O host fica com as regras que já tinha, que podem ser mais antigas que as suas. Se elas permitem um uso e o host pede a assinatura do seu dispositivo, salve as regras de novo para assiná-las.",
