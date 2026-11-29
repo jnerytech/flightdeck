@@ -98,6 +98,52 @@ describe("history-filters: the filters say what they are, and an empty list says
   });
 });
 
+// A button of an empty state that goes away when it is pressed must not drop the focus on the page body.
+describe("history-filters: the focus stays on the page after an empty state's button is pressed", () => {
+  const focusIsOnBody = () =>
+    document.activeElement === document.body || document.activeElement === null;
+
+  test("Clear the filters", async () => {
+    const { asked } = await emptyHistory(0);
+    await act(async () => {
+      fireEvent.change(screen.queryByLabelText(en.historyUi.folder) as HTMLElement, {
+        target: { value: "web" },
+      });
+    });
+    await act(async () => {
+      fireEvent.click(screen.queryByRole("button", { name: en.historyUi.filter }) as HTMLElement);
+    });
+    await settle(() => (document.body.textContent ?? "").includes(en.historyUi.emptyFiltered));
+    const reads = asked.length;
+    const clear = screen.getByRole("button", { name: en.historyUi.clearFilters });
+    clear.focus();
+    await act(async () => {
+      fireEvent.click(clear);
+    });
+    await settle(() => asked.length > reads);
+    await settle(() => (document.body.textContent ?? "").includes(en.states.emptyHistory));
+    expect({ onBody: focusIsOnBody() }).toEqual({ onBody: false });
+  });
+
+  test("Show them", async () => {
+    const { asked } = await emptyHistory(95);
+    const sentence = en.historyUi.emptyAutomated.replace("{count}", "95");
+    await settle(() => (document.body.textContent ?? "").includes(sentence));
+    const show = screen
+      .getAllByRole("button", { name: en.historyUi.showAutomated })
+      .at(-1) as HTMLElement;
+    show.focus();
+    await act(async () => {
+      fireEvent.click(show);
+    });
+    await settle(() =>
+      asked.some((filter) => (filter as { hideAutomated?: boolean }).hideAutomated === false),
+    );
+    await settle(() => (document.body.textContent ?? "").includes(en.states.emptyHistory));
+    expect({ onBody: focusIsOnBody() }).toEqual({ onBody: false });
+  });
+});
+
 describe("history-filters: one Show them at a time (#588)", () => {
   test("when the empty list already offers Show them, the filter row does not repeat it or the count", async () => {
     await emptyHistory(95);
