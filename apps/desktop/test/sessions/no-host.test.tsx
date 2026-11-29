@@ -21,18 +21,20 @@ const WORDS = {
     noOnlineHost: "No host is online",
     add: "Add a host",
     expandAll: "Expand all",
+    open: (name: string) => `Open host ${name}`,
   },
   "pt-BR": {
     noHost: "Nenhum host ainda",
     noOnlineHost: "Nenhum host online",
     add: "Adicionar um host",
     expandAll: "Expandir tudo",
+    open: (name: string) => `Abrir o host ${name}`,
   },
 } as const;
 
-const host = (status: "online" | "offline") => ({
-  id: "h1",
-  name: "h1",
+const host = (status: "online" | "offline", id = "h1") => ({
+  id,
+  name: id,
   url: "ws://x",
   token: "",
   status,
@@ -102,6 +104,39 @@ for (const lang of ["en", "pt-BR"] as const) {
     test("with only an offline host and no session to list it says no host is online and offers Add a host", async () => {
       await mount(lang, { hosts: [host("offline")] as never as State["hosts"], hub: {} });
       expect(screen.queryByText(words.noOnlineHost)).not.toBeNull();
+      expect(addButton()).not.toBeNull();
+    });
+
+    test("with hosts that are all offline it offers each one by name next to Add a host (#4651)", async () => {
+      await mount(lang, {
+        hosts: [host("offline", "alfa"), host("offline", "beta")] as never as State["hosts"],
+        hub: {},
+      });
+      const offered = ["alfa", "beta"].map((name) =>
+        screen.queryByRole("button", { name: words.open(name) }) === null ? "missing" : name,
+      );
+      expect(offered).toEqual(["alfa", "beta"]);
+      expect(addButton()).not.toBeNull();
+    });
+
+    test("the button of an offline host opens that host's page (#4651)", async () => {
+      const store = await mount(lang, {
+        hosts: [host("offline", "alfa"), host("offline", "beta")] as never as State["hosts"],
+        hub: {},
+      });
+      const button = screen.queryByRole("button", { name: words.open("beta") });
+      expect(button).not.toBeNull();
+      await act(async () => {
+        fireEvent.click(button as HTMLElement);
+      });
+      expect(JSON.stringify(store.router.current)).toBe('{"name":"host","host":"beta"}');
+    });
+
+    test("with no host at all no host is offered, only Add a host (#4651)", async () => {
+      await mount(lang, { hosts: [] });
+      expect(screen.queryAllByRole("button", { name: /^(Open host|Abrir o host) / }).length).toBe(
+        0,
+      );
       expect(addButton()).not.toBeNull();
     });
 
