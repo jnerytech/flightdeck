@@ -90,9 +90,9 @@ for (const w of LANGS) {
       expect(writes).toEqual(["telemetry.install"]);
       await act(async () => release.done(info("installed")));
       await settle(() => status() === w.installed);
-      expect(screen.queryByRole("button", { name: w.uninstall })?.hasAttribute("disabled")).toBe(
-        false,
-      );
+      expect(
+        screen.queryByRole("button", { name: w.uninstall })?.getAttribute("aria-disabled"),
+      ).toBeNull();
     });
 
     test("a remove says it is under way too", async () => {

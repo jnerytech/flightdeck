@@ -118,5 +118,27 @@ for (const w of LANGS) {
       await settle(() => shown("Bash"));
       expect(screen.queryByRole("alert")).toBeNull();
     });
+
+    test("a refresh answer that comes after the session changed does not show on the new one", async () => {
+      const waiting: Array<(value: unknown) => void> = [];
+      const store = {
+        hostRequest: () => new Promise((resolve) => waiting.push(resolve)),
+      } as never;
+      const ui = (id: string) => (
+        <TContext.Provider value={translator(w.lang)}>
+          <TempoPanel store={store} hostId="h1" claudeSessionId={id} />
+        </TContext.Provider>
+      );
+      const view = render(ui("a"));
+      await act(async () => waiting[0]?.({ ok: true, data: reading("Read") }));
+      await settle(() => shown("Read"));
+      await refresh(w.refresh);
+      view.rerender(ui("b"));
+      await act(async () => waiting[1]?.({ ok: true, data: reading("Late") }));
+      expect(shown("Late")).toBe(false);
+      await act(async () => waiting[2]?.({ ok: true, data: reading("Fresh") }));
+      await settle(() => shown("Fresh"));
+      expect(shown("Late")).toBe(false);
+    });
   });
 }
