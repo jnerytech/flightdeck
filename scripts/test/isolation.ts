@@ -1,3 +1,8 @@
+import {
+  type PrototypeSnapshot,
+  restorePrototypes,
+  snapshotPrototypes,
+} from "../../apps/desktop/test/dom-prototypes.ts";
 import { newResources, type Resources } from "./leak-guard.ts";
 
 /**
@@ -16,6 +21,8 @@ export interface Snapshot {
   env: Record<string, string | undefined>;
   /** The replaceable members of the scope, by name. */
   members: Record<string, unknown>;
+  /** The DOM classes' prototype members, once happy-dom is registered. */
+  prototypes?: PrototypeSnapshot;
 }
 
 /** Members a test replaces to control time or the network. */
@@ -30,6 +37,9 @@ const MEMBERS = [
   "fetch",
 ];
 
+/** Prototype members by name only: a helper hangs a symbol (the node print) once, for every file. */
+const NAMED = { symbols: false };
+
 /** The window size: happy-dom keeps an assigned value in front of its viewport. */
 const SIZE_MEMBERS = ["innerWidth", "innerHeight", "outerWidth", "outerHeight"];
 
@@ -37,7 +47,11 @@ const SIZE_MEMBERS = ["innerWidth", "innerHeight", "outerWidth", "outerHeight"];
 export function captureGlobals(scope: Scope = globalThis): Snapshot {
   const members: Record<string, unknown> = {};
   for (const name of MEMBERS) members[name] = scope[name];
-  return { env: { ...scope.process.env }, members };
+  return {
+    env: { ...scope.process.env },
+    members,
+    prototypes: scope.window?.happyDOM ? snapshotPrototypes(NAMED) : undefined,
+  };
 }
 
 /** Variables the Bun runtime itself adds on Windows when it spawns (nothing in the repository sets them): not a test's leak. */
@@ -86,6 +100,9 @@ export function restoreGlobals(snapshot: Snapshot, scope: Scope = globalThis): s
   }
   restoreEnv(snapshot, scope, leaked);
   restoreWindow(scope, leaked);
+  // A test that patches a DOM method and never puts it back would change what the next file measures
+  // (#4864: a getBoundingClientRect fake emptied the layout guards by shard order).
+  if (snapshot.prototypes) leaked.push(...restorePrototypes(snapshot.prototypes, NAMED));
   return leaked;
 }
 
@@ -121,12 +138,17 @@ export function installBetweenFiles(
   watch?: { capture(): Resources },
 ): void {
   let baseline = snapshot;
+  /**
+   * The DOM prototypes as the file now loading found them. Taken before its code runs, so a patch the
+   * file makes while it loads and takes back in its own afterAll is no leak (#4864).
+   */
+  let prototypesBefore = snapshot.prototypes;
   let previous = "";
   /** What was running when the preload finished; grows as each file's leftovers are reported once. */
   let known = watch?.capture();
   const hook = "__flightdeckAfterLoad";
   (globalThis as Scope)[hook] = () => {
-    baseline = captureGlobals();
+    baseline = { ...captureGlobals(), prototypes: prototypesBefore };
   };
   Bun.plugin({
     name: "flightdeck-isolation",
@@ -162,6 +184,9 @@ export function installBetweenFiles(
           known = now;
         }
         previous = args.path;
+        prototypesBefore = (globalThis as Scope).window?.happyDOM
+          ? snapshotPrototypes(NAMED)
+          : undefined;
         const source = await Bun.file(args.path).text();
         return {
           contents: `${source}\n;globalThis.${hook}?.();\n`,

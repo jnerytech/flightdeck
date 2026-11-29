@@ -7,13 +7,15 @@ afterEach(runCleanups);
 /** happy-dom has no layout: every menu measures 120 x 100, as a real one measures its items. */
 function measureMenusAs(width: number, height: number) {
   const real = HTMLElement.prototype.getBoundingClientRect;
+  // Element owns it: assigning back would leave an own member on HTMLElement that hides a later
+  // stub on Element (#4864), so the member is taken off again.
   HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
     return this.getAttribute("role") === "menu"
       ? ({ width, height, left: 0, top: 0, right: width, bottom: height } as DOMRect)
       : real.call(this);
   };
   return () => {
-    HTMLElement.prototype.getBoundingClientRect = real;
+    Reflect.deleteProperty(HTMLElement.prototype, "getBoundingClientRect");
   };
 }
 
