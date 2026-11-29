@@ -60,6 +60,9 @@ export function AutomationForm(
   const exprRef = useRef<HTMLInputElement>(null);
   const tzRef = useRef<HTMLInputElement>(null);
   const zonesId = useId();
+  const fields = useRef<HTMLDivElement>(null);
+  /** Back from step 2 takes the Back button away with the focus on it: the first field takes the focus (#4927). */
+  const [backed, setBacked] = useState(false);
   const [zones] = useState(timeZones);
   useEffect(() => {
     if (focusField && step === 0) {
@@ -67,6 +70,14 @@ export function AutomationForm(
       setFocusField(null);
     }
   }, [focusField, step]);
+  useEffect(() => {
+    if (!backed) return;
+    setBacked(false);
+    // The dialog box (outside the form) or the page holds the focus: a control the person chose keeps it.
+    if (!document.activeElement?.closest("form")) {
+      fields.current?.querySelector<HTMLElement>("select, input")?.focus();
+    }
+  }, [backed]);
   const set = (patch: Partial<Draft>) => {
     setDraft({ ...draft, ...patch });
     setNotice(null);
@@ -143,7 +154,7 @@ export function AutomationForm(
             })}
           </p>
           {step === 0 && (
-            <div className="flex flex-col gap-3">
+            <div ref={fields} className="flex flex-col gap-3">
               <Field label={t("automationsUi.form.trigger")}>
                 {(control) => (
                   <NativeSelect
@@ -319,6 +330,7 @@ export function AutomationForm(
                   onClick={() => {
                     setNotice(null);
                     setStep(step - 1);
+                    setBacked(step === 1);
                   }}
                 >
                   {t("automationsUi.form.back")}
