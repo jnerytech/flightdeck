@@ -169,7 +169,10 @@ export function AssistantSettings(props: Readonly<{ store: AppStore; t: T }>) {
         />
         {label}
       </label>
-      <p id={`${privacyId}-${provider}`} className="ml-6 text-muted-foreground text-xs">
+      <p
+        id={`${privacyId}-${provider}`}
+        className="ml-6 wrap-anywhere text-muted-foreground text-xs"
+      >
         {line}
       </p>
     </div>
@@ -282,7 +285,7 @@ export function AssistantSettings(props: Readonly<{ store: AppStore; t: T }>) {
                   {t("assistantSettings.usedFor", { kinds: kindsOf(t, prefs, profile) })}
                 </p>
               )}
-              <p className="text-muted-foreground text-xs">
+              <p className="wrap-anywhere text-muted-foreground text-xs">
                 {t("assistantSettings.modelInUse", {
                   model: modelInUse(
                     prefs,

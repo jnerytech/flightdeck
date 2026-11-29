@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import type { T } from "@/i18n/index";
 
 const optionClass = (active: boolean, chosen: boolean) =>
-  `cursor-pointer px-3 py-1.5 text-sm hover:bg-accent ${active ? "bg-accent" : ""} ${chosen ? "font-medium" : ""}`;
+  `cursor-pointer wrap-anywhere px-3 py-1.5 text-sm hover:bg-accent ${active ? "bg-accent" : ""} ${chosen ? "font-medium" : ""}`;
 
 export interface ModelPickerProps {
   t: T;
