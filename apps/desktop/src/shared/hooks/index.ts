@@ -6,5 +6,5 @@ export { IN_FLIGHT, type InFlightStage, useAfter, useInFlight } from "./use-in-f
 export { useKeyed } from "./use-keyed.ts";
 export { useMediaQuery } from "./use-media-query.ts";
 export { useMinLoading } from "./use-min-loading.ts";
-export { focusLost, focusPageTitle, usePageFocus } from "./use-page-focus.ts";
+export { focusLost, focusPageTitle, freeForPage, usePageFocus } from "./use-page-focus.ts";
 export { useRetryFocus } from "./use-retry-focus.ts";

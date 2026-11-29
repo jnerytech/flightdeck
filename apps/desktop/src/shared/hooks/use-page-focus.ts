@@ -10,7 +10,7 @@ export const focusLost = () => {
 };
 
 /** The focus is lost, or sits in an overlay that is closing to open the page: a panel's row, its Settings button (#4888). */
-const freeForPage = () => {
+export const freeForPage = () => {
   const active = document.activeElement;
   return focusLost() || active?.closest('[data-state="closed"]') != null;
 };
