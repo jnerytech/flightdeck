@@ -36,6 +36,12 @@ function feed(store: InstanceType<typeof AppStore>, specs: Specs, hostsAre: Host
     shown = hosts.map((h) => ({ ...h, status: "offline" }));
   } else if (hostsAre === "alfa-gone") {
     shown = hosts.map((h, i) => ({ ...h, status: i === 0 ? "offline" : "online" }));
+  } else if (hostsAre === "alfa-refused") {
+    shown = hosts.map((h, i) => ({ ...h, status: i === 0 ? "unauthorized" : "online" }));
+  } else if (hostsAre === "alfa-retrying") {
+    shown = hosts.map((h, i) => ({ ...h, status: i === 0 ? "connecting" : "online" }));
+  } else if (hostsAre === "all-refused") {
+    shown = hosts.map((h, i) => ({ ...h, status: i === 0 ? "unauthorized" : "incompatible" }));
   }
   (store as unknown as { update(patch: object): void }).update({
     hosts: shown,
@@ -53,6 +59,9 @@ type HostsAre =
   | "one-online"
   | "all-offline"
   | "alfa-gone"
+  | "alfa-refused"
+  | "alfa-retrying"
+  | "all-refused"
   | "online";
 
 function setup(
@@ -823,6 +832,7 @@ describe("activity-ui: the Activity board (issue #151)", () => {
     const w = setup(SPECS, { hosts: "all-offline", language: "pt-BR" });
     render(w.view([]));
     expect(has(screen.queryByText(/^Nenhum host está conectado/))).toBe(true);
+    expect(has(screen.queryByText(/Abra Hosts para ver o motivo\.$/))).toBe(true);
     expect(has(screen.queryByText(/^Nada por aqui ainda/))).toBe(false);
   });
 
@@ -830,29 +840,48 @@ describe("activity-ui: the Activity board (issue #151)", () => {
     const w = setup(SPECS, { hosts: "alfa-gone" });
     render(w.view(SPECS));
     expect(
-      has(screen.queryByText(/^Offline: alfa\. What shows here is the last state read from each/)),
+      has(
+        screen.queryByText(
+          /^Not connected: alfa\. What shows here is the last state read from each/,
+        ),
+      ),
     ).toBe(true);
     expect(card("Needs you", "Fix login").isConnected).toBe(true);
   });
 
   test("two hosts offline are both named, and a board with every host online has no notice (#4721)", () => {
     render(setup(SPECS, { hosts: "all-offline" }).view(SPECS));
-    expect(has(screen.queryByText(/^Offline: alfa, beta\./))).toBe(true);
+    expect(has(screen.queryByText(/^Not connected: alfa, beta\./))).toBe(true);
     cleanup();
     render(setup(SPECS).view(SPECS));
-    expect(has(screen.queryByText(/^Offline: /))).toBe(false);
+    expect(has(screen.queryByText(/^Not connected: /))).toBe(false);
   });
 
-  test("a host still being reached or refused is not named as offline (#4721)", () => {
-    render(setup(SPECS, { hosts: "one-online" }).view(SPECS));
-    expect(has(screen.queryByText(/^Offline: /))).toBe(false);
+  test("a host still being reached for the first time, with nothing known from it, is not named (#4721)", () => {
+    render(setup(SPECS, { hosts: "one-online" }).view([]));
+    expect(has(screen.queryByText(/^Not connected: /))).toBe(false);
+  });
+
+  test("a host that refuses this app, or is reconnecting with its cards on show, is named too (#4721)", () => {
+    render(setup(SPECS, { hosts: "alfa-refused" }).view(SPECS));
+    expect(has(screen.queryByText(/^Not connected: alfa\./))).toBe(true);
+    cleanup();
+    render(setup(SPECS, { hosts: "alfa-retrying" }).view(SPECS));
+    expect(has(screen.queryByText(/^Not connected: alfa\./))).toBe(true);
+  });
+
+  test("hosts that refuse or need an update leave no one connected: the board says so and points to Hosts (#4720)", () => {
+    render(setup(SPECS, { hosts: "all-refused" }).view([]));
+    expect(has(screen.queryByText(/Open Hosts to see why\.$/))).toBe(true);
   });
 
   test("the offline notice reads in Portuguese (#4721)", () => {
     render(setup(SPECS, { hosts: "alfa-gone", language: "pt-BR" }).view(SPECS));
     expect(
       has(
-        screen.queryByText(/^Offline: alfa\. O que aparece aqui é o último estado lido de cada um/),
+        screen.queryByText(
+          /^Sem conexão: alfa\. O que aparece aqui é o último estado lido de cada um/,
+        ),
       ),
     ).toBe(true);
   });
