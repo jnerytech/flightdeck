@@ -59,6 +59,7 @@ export function ImportPanel(
             <Inline className="text-sm">
               <label className="flex min-w-0 break-words items-center gap-2">
                 <input
+                  className="shrink-0"
                   type="checkbox"
                   checked={picked.has(entry.alias)}
                   disabled={entry.exists}

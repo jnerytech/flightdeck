@@ -66,9 +66,9 @@ function useFocusAfterRemove(targets: readonly SshTarget[]) {
   const removed = useRef<{ id: string; place: number } | null>(null);
   useEffect(() => {
     const gone = removed.current;
-    if (gone === null) return;
+    // The row is still listed: the host has not answered yet, or it refused. Wait for the list without it.
+    if (gone === null || targets.some((target) => target.id === gone.id)) return;
     removed.current = null;
-    if (targets.some((target) => target.id === gone.id)) return;
     // Focus the person moved meanwhile stays where it is.
     const now = document.activeElement;
     if (now !== null && now !== document.body) return;
