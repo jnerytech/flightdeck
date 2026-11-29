@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { liveScreen, registerDom } from "../dom.ts";
 import { memoryPlatform, seedHosts } from "../fixtures.ts";
-import { settle } from "../wait.ts";
+import { settle, settleMaybe } from "../wait.ts";
 
 registerDom();
 const { act, cleanup, fireEvent, render, within } = await import("@testing-library/react");
@@ -21,6 +21,11 @@ const WORDS = {
     retry: "Try again",
     pin: "Pin version deploy-tools",
     none: "No plugin installed.",
+    available: "Available",
+    install: "Install outro",
+    previewFailed: "The content of outro could not be read from the host.",
+    remove: "Remove deploy-tools",
+    removePlugin: "Remove plugin",
   },
   "pt-BR": {
     noHost: "Nenhum host online guarda plugins. Ligue um host que os tenha para vê-los aqui.",
@@ -28,6 +33,11 @@ const WORDS = {
     retry: "Tentar de novo",
     pin: "Fixar versão deploy-tools",
     none: "Nenhum plugin instalado.",
+    available: "Disponíveis",
+    install: "Instalar outro",
+    previewFailed: "Não foi possível ler do host o conteúdo de outro.",
+    remove: "Remover deploy-tools",
+    removePlugin: "Remover plugin",
   },
 } as const;
 
@@ -114,5 +124,42 @@ describe.each(["en", "pt-BR"] as const)("the Plugins page states (%s)", (lang) =
     // The page has its own Try again, so no toast retry (it would drop the answer).
     const loads = asked.filter((a) => a.type === "plugins.list");
     expect(loads.every((a) => JSON.stringify(a.options) === '{"retry":false}')).toBe(true);
+  });
+
+  test("an install whose preview the host refuses says so, instead of loading for ever", async () => {
+    const offered = {
+      ...LIST,
+      available: [{ id: "outro@acme", name: "outro", marketplace: "acme", version: "0.1.0" }],
+    };
+    await page(lang, true, (type) => (type === "plugins.list" ? offered : null));
+    await settle(() => screen.queryByText("deploy-tools") !== null);
+    await act(async () => {
+      fireEvent.mouseDown(screen.queryByRole("tab", { name: w.available }) as HTMLElement, {
+        button: 0,
+      });
+    });
+    await click(w.install);
+    const said = await settleMaybe(() =>
+      screen.queryAllByRole("alert").some((node) => node.textContent?.includes(w.previewFailed)),
+    );
+    expect(said).toBe(true);
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  test("while a remove is running, Remove is off, so a second click cannot run it twice", async () => {
+    const running = Promise.withResolvers<unknown>();
+    const { asked } = await page(lang, true, (type) =>
+      type === "plugins.uninstall" ? running.promise : LIST,
+    );
+    await settle(() => screen.queryByText("deploy-tools") !== null);
+    await click(w.remove);
+    await click(w.removePlugin);
+    const off = (screen.queryByRole("button", { name: w.remove }) as HTMLButtonElement).disabled;
+    expect(off).toBe(true);
+    expect(asked.filter((a) => a.type === "plugins.uninstall").length).toBe(1);
+    running.resolve({ outcome: "ok", message: "" });
+    await settle(
+      () => !(screen.queryByRole("button", { name: w.remove }) as HTMLButtonElement).disabled,
+    );
   });
 });
