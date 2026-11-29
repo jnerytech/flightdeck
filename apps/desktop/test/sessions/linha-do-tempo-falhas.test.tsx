@@ -1060,6 +1060,12 @@ describe("linha-do-tempo-falhas: where the keyboard starts (#4641)", () => {
     expect(screen.queryByRole("listitem", { name: "Turno 3" }) === row).toBe(true);
   });
 
+  test("the focused row draws its outline inside its edge, which the scroll box would clip", async () => {
+    await timeline("en", { "snapshots.list": async () => THREE_TURNS });
+    const classes = (newestRow("Turns") as HTMLElement).className.split(" ");
+    expect(classes.includes("focus-visible:-outline-offset-2")).toBe(true);
+  });
+
   test("with no turns the focus stays on Close", async () => {
     await timeline("en", { "snapshots.list": async () => ({ snapshots: [] }) });
     expect(document.activeElement?.textContent).toBe("Close");
