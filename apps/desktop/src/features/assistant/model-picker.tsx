@@ -47,6 +47,9 @@ export function ModelPicker(props: Readonly<ModelPickerProps>) {
   useEffect(() => {
     if (!retrying.current || options === null) return;
     retrying.current = false;
+    // Only when the focus fell with the removed button: a control the person moved to keeps it.
+    const focus = document.activeElement;
+    if (focus && focus !== document.body) return;
     (error === undefined ? combobox : retryButton).current?.focus();
   }, [options, error]);
   const needle = query.trim().toLowerCase();
