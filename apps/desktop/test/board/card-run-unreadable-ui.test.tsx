@@ -120,7 +120,9 @@ function open(lang: Lang, answer: () => unknown) {
   return { asked, put };
 }
 
-const unreadable = (lang: Lang) => screen.queryByText(WORDS[lang].unreadable) !== null;
+/** The failure block says it, and the host's reason follows in the same alert. */
+const unreadable = (lang: Lang) =>
+  (screen.queryByRole("alert")?.textContent ?? "").includes(WORDS[lang].unreadable);
 
 describe.each(["en", "pt-BR"] as const)("a run the host refuses to read (%s)", (lang) => {
   test("the card says the run could not be read, with the host's reason, and Try again asks again (#4654)", async () => {
