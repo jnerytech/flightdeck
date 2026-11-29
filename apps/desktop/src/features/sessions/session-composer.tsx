@@ -118,6 +118,13 @@ export function SessionComposer(props: Readonly<SessionComposerProps>) {
   /** The host refused the last send and the message is back in the box. */
   const [sendRefused, setSendRefused] = useState(false);
 
+  const { queued, enqueue, remove } = useComposerQueue({
+    send: actions.send,
+    working,
+    closed,
+    cards,
+  });
+
   const sendShown = text.trim() !== "" || attached.length > 0;
   // The button of the message card (Send, Stop, Queue) that holds the focus. These buttons leave
   // the page when a send or the end of a turn changes what the card offers, and the focus would
@@ -139,14 +146,7 @@ export function SessionComposer(props: Readonly<SessionComposerProps>) {
       heldButton.current = null;
       box.current?.focus();
     }
-  }, [working, sendShown]);
-
-  const { queued, enqueue, remove } = useComposerQueue({
-    send: actions.send,
-    working,
-    closed,
-    cards,
-  });
+  }, [working, sendShown, attached.length, queued.length]);
 
   const submit = () => {
     const value = text.trim();
@@ -205,6 +205,7 @@ export function SessionComposer(props: Readonly<SessionComposerProps>) {
             box.current?.focus();
           }}
           onRemove={remove}
+          hold={holdFocus}
         />
         {sendRefused && (
           <p role="alert" className="text-status-error text-xs">
@@ -216,6 +217,7 @@ export function SessionComposer(props: Readonly<SessionComposerProps>) {
           attached={attached}
           refusal={refusal}
           onRemove={(at) => setAttached((before) => before.filter((_, i) => i !== at))}
+          hold={holdFocus}
         />
         {working && <ActivityLine activity={activity} t={t} />}
         {wand && <WandPanel wand={wand} t={t} focusField={() => box.current?.focus()} />}
