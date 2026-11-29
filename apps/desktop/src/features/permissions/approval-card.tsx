@@ -130,18 +130,26 @@ export function ApprovalCard(
     hadFocus.current = false;
     if (had && focusLost()) root.current?.focus();
   };
+  /** Why the last answer was not done, until the next try (#4754): a toast alone is gone when the person looks. */
+  const [refused, setRefused] = useState<string | null>(null);
   const respond = (...args: Parameters<typeof props.onRespond>) => {
     hadFocus.current = Boolean(root.current?.contains(document.activeElement));
     return run(() => {
+      setRefused(null);
       const sent = props.onRespond(...args) as PromiseLike<unknown> | undefined;
       if (typeof sent?.then !== "function") return sent;
       return sent.then(
         (answer) => {
-          if ((answer as { ok?: unknown } | null | undefined)?.ok === false) keepFocusOnRefusal();
+          const refusal = answer as { ok?: unknown; reason?: unknown } | null | undefined;
+          if (refusal?.ok === false) {
+            keepFocusOnRefusal();
+            if (typeof refusal.reason === "string") setRefused(refusal.reason);
+          }
           return answer;
         },
         (error: unknown) => {
           keepFocusOnRefusal();
+          setRefused(error instanceof Error ? error.message : String(error));
           throw error;
         },
       );
@@ -292,6 +300,11 @@ export function ApprovalCard(
             />
             {props.actions}
           </div>
+          {refused && (
+            <p role="alert" className="break-words text-destructive text-xs">
+              {t("approval.notDone", { reason: refused })}
+            </p>
+          )}
           {props.alwaysAllow && !high && !questions && plan === null && (
             <AlwaysAllow
               toolName={request.toolName}

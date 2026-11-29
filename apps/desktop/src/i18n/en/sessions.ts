@@ -76,6 +76,7 @@ export const sessions = {
     autoApproved: "Approved automatically ({by}): {reason}",
     autoBy: { rule: "rule", ai: "AI", aiModel: "AI, {model}" },
     deniedWith: "denied: {message}",
+    notDone: "Not done: {reason}",
     resolved: { allow: "approved", deny: "denied", cancelled: "cancelled", expired: "expired" },
   },
   needsYou: {

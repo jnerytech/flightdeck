@@ -73,6 +73,7 @@ export const sessions = {
     openSession: "Abrir sessão",
     openCard: "Abrir card",
     deniedWith: "negado: {message}",
+    notDone: "Não feito: {reason}",
     risk: { low: "Risco baixo", medium: "Risco médio", high: "Risco alto" },
     hold: "Segurar para aprovar",
     holdHint: "Risco alto: segure o botão por 2 segundos para aprovar",
