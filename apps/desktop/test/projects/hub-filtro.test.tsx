@@ -98,6 +98,18 @@ describe("projetos-hub-filtro: the hub filtered to one project", () => {
     expect(screen.queryByText("Project: api")).toBeNull();
   });
 
+  test("clearing the project chip keeps the focus on the page title, not the body (#4935)", async () => {
+    const { view } = setup();
+    render(view(API));
+    await unfoldAll(act);
+    await waitFor(() => expect(rowsDrawn()).toBeGreaterThan(0));
+    const clear = screen.getByRole("button", { name: "Clear the project filter" });
+    clear.focus();
+    fireEvent.click(clear);
+    const title = () => document.querySelector("[data-slot=page-title]");
+    await waitFor(() => expect(document.activeElement === title()).toBe(true));
+  });
+
   test("a new project from the route replaces the one cleared before", async () => {
     const { view } = setup();
     const shown = render(view(API));
