@@ -310,14 +310,20 @@ function card(over: {
 const group = (tool = "Bash") => screen.getByRole("group", { name: `Request for ${tool}` });
 
 describe("sonar-a11y4: the approval card keeps its roles, names, keys and focus order", () => {
-  test("the card is a named group and a tab stop; Tab goes card, Approve, Deny, and the hint names the keys", () => {
+  test("the card is a named group and a tab stop; Tab goes card, Command, Approve, Deny, and the hint names the keys", () => {
     card({});
     const g = group();
     expect(g.tagName).toBe("FIELDSET");
     expect(g.tabIndex).toBe(0);
     expect(g.getAttribute("data-slot")).toBe("approval-card");
     expect(g.getAttribute("data-request-id")).toBe("r1");
-    expect(tabStops(g)).toEqual(["fieldset:Request for Bash", "button:Approve", "button:Deny"]);
+    // #5053: the command scrolls, so it is a tab stop and the keyboard can read it to the end.
+    expect(tabStops(g)).toEqual([
+      "fieldset:Request for Bash",
+      "pre:Command",
+      "button:Approve",
+      "button:Deny",
+    ]);
     expect(within(g).getByText(T("approval.keys"))).toBeTruthy();
   });
 
@@ -337,6 +343,7 @@ describe("sonar-a11y4: the approval card keeps its roles, names, keys and focus 
     expect(document.activeElement === reason).toBe(true); // NOSONAR: toBe would print both DOM nodes on failure
     expect(tabStops(g)).toEqual([
       "fieldset:Request for Bash",
+      "pre:Command",
       "input:Reason (optional)",
       "button:Deny",
       "button:Cancel",
