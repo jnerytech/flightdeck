@@ -15,7 +15,7 @@ import { Switch } from "@/components/ui/switch";
 import { useT } from "@/i18n/context";
 import { cn } from "@/lib/utils";
 import { Spinner, WaitAnnouncement } from "@/shared/feedback/index.ts";
-import { useInFlight } from "@/shared/hooks/index.ts";
+import { useInFlight, useReportBusy } from "@/shared/hooks/index.ts";
 import { FieldRowContext } from "./field-row-context.ts";
 
 /** What a form is laid out for: a page, a dialog's body, a bordered panel, or a part of a panel. */
@@ -174,7 +174,10 @@ export function FormActions(
   const variant = useContext(VariantContext);
   const id = useId();
   const stage = useInFlight(Boolean(props.busy));
+  // A dialog around the form stays open while it works: Esc and × would close it with the save still out (#4939).
+  useReportBusy(Boolean(props.busy));
   const t = useT();
+  const cancelReason = useId();
   const primary = useRef<HTMLButtonElement>(null);
   const pressed = useRef(false);
   const holdsFocus = useRef(false);
@@ -207,7 +210,14 @@ export function FormActions(
         )}
       >
         {props.onCancel && (
-          <Button type="button" variant="ghost" onClick={props.onCancel}>
+          // Off while the save is out: a Cancel then would close the form and the save would still land (#4939).
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={props.busy}
+            {...(props.busy ? { "aria-describedby": cancelReason } : {})}
+            onClick={props.onCancel}
+          >
             {props.cancel}
           </Button>
         )}
@@ -232,6 +242,11 @@ export function FormActions(
           )}
         </Button>
         <WaitAnnouncement stage={stage} />
+        {props.busy && props.onCancel && (
+          <span id={cancelReason} className="sr-only">
+            {t("inFlight.cancelWaits")}
+          </span>
+        )}
       </div>
       {reason && (
         <p

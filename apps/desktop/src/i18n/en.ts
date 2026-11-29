@@ -31,7 +31,11 @@ import type { Dictionary } from "./types.ts";
 
 /** English: the same keys as pt-BR.ts (a missing or extra one fails typecheck). */
 export const en: Dictionary = {
-  inFlight: { working: "Working…", stillWorking: "Still working…" },
+  inFlight: {
+    working: "Working…",
+    stillWorking: "Still working…",
+    cancelWaits: "Wait for the answer before cancelling.",
+  },
   nav: { back: "Back", forward: "Forward", overview: "Home" },
   ...chrome,
   scope: {
