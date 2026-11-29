@@ -117,6 +117,28 @@ describe.each(["en", "pt-BR"] as const)("the Files explorer edges (%s)", (lang) 
     expect(retry !== null && document.activeElement === retry).toBe(true);
   });
 
+  test("closing and opening a folder while Try again waits does not ask the host a third time", async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const { store, asked } = host();
+    const inner = store.hostRequest.bind(store);
+    let stuckAsks = 0;
+    store.hostRequest = (async (hostId: string, type: string, payload: { dir?: string }) => {
+      if (type === "file.list" && payload.dir === "stuck" && ++stuckAsks === 2) await gate;
+      return inner(hostId, type as never, payload as never);
+    }) as typeof store.hostRequest;
+    await show(store, lang);
+    await press("stuck");
+    await press(w.retry);
+    await press("stuck");
+    await press("stuck");
+    release();
+    await uiIdle();
+    expect(asked.filter((dir) => dir === "stuck")).toHaveLength(2);
+  });
+
   test("a long file or folder name breaks inside its row", async () => {
     const { store } = host();
     await show(store, lang);
