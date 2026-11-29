@@ -27,6 +27,7 @@ import { useHubCursor } from "./use-hub-cursor.ts";
 import { useHubList } from "./use-hub-list.ts";
 import { useHubRefresh } from "./use-hub-refresh.ts";
 import { type HubProject, useHubScope } from "./use-hub-scope.ts";
+import { useRowGoneFocus } from "./use-row-gone-focus.ts";
 
 /** Native selects: the filters stay light, and keyboard and screen readers work as they are. */
 
@@ -90,6 +91,7 @@ export function SessionsHub(
     else props.onOpen(row);
   };
   const { activeKey, mark } = useHubCursor(listed, open);
+  const expectGone = useRowGoneFocus();
   const costs = useHubCosts(store, state.hosts, rows);
   const set = (patch: Partial<HubFilter>) => {
     const next = { ...filter, ...patch };
@@ -112,6 +114,13 @@ export function SessionsHub(
     onOpen: open,
     onRename: setRenaming,
     onMove: setMoving,
+    onArchive: (row) => {
+      // With archived sessions shown the row stays: nothing to hand the focus on from.
+      if (applied.showArchived) return;
+      const at = listed.findIndex((r) => r.claudeSessionId === row.claudeSessionId);
+      const next = listed[at + 1] ?? listed[at - 1];
+      expectGone(row.claudeSessionId as string, next?.claudeSessionId ?? null);
+    },
   };
   const active = filterCount(applied);
   const starter = newSessionHost(state.hosts, state.selected);
