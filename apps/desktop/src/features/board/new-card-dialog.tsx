@@ -51,6 +51,8 @@ export function NewCardDialog(
   const [filled, setFilled] = useState<string | null>(null);
   /** A card was made: the focus goes to it, not back to the + that opened the dialog. */
   const made = useRef(false);
+  /** A create is on its way: a second submit before the host answers (Enter twice) asks for nothing. */
+  const creating = useRef(false);
 
   /** Closes the dialog and forgets what was typed. */
   const close = () => {
@@ -63,20 +65,26 @@ export function NewCardDialog(
   };
 
   const create = async () => {
+    if (creating.current) return null;
+    creating.current = true;
     // The column whose + was pressed is part of the command: one step, nothing to move afterwards.
-    const card = await store.hostCommand(
-      hostId,
-      "card.create",
-      {
-        projectId,
-        title: title.trim(),
-        description,
-        ...(templateId === null ? {} : { templateId }),
-        ...(props.column === "backlog" ? {} : { column: props.column }),
-      },
-      // A refusal keeps the dialog open with what was typed; the toast takes the focus only if it was lost.
-      { focusRefusal: true },
-    );
+    const card = await store
+      .hostCommand(
+        hostId,
+        "card.create",
+        {
+          projectId,
+          title: title.trim(),
+          description,
+          ...(templateId === null ? {} : { templateId }),
+          ...(props.column === "backlog" ? {} : { column: props.column }),
+        },
+        // A refusal keeps the dialog open with what was typed; the toast takes the focus only if it was lost.
+        { focusRefusal: true },
+      )
+      .finally(() => {
+        creating.current = false;
+      });
     // Issue #229: only a card that exists closes the dialog; a refused one keeps what was typed
     // (the banner says why). A made card says so, with a way to open it (issue #188).
     if (!card) return card;
