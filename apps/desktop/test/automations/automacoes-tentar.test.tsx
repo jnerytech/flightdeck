@@ -88,6 +88,20 @@ describe.each(["en", "pt-BR"] as const)("the Automations page, a refused load (%
     expect(loads.every((a) => JSON.stringify(a.options) === '{"retry":false}')).toBe(true);
   });
 
+  // #4783: Try again leaves the page while the list is read again, so the focus must go to the title, not the body.
+  test("after Try again the focus is on the page title", async () => {
+    await page(lang, (type, nth) => {
+      if (type === "automation.list") return nth === 1 ? null : { automations: [AUTOMATION] };
+      return { workflows: [] };
+    });
+    (screen.queryByRole("button", { name: w.retry }) as HTMLElement).focus();
+    await click(w.retry);
+    await settle(() => screen.queryByRole("listitem", { name: w.row }) !== null);
+    const title = document.querySelector("[data-slot=page-title]");
+    expect(title).not.toBeNull();
+    expect(document.activeElement === title).toBe(true);
+  });
+
   test("a refused workflow list is an alert that names the workflows, and the automations stay", async () => {
     await page(lang, (type) => (type === "automation.list" ? { automations: [AUTOMATION] } : null));
     await settle(() => screen.queryByRole("listitem", { name: w.row }) !== null);
