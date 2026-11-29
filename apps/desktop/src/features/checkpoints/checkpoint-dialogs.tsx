@@ -76,19 +76,36 @@ function PreviewFiles(
 function usePreview(read: () => Promise<HostResult<RewindPreview>>, enabled = true) {
   const [preview, setPreview] = useState<RewindPreview | null>(null);
   const [refused, setRefused] = useState<Refused | null>(null);
+  /** The newest read: an older one that answers late is dropped, so the list is always the latest answer (#5001). */
+  const newest = useRef(0);
   // The last refusal stays until the host answers again, so Try again keeps its button while it reads (#4958).
-  const load = useCallback(
-    () =>
-      read().then((result) => {
-        setPreview(result.ok ? result.data : null);
-        setRefused(result.ok ? null : result);
-      }),
-    [read],
-  );
+  const load = useCallback(async () => {
+    const mine = ++newest.current;
+    // A read that rejects or throws (a dropped socket) is a refusal too: the dialog says so and offers Try again (#5000).
+    let result: HostResult<RewindPreview>;
+    try {
+      result = await read();
+    } catch (error) {
+      result = {
+        ok: false,
+        code: "internal",
+        message: error instanceof Error ? error.message : String(error),
+      };
+    }
+    if (mine !== newest.current) return;
+    setPreview(result.ok ? result.data : null);
+    setRefused(result.ok ? null : result);
+  }, [read]);
   useEffect(() => {
     if (!enabled) return;
+    // A new read starts from the wait, not from the files of the last one (#5001).
+    setPreview(null);
     setRefused(null);
     void load();
+    // Another read, or the dialog going away, makes the answer still on its way stale.
+    return () => {
+      newest.current++;
+    };
   }, [enabled, load]);
   return { preview, refused, load };
 }
