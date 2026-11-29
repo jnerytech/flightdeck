@@ -83,3 +83,21 @@ describe("a filter that hides every worktree says so (#4668)", () => {
     });
   }
 });
+
+describe("a row's cut name carries its full text (#4669)", () => {
+  for (const lang of ["en", "pt-BR"] as const) {
+    test(`${lang}: the branch, or the folder when there is no branch, is the title of the name`, async () => {
+      const branch = "fd/card-4521-a-branch-name-long-enough-to-be-cut-at-360-px";
+      const bare = item("bare", {
+        branch: null,
+        path: "/work/api/.flightdeck/worktrees/no-branch-here",
+      });
+      opened(lang, { worktrees: [item("long", { branch }), bare], disks: [] });
+      expect(await settleMaybe(() => rows().length === 2)).toBe(true);
+      expect({
+        branch: screen.queryByTitle(branch) !== null,
+        folder: screen.queryByTitle(bare.path) !== null,
+      }).toEqual({ branch: true, folder: true });
+    });
+  }
+});
