@@ -253,17 +253,21 @@ export function StartFromGithub(
               </section>
             )}
             <section className="find-block">
-              <NativeSelect
-                aria-label={t("githubStart.folder")}
-                value={root}
-                onChange={(e) => setRoot(e.target.value)}
-              >
-                {roots.map((folder) => (
-                  <option key={folder} value={folder}>
-                    {folder}
-                  </option>
-                ))}
-              </NativeSelect>
+              {roots.length === 0 ? (
+                <InlineNotice>{t("githubStart.noRoots")}</InlineNotice>
+              ) : (
+                <NativeSelect
+                  aria-label={t("githubStart.folder")}
+                  value={root}
+                  onChange={(e) => setRoot(e.target.value)}
+                >
+                  {roots.map((folder) => (
+                    <option key={folder} value={folder}>
+                      {folder}
+                    </option>
+                  ))}
+                </NativeSelect>
+              )}
               <fieldset className="flex flex-col gap-1">
                 <legend className="text-muted-foreground text-xs">{t("githubStart.mode")}</legend>
                 {(["card", "session"] as const).map((kind) => (
@@ -288,7 +292,7 @@ export function StartFromGithub(
               </Button>
               <ActionButton
                 disabled={!repo || !root}
-                disabledReason={t("githubStart.pickRepo")}
+                {...(repo ? {} : { disabledReason: t("githubStart.pickRepo") })}
                 onClick={start}
               >
                 {t("githubStart.start")}
