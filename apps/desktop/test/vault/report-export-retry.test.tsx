@@ -16,7 +16,7 @@ afterEach(cleanup);
  * #4994: the banner's Try again re-sends a command and drops its answer. A refused Export CSV must not
  * offer it, because the file would never be saved: the person presses Export CSV again.
  */
-test("a refused Export CSV asks for no Try again banner", async () => {
+test("Export CSV sends vault.report with the banner retry off", async () => {
   const store = new AppStore(memoryPlatform(false, "en").platform, { baseDelayMs: 600_000 });
   await store.i18n.setLang("en");
   seedHosts(store, [{ id: "h1", name: "pc", online: true, features: ["actions"] }]);
