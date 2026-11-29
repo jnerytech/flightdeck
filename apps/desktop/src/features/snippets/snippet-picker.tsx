@@ -22,7 +22,8 @@ export function SnippetPicker(
 ) {
   const t = useT();
   const { store, hostId } = props;
-  const [offers, setOffers] = useState<Offer[]>([]);
+  const [offers, setOffers] = useState<Offer[] | null>(null);
+  const [unread, setUnread] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -31,6 +32,7 @@ export function SnippetPicker(
       if (!alive) return;
       // The use dialog finds a host's snippet in the list the palette keeps: keep it current.
       if (listed) store.snippets.keep(hostId, listed.snippets);
+      setUnread(!listed);
       setOffers([
         ...(listed?.snippets ?? []).map((s) => ({
           key: `host:${s.id}`,
@@ -55,8 +57,13 @@ export function SnippetPicker(
         <DialogHeader>
           <DialogTitle>{t("snippets.picker")}</DialogTitle>
         </DialogHeader>
+        {offers?.length === 0 && (
+          <p role="status" className="text-sm">
+            {unread ? t("snippets.pickerFailed") : t("snippets.pickerEmpty")}
+          </p>
+        )}
         <div role="listbox" aria-label={t("snippets.picker")} className="flex flex-col text-sm">
-          {offers.map((offer) => (
+          {(offers ?? []).map((offer) => (
             <button
               key={offer.key}
               type="button"
