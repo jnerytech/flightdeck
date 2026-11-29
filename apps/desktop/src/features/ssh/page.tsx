@@ -56,6 +56,34 @@ function useFocusBackAfterForm(editing: EditingTarget) {
   }, [editing]);
 }
 
+/**
+ * Confirming Remove closes the dialog, and the row goes once the list is reloaded: the Remove button
+ * that had the focus is gone and the focus falls to the page. It goes to the Edit of the destination
+ * now in that place, or to "New destination" when the removed one was the last. A removal the host
+ * refuses keeps the row, so nothing moves. Returns what the confirmation calls before it removes.
+ */
+function useFocusAfterRemove(targets: readonly SshTarget[]) {
+  const removed = useRef<{ id: string; place: number } | null>(null);
+  useEffect(() => {
+    const gone = removed.current;
+    // The row is still listed: the host has not answered yet, or it refused. Wait for the list without it.
+    if (gone === null || targets.some((target) => target.id === gone.id)) return;
+    removed.current = null;
+    // Focus the person moved meanwhile stays where it is.
+    const now = document.activeElement;
+    if (now !== null && now !== document.body) return;
+    const edits = document.querySelectorAll<HTMLElement>("[data-edit-target]");
+    (edits[gone.place] ?? document.querySelector<HTMLElement>("[data-new-target]"))?.focus();
+  }, [targets]);
+  return (target: SshTarget) => {
+    const edits = Array.from(document.querySelectorAll<HTMLElement>("[data-edit-target]"));
+    removed.current = {
+      id: target.id,
+      place: edits.findIndex((edit) => edit.dataset.editTarget === target.id),
+    };
+  };
+}
+
 /** Phase 15: the ssh destinos kept by the first online host that announces `ssh`. */
 export const ConnectionsPage = memo(function ConnectionsPage(props: {
   store: AppStore;
@@ -101,6 +129,7 @@ export const ConnectionsPage = memo(function ConnectionsPage(props: {
     wanted: props.connect,
   });
   const hostId = host?.id;
+  const markRemoved = useFocusAfterRemove(targets);
   /** No online host keeps the destinations: one that announces ssh but is offline, or none at all. */
   const offlineHost = hostId
     ? undefined
@@ -275,12 +304,12 @@ export const ConnectionsPage = memo(function ConnectionsPage(props: {
           {shown.map((target) => (
             <li key={target.id} className="flex flex-col gap-2 rounded-lg border p-3">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-medium">{target.name}</span>
-                <span className="font-mono text-muted-foreground text-sm">
+                <span className="min-w-0 break-words font-medium">{target.name}</span>
+                <span className="min-w-0 break-words font-mono text-muted-foreground text-sm">
                   {target.user + "@" + target.host + (target.port === 22 ? "" : ":" + target.port)}
                 </span>
                 {target.tags.map((name) => (
-                  <span key={name} className="rounded bg-muted px-1.5 text-xs">
+                  <span key={name} className="min-w-0 break-words rounded bg-muted px-1.5 text-xs">
                     {name}
                   </span>
                 ))}
@@ -325,7 +354,10 @@ export const ConnectionsPage = memo(function ConnectionsPage(props: {
           message={t("connections.removeMessage", { name: removing.name })}
           confirmLabel={t("connections.remove")}
           destructive
-          onConfirm={() => void remove(removing)}
+          onConfirm={() => {
+            markRemoved(removing);
+            void remove(removing);
+          }}
           onCancel={() => setRemoving(null)}
         />
       )}

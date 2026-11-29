@@ -57,8 +57,9 @@ export function ImportPanel(
         {props.entries.map((entry) => (
           <li key={entry.alias}>
             <Inline className="text-sm">
-              <label className="flex items-center gap-2">
+              <label className="flex min-w-0 break-words items-center gap-2">
                 <input
+                  className="shrink-0"
                   type="checkbox"
                   checked={picked.has(entry.alias)}
                   disabled={entry.exists}
@@ -66,7 +67,7 @@ export function ImportPanel(
                 />
                 {entry.alias}
               </label>
-              <span className="font-mono text-muted-foreground">
+              <span className="min-w-0 break-words font-mono text-muted-foreground">
                 {entry.user + "@" + entry.host + (entry.port === 22 ? "" : ":" + entry.port)}
               </span>
               {entry.exists && <span>{t("connections.import.exists")}</span>}
