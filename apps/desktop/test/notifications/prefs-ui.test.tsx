@@ -732,7 +732,7 @@ for (const lang of ["en", "pt-BR"] as const) {
       }).toEqual({ alert: said, kept: "ding.mp3" });
     });
 
-    test("a file that was kept is said once, and said again when the same file is picked again (#4890)", async () => {
+    test("a file that was kept is said, and said again when the same file is picked again (#4890)", async () => {
       const { store } = settings(lang);
       await act(async () => {
         fireEvent.change(within(box()).getByLabelText(MODE), { target: { value: "file" } });
@@ -771,17 +771,30 @@ for (const lang of ["en", "pt-BR"] as const) {
 }
 
 describe("notify-prefs-ui: the test answer follows the master switch (#4891)", () => {
+  // Disabled with its reason, the button sits in a wrapper of its own: the answer is its section's output.
+  const answer = () =>
+    within(panel())
+      .getByRole("button", { name: "Send test notification" })
+      .closest("div")
+      ?.querySelector("output")?.textContent;
+
   test("turning Show notifications off clears the last test answer, and it stays empty when turned back on", async () => {
     settings();
     await click(within(panel()).getByRole("button", { name: "Send test notification" }));
     await settle(() => testResult().textContent === "Delivered.");
     await click(box("Show notifications"));
-    // Disabled with its reason, the button sits in a wrapper of its own: the answer is its section's output.
-    const answer = () =>
-      within(panel())
-        .getByRole("button", { name: "Send test notification" })
-        .closest("div")
-        ?.querySelector("output")?.textContent;
+    const off = answer();
+    await click(box("Show notifications"));
+    expect([off, answer()]).toEqual(["", ""]);
+  });
+
+  test("an answer that arrives after notifications went off is dropped", async () => {
+    const { store } = settings();
+    let reply: (v: "delivered" | "blocked") => void = () => {};
+    store.inbox.sendTest = () => new Promise((resolve) => (reply = resolve));
+    await click(within(panel()).getByRole("button", { name: "Send test notification" }));
+    await click(box("Show notifications"));
+    await act(async () => reply("delivered"));
     const off = answer();
     await click(box("Show notifications"));
     expect([off, answer()]).toEqual(["", ""]);
