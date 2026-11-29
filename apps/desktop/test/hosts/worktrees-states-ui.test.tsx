@@ -227,3 +227,54 @@ describe("a card title with no break point stays inside its row (#4685)", () => 
     });
   }
 });
+
+describe("after the removal's dialog closes, the focus stays in the panel (#4879)", () => {
+  const SCAN = { en: "Scan again", "pt-BR": "Verificar de novo" } as const;
+  const focused = () => {
+    const el = document.activeElement;
+    return el?.tagName === "BUTTON" ? (el.textContent ?? "").trim() : (el?.tagName ?? "none");
+  };
+  for (const lang of ["en", "pt-BR"] as const) {
+    test(`${lang}: a confirmed removal leaves the focus on Scan again, not the page`, async () => {
+      const words = WORDS[lang];
+      const region = document.createElement("main");
+      region.id = "app-content";
+      region.tabIndex = -1;
+      document.body.append(region);
+      const removal = {
+        ok: true,
+        data: { removed: [{ path: item("merged").path, freedBytes: 5 }], kept: [] },
+      };
+      opened(lang, { worktrees: [item("merged")], disks: [] }, removal);
+      expect(await settleMaybe(() => rows().length === 1)).toBe(true);
+      await click(screen.getByRole("checkbox"));
+      (screen.getByRole("button", { name: words.removeOne }) as HTMLElement).focus();
+      await click(screen.getByRole("button", { name: words.removeOne }));
+      await click(
+        within(screen.getByRole("alertdialog")).getByRole("button", { name: words.confirm }),
+      );
+      expect(await settleMaybe(() => region.isConnected && document.activeElement !== null)).toBe(
+        true,
+      );
+      await settleMaybe(() => focused() === SCAN[lang]);
+      region.remove();
+      expect(focused()).toBe(SCAN[lang]);
+    });
+
+    test(`${lang}: Cancel gives the focus back to Remove`, async () => {
+      const words = WORDS[lang];
+      opened(lang, { worktrees: [item("merged")], disks: [] });
+      expect(await settleMaybe(() => rows().length === 1)).toBe(true);
+      await click(screen.getByRole("checkbox"));
+      (screen.getByRole("button", { name: words.removeOne }) as HTMLElement).focus();
+      await click(screen.getByRole("button", { name: words.removeOne }));
+      await click(
+        within(screen.getByRole("alertdialog")).getByRole("button", {
+          name: lang === "en" ? "Cancel" : "Cancelar",
+        }),
+      );
+      await settleMaybe(() => focused() === words.removeOne);
+      expect(focused()).toBe(words.removeOne);
+    });
+  }
+});
