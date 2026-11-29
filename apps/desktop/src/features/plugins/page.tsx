@@ -124,7 +124,12 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
   const pin = async (plugin: InstalledPlugin) => {
     if (!hostId) return;
     await whileChanging(async () => {
-      await store.hostCommand(hostId, "plugins.pin", { plugin: plugin.id, pinned: !plugin.pinned });
+      // The page says a refusal itself, with the host's reason: a toast's retry would drop it.
+      const result = await store.hostRequest(hostId, "plugins.pin", {
+        plugin: plugin.id,
+        pinned: !plugin.pinned,
+      });
+      setRefusal(result.ok ? null : result.message);
       await reload();
     });
   };
