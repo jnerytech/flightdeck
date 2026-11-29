@@ -47,7 +47,7 @@ function open(lang: "en" | "pt-BR") {
 
 /** Whether the element keeps its text on one line however narrow the row gets. */
 const keepsOneLine = (el: HTMLElement | null) =>
-  el !== null && el.classList.contains("shrink-0") && el.classList.contains("whitespace-nowrap");
+  ["shrink-0", "whitespace-nowrap"].every((name) => el?.classList.contains(name) === true);
 
 describe("the Resume offer next to a long session name (#4865)", () => {
   test.each([

@@ -101,13 +101,15 @@ export function ResumeOfferDialog(
                       {session.persona && (
                         <span className="text-muted-foreground text-xs">{session.persona}</span>
                       )}
-                      <span className="text-muted-foreground text-xs">
+                      <span className="shrink-0 whitespace-nowrap text-muted-foreground text-xs">
                         {t("resumeOffer.rowRan", {
                           n: Math.max(1, Math.round(session.ranMs / 60000)),
                         })}
                       </span>
                       {resumedAlready(session) && (
-                        <span className="text-xs">{t("resumeOffer.resumed")}</span>
+                        <span className="shrink-0 whitespace-nowrap text-xs">
+                          {t("resumeOffer.resumed")}
+                        </span>
                       )}
                     </label>
                     {session.lastRequest && (
