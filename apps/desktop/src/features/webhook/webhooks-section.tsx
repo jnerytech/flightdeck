@@ -41,11 +41,17 @@ function urlHelp(editing: boolean, type: WebhookType, t: (key: Key) => string): 
   return type === "ntfy" ? t("webhooks.ntfyHelp") : undefined;
 }
 
+/** Where the focus goes once the list has re-rendered, as a lookup in the rendered section. */
+type FocusPick = (section: HTMLElement) => HTMLElement | null | undefined;
+
 /** One button of a row, by the `data-action` it carries. */
 const rowButton = (section: HTMLElement, id: string, action: "edit" | "toggle") =>
   section.querySelector<HTMLElement>(
     `[data-webhook="${CSS.escape(id)}"] [data-action="${action}"]`,
   );
+
+/** The form's first field: where an Edit, a saved Add and a removed last row put the focus. */
+const firstField: FocusPick = (section) => section.querySelector("form input");
 
 interface Draft {
   id?: string;
@@ -102,16 +108,13 @@ export function WebhooksSection(props: Readonly<{ store: AppStore }>) {
   const [testingId, setTestingId] = useState<string | null>(null);
   const [removing, setRemoving] = useState<WebhookTarget | null>(null);
   // The form an Edit or a Cancel would load while the person decides to discard what they typed (#4404).
-  const [replacing, setReplacing] = useState<{ next: Draft; focus: boolean } | null>(null);
+  const [replacing, setReplacing] = useState<{ next: Draft; pick: FocusPick } | null>(null);
   // #2677: what a row action did, said politely, and the problem of one that failed.
   const [said, setSaid] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
   const root = useRef<HTMLElement>(null);
   const noHostId = useId();
-  // Where the focus goes once the list has re-rendered, as a lookup in the rendered section.
-  const focusAfter = useRef<((section: HTMLElement) => HTMLElement | null | undefined) | null>(
-    null,
-  );
+  const focusAfter = useRef<FocusPick | null>(null);
   useEffect(() => {
     const pick = focusAfter.current;
     focusAfter.current = null;
@@ -136,11 +139,12 @@ export function WebhooksSection(props: Readonly<{ store: AppStore }>) {
     setDraft(next);
     setEpoch((n) => n + 1);
   };
-  // Edit and Cancel load another form: they ask first when this one holds typed text.
-  const load = (next: Draft, focus: boolean) => {
-    if (typedIn(draft, editing)) return setReplacing({ next, focus });
+  // Edit and Cancel load another form: they ask first when this one holds typed text. `pick` is where
+  // the focus goes after: the form's first field for an Edit, the edited row's Edit button for a Cancel (#4698).
+  const load = (next: Draft, pick: FocusPick) => {
+    if (typedIn(draft, editing)) return setReplacing({ next, pick });
     setProblem(null);
-    if (focus) focusAfter.current = (section) => section.querySelector("form input");
+    focusAfter.current = pick;
     replaceDraft(next);
   };
   const complete =
@@ -176,12 +180,19 @@ export function WebhooksSection(props: Readonly<{ store: AppStore }>) {
         // The last result was for the address before the edit.
         setResults(({ [editing.id]: _stale, ...rest }) => rest);
         focusAfter.current = (section) => rowButton(section, editing.id, "edit");
-        setSaid(t("webhooks.saved", { name: draft.name }));
+      } else {
+        // The form empties and Save turns off with the focus on it: the next webhook starts in the first field (#4699).
+        focusAfter.current = firstField;
       }
+      setSaid(t("webhooks.saved", { name: draft.name.trim() }));
       refresh();
     } catch (cause) {
-      const code = cause instanceof WebhookTargetError ? cause.code : "invalid_url";
-      setError(t(`webhooks.errors.${code}` as Key));
+      // Only a refused name, address or token is the person's to fix; another failure (the vault, the storage) is not their typing (#4697).
+      setError(
+        cause instanceof WebhookTargetError
+          ? t(`webhooks.errors.${cause.code}` as Key)
+          : t("webhooks.errors.save_failed", { name: draft.name.trim() }),
+      );
     }
   };
 
@@ -308,7 +319,7 @@ export function WebhooksSection(props: Readonly<{ store: AppStore }>) {
                             size="sm"
                             aria-label={t("webhooks.edit", { name: target.name })}
                             data-action="edit"
-                            onClick={() => load(draftOf(target), true)}
+                            onClick={() => load(draftOf(target), firstField)}
                           >
                             {t("webhooks.edit", { name: "" }).trim()}
                           </Button>
@@ -451,7 +462,11 @@ export function WebhooksSection(props: Readonly<{ store: AppStore }>) {
               disabled={!complete}
               disabledReason={t("webhooks.needs")}
               {...(editing
-                ? { cancel: t("webhooks.cancel"), onCancel: () => load(EMPTY, false) }
+                ? {
+                    cancel: t("webhooks.cancel"),
+                    onCancel: () =>
+                      load(EMPTY, (section) => rowButton(section, editing.id, "edit")),
+                  }
                 : {})}
             />
           </Form>
@@ -464,9 +479,7 @@ export function WebhooksSection(props: Readonly<{ store: AppStore }>) {
           destructive
           onConfirm={() => {
             setProblem(null);
-            if (replacing.focus) {
-              focusAfter.current = (section) => section.querySelector("form input");
-            }
+            focusAfter.current = replacing.pick;
             replaceDraft(replacing.next);
             setReplacing(null);
           }}
