@@ -61,4 +61,18 @@ describe("terminal-ui: a refused clipboard read is said, not swallowed", () => {
       ["colado"],
     ]);
   });
+
+  test("a terminal that ends takes the line of a refused paste away", async () => {
+    const { x, ptys } = await setup();
+    await settle(() => state("Ao vivo"));
+    await withClipboard(
+      () => Promise.reject(new Error("Read permission denied.")),
+      () => void x.chord("V"),
+    );
+    await settle(() => says("Não foi possível ler a área de transferência"));
+    expect(says("Não foi possível ler a área de transferência")).toBe(true);
+    ptys.spawned[0]?.exit(2);
+    await settle(() => state("Encerrado (código 2)"));
+    expect(says("Não foi possível ler a área de transferência")).toBe(false);
+  });
 });
