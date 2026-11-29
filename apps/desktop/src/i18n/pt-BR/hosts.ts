@@ -601,6 +601,10 @@ export const hosts = {
     remove: "Remover host",
     removeFailed:
       "Não foi possível remover {host}: o sistema não apagou o token. O host continua na lista; tente de novo.",
+    reconnectNoToken:
+      "Não foi possível reconectar {host}: este dispositivo não guarda um token dele. Use Parear de novo com o novo link do host (flightdeckd pair).",
+    reconnectUnreadable:
+      "Não foi possível reconectar {host}: o sistema não entregou o token. Use Parear de novo com o link do host, ou tente de novo quando o cofre de credenciais abrir.",
     groupsLabel: "Grupos das configurações",
     group_connection: "Conexão",
     group_sessions: "Sessões e trabalho",

@@ -91,7 +91,7 @@ export class HostRosterSlice {
       const host = this.core.hosts().find((h) => h.id === hostId);
       this.core.fail(error, this.core.t()("hostPage.removeFailed", { host: host?.name ?? hostId }));
       // The store that refused the delete may refuse the read too: the person was told, the row stays.
-      await this.reconnect(hostId).catch(() => undefined);
+      await this.open(hostId);
       return;
     }
     this.core.forget(hostId);
@@ -141,11 +141,39 @@ export class HostRosterSlice {
     return true;
   }
 
-  /** Drops the connection and opens a new one right away. */
+  /**
+   * Drops the connection and opens a new one right away. A host with no stored token, or a store
+   * that will not give it up, cannot connect: the row shows as refused, which offers Pair again, and
+   * the person is told why (#5002). The text names the host, never the token or the store's error.
+   */
   async reconnect(hostId: string): Promise<void> {
+    const outcome = await this.open(hostId);
     const host = this.core.hosts().find((h) => h.id === hostId);
-    const token = await this.core.secrets.get(hostId);
+    // A removal raced the press: nothing is left to refuse or to tell.
+    if (outcome === "opened" || !host) return;
+    this.core.markUnauthorized(hostId);
+    this.core.fail(
+      outcome === "unreadable" ? new Error("token read refused") : new Error("no stored token"),
+      this.core.t()(
+        outcome === "unreadable" ? "hostPage.reconnectUnreadable" : "hostPage.reconnectNoToken",
+        { host: host.name },
+      ),
+    );
+  }
+
+  /** Closes the connection and opens it again with the stored token; what it could do, never throws. */
+  private async open(hostId: string): Promise<"opened" | "no-token" | "unreadable"> {
+    const host = this.core.hosts().find((h) => h.id === hostId);
+    let token: string | null;
+    try {
+      token = await this.core.secrets.get(hostId);
+    } catch {
+      this.core.stop(hostId);
+      return "unreadable";
+    }
     this.core.stop(hostId);
-    if (host && token) this.core.connect(host, token);
+    if (!host || !token) return "no-token";
+    this.core.connect(host, token);
+    return "opened";
   }
 }

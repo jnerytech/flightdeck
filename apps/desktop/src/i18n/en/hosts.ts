@@ -596,6 +596,10 @@ export const hosts = {
     remove: "Remove host",
     removeFailed:
       "Could not remove {host}: the system would not delete its token. The host is still listed; try again.",
+    reconnectNoToken:
+      "Could not reconnect {host}: this device holds no token for it. Use Pair again with the host's new link (flightdeckd pair).",
+    reconnectUnreadable:
+      "Could not reconnect {host}: the system would not give up its token. Use Pair again with the host's link, or try again once the credential store opens.",
     groupsLabel: "Settings groups",
     group_connection: "Connection",
     group_sessions: "Sessions and work",
