@@ -17,7 +17,7 @@ afterEach(() => {
 });
 
 // Issue #4888: a row or Settings that opens a page closes the panel, and the focus went back to the bell
-// instead of the page that opened. It goes to the page's heading; any other close still returns to the bell.
+// instead of the page that opened. It goes to the page (its heading, or the Settings section asked for); any other close still returns to the bell.
 type Lang = "en" | "pt-BR";
 const WORDS = {
   en: {
@@ -25,12 +25,14 @@ const WORDS = {
     row: /^(?!Mark).*Budget/,
     settings: "Notification settings",
     page: "Settings",
+    section: "Notifications",
   },
   "pt-BR": {
     bell: /^Notificações/,
     row: /^(?!Marcar).*Orçamento/,
     settings: "Configurar notificações",
     page: "Configurações",
+    section: "Notificações",
   },
 } as const;
 const TITLE = { en: "Budget", "pt-BR": "Orçamento" } as const;
@@ -79,12 +81,17 @@ describe.each(["en", "pt-BR"] as const)("focus after the panel closes (%s, #4888
     expect(await settleMaybe(() => focused() === w.page, 3000)).toBe(true);
   });
 
-  test("Settings leaves the focus on the Settings heading", async () => {
+  test("Settings leaves the focus on the Notifications section of the Settings page", async () => {
     await openPanel(lang);
     const settings = screen.getByRole("button", { name: w.settings });
     settings.focus();
     await act(async () => void fireEvent.click(settings));
-    expect(await settleMaybe(() => focused() === w.page, 3000)).toBe(true);
+    expect(
+      await settleMaybe(() => {
+        const el = document.activeElement;
+        return el?.tagName === "SECTION" && (el.textContent ?? "").startsWith(w.section);
+      }, 3000),
+    ).toBe(true);
   });
 
   test("Esc still returns the focus to the bell", async () => {

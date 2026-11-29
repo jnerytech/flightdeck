@@ -9,6 +9,12 @@ export const focusLost = () => {
   return !active || active === document.body || !active.isConnected;
 };
 
+/** The focus is lost, or sits in an overlay that is closing to open the page: a panel's row, its Settings button (#4888). */
+const freeForPage = () => {
+  const active = document.activeElement;
+  return focusLost() || active?.closest('[data-state="closed"]') != null;
+};
+
 /**
  * A control that leaves the page when it is pressed (Try again, a one-time suggestion) takes the focus
  * with it, and the next Tab starts at the top of the app. This puts the focus on the title of the page
@@ -44,7 +50,7 @@ export function usePageFocus(navKey: unknown, content: RefObject<HTMLElement | n
     const heading = () => root.querySelector<HTMLElement>("[data-slot=page-title]");
     /** True when there is nothing more to do: the heading holds the focus, or the focus is elsewhere to stay. */
     const take = () => {
-      if (!focusLost()) return true;
+      if (!freeForPage()) return true;
       const found = heading();
       found?.focus();
       return found !== null && document.activeElement === found;
