@@ -78,10 +78,9 @@ export function ProjectForm(
   const nameField = useRef<HTMLInputElement>(null);
   // The page starts this form over (a new key) on each Edit press: it takes the focus then, so a
   // keyboard user lands on the fields, which sit below the whole list (#4931).
-  // biome-ignore lint/correctness/useExhaustiveDependencies: only when the form is mounted for an edit
   useEffect(() => {
     if (editing) nameField.current?.focus();
-  }, []);
+  }, [editing]);
 
   const submit = async () => {
     // Blank name and base branch keep the daemon's defaults (folder name, current branch).
@@ -110,7 +109,7 @@ export function ProjectForm(
           ...(draft.promptTemplate.trim() ? { promptTemplate: draft.promptTemplate } : {}),
         });
     if (saved) {
-      // The same form stays mounted (the focus stays on its button) and starts over.
+      // The same form stays mounted (its button keeps the focus) and starts over.
       setDraft(EMPTY);
       props.onSaved();
     }
