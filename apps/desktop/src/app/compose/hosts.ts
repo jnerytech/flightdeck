@@ -208,6 +208,7 @@ export function composeHosts(kernel: AppKernel<AppState>, deps: HostsDeps): Host
         deps.updateHost(hostId, (h) => (h.info ? { ...h, info: { ...h.info, allowedRoots } } : h));
       },
       success: (text) => kernel.success(text),
+      fail: (error, text) => kernel.fail(error, text),
       t: () => kernel.t(),
     }),
     health,
