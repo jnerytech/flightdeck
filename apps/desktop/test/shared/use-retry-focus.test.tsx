@@ -175,3 +175,13 @@ describe("useRetryFocus: the person moved on before the read ended", () => {
     expect(document.activeElement === screen.getByLabelText("Folder")).toBe(true);
   });
 });
+
+describe("useRetryFocus: the pressed button stays mounted outside the panel", () => {
+  test("a focus that is still on the pressed button goes to the panel's first button", async () => {
+    render(<Panel firstDisabled={false} />);
+    const pressed = screen.getByRole("button", { name: "Retry" });
+    pressed.focus();
+    await retry();
+    expect(document.activeElement === screen.getByRole("button", { name: "First" })).toBe(true);
+  });
+});
