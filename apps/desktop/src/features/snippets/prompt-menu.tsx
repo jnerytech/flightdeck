@@ -167,7 +167,7 @@ export function PromptMenu(
         // testid: a plain paragraph under the options, with no role or name of its own.
         <p
           data-testid="prompt-menu-description"
-          className="border-t px-3 py-1.5 text-muted-foreground text-xs"
+          className="break-words border-t px-3 py-1.5 text-muted-foreground text-xs"
         >
           {choice.description}
         </p>
