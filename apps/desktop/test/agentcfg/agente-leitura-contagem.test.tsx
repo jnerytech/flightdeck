@@ -25,6 +25,10 @@ const WORDS = {
     reload: "Reload",
     c: "gama (From the project)",
     unsaved: "Unsaved changes",
+    add: "New agent",
+    agentName: "Agent name",
+    create: "Create",
+    newFile: "New file: it exists after Save.",
   },
   "pt-BR": {
     a: "alfa (Do projeto)",
@@ -35,6 +39,10 @@ const WORDS = {
     reload: "Recarregar",
     c: "gama (Do projeto)",
     unsaved: "Alterações não salvas",
+    add: "Novo agente",
+    agentName: "Nome do agente",
+    create: "Criar",
+    newFile: "Arquivo novo: ele passa a existir depois de Salvar.",
   },
 } as const;
 
@@ -95,14 +103,25 @@ async function mountThree(lang: Lang) {
   seedHosts(store, [{ id: "h1", name: "pc", online: true, features: [] }]);
   const release: Record<string, () => void> = {};
   const slow = new Set(["alfa"]);
+  const refuse = { writes: false, hold: false };
+  let disk = file("beta");
   store.hostCommand = (async (_host: string, type: string, args: Record<string, string>) => {
     if (type === "agentcfg.list") return { items: [item("alfa"), item("beta"), item("gama")] };
     if (type === "agentcfg.read") {
       const name = ["alfa", "beta", "gama"].find((n) => args.path?.includes(n)) ?? "gama";
+      if (name === "beta" && refuse.hold) {
+        await new Promise<void>((resolve) => (release.read = resolve));
+      }
       if (slow.has(name)) await new Promise<void>((resolve) => (release[name] = resolve));
-      return { content: file(name), hash: `h-${name}` };
+      return name === "beta" && refuse.writes
+        ? { content: disk, hash: "h-disk" }
+        : { content: file(name), hash: `h-${name}` };
     }
     if (type === "agentcfg.write") {
+      if (refuse.writes) {
+        disk = file("beta", "disk-model");
+        return null;
+      }
       await new Promise<void>((resolve) => (release.write = resolve));
       return { hash: "h-written" };
     }
@@ -113,7 +132,7 @@ async function mountThree(lang: Lang) {
       <AgentFiles store={store} hostId="h1" projectId="p1" kind="agent" />
     </TContext.Provider>,
   );
-  return { release, slow, w: WORDS[lang] };
+  return { release, slow, refuse, w: WORDS[lang] };
 }
 
 const model = (name: string) =>
@@ -201,5 +220,49 @@ describe.each(["en", "pt-BR"] as const)("agent files: the open counters (%s)", (
     await act(async () => release.write?.());
     await act(async () => {});
     expect(screen.queryByText(w.unsaved) === null).toBe(true);
+  });
+
+  test("a save answer that comes after a new file took its path does not make it an old file", async () => {
+    const { release, w } = await mountThree(lang);
+    await settle(() => screen.queryByRole("button", { name: w.b }) !== null);
+    await click(w.b);
+    await settle(() => model(w.model) === "beta-model");
+    await type(w.model, "opus");
+    await click(w.save);
+    expect(release.write).toBeDefined();
+    await click(w.add);
+    await act(async () => {
+      fireEvent.change(screen.queryByLabelText(w.agentName) as HTMLElement, {
+        target: { value: "beta" },
+      });
+    });
+    await click(w.create);
+    await click(w.discard);
+    await settle(() => screen.queryByText(w.newFile) !== null);
+    await act(async () => release.write?.());
+    await act(async () => {});
+    expect(screen.queryByText(w.newFile) !== null).toBe(true);
+  });
+
+  test("a refused save whose check comes after a Reload does not bring the notice back", async () => {
+    const { release, refuse, w } = await mountThree(lang);
+    await settle(() => screen.queryByRole("button", { name: w.b }) !== null);
+    await click(w.b);
+    await settle(() => model(w.model) === "beta-model");
+    refuse.writes = true;
+    await type(w.model, "opus");
+    await click(w.save);
+    await settle(() => screen.queryByRole("button", { name: w.reload }) !== null);
+    await type(w.model, "sonnet");
+    refuse.hold = true;
+    await click(w.save);
+    expect(release.read).toBeDefined();
+    refuse.hold = false;
+    await click(w.reload);
+    await click(w.discard);
+    await settle(() => model(w.model) === "disk-model");
+    await act(async () => release.read?.());
+    await act(async () => {});
+    expect(screen.queryByRole("button", { name: w.reload }) === null).toBe(true);
   });
 });
