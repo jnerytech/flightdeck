@@ -19,7 +19,7 @@ import {
 } from "./domain/automations.ts";
 
 /**
- * A refused row command is answered here: the control comes back on and the person presses it again. The banner's
+ * A refused read or row command is answered here: the control comes back on and the person presses it again. The banner's
  * Try again would re-send it and drop the answer, and a turn on or a delete it repeats later runs unseen (#5051).
  */
 const NO_BANNER_RETRY = { retry: false } as const;
@@ -137,8 +137,8 @@ export function AutomationsPage(
   const load = useCallback(async () => {
     // The page has its own error and Try again (the toast's retry would drop the answer).
     const [list, flows] = await Promise.all([
-      store.hostCommand(hostId, "automation.list", { projectId }, { retry: false }),
-      store.hostCommand(hostId, "workflow.list", { projectId }, { retry: false }),
+      store.hostCommand(hostId, "automation.list", { projectId }, NO_BANNER_RETRY),
+      store.hostCommand(hostId, "workflow.list", { projectId }, NO_BANNER_RETRY),
     ]);
     // Without the automations there is no list to show; without the workflows the list still works.
     const workflowsFailed = flows === null ? "workflows" : null;
