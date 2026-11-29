@@ -51,7 +51,7 @@ const panel = async (language: "en" | "pt-BR") => {
 describe("review-secrets-ui: a credential file shows as hidden (#509)", () => {
   test("the list marks it hidden and offers no editor for it; other files keep theirs", async () => {
     await panel("en");
-    const row = screen.queryByText(".env.local", { selector: "li span" })?.closest("li") ?? null;
+    const row = screen.queryByText(".env.local", { selector: "li button" })?.closest("li") ?? null;
     expect(row).not.toBeNull();
     expect(within(row as HTMLElement).queryByText("Hidden")).not.toBeNull();
     expect(within(row as HTMLElement).queryByText("+0 −0")).toBeNull();
@@ -66,7 +66,7 @@ describe("review-secrets-ui: a credential file shows as hidden (#509)", () => {
 
   test("in Portuguese too", async () => {
     await panel("pt-BR");
-    const row = screen.queryByText(".env.local", { selector: "li span" })?.closest("li") ?? null;
+    const row = screen.queryByText(".env.local", { selector: "li button" })?.closest("li") ?? null;
     expect(row).not.toBeNull();
     expect(within(row as HTMLElement).queryByText("Oculto")).not.toBeNull();
     expect(screen.queryByRole("button", { name: "Editar arquivo .env.local" })).toBeNull();

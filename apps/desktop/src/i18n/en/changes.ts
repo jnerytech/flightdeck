@@ -131,6 +131,8 @@ export const changes = {
       other: "You can undo this for {n} seconds.",
     },
     edit: "Edit file {path}",
+    showDiff: "Show the diff of {path}",
+    showDiffUncommitted: "Show the diff of {path} (not committed)",
     editorTitle: "Edit {path}",
     editorField: "Text of {path}",
     discardMessage: "Discard your edits to {path}? What you wrote will be lost.",

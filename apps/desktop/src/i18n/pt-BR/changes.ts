@@ -131,6 +131,8 @@ export const changes = {
       other: "Você pode desfazer por {n} segundos.",
     },
     edit: "Editar arquivo {path}",
+    showDiff: "Mostrar o diff de {path}",
+    showDiffUncommitted: "Mostrar o diff de {path} (não commitado)",
     editorTitle: "Editar {path}",
     editorField: "Texto de {path}",
     discardMessage: "Descartar as edições de {path}? O que você escreveu se perde.",
