@@ -37,7 +37,8 @@ function Step(props: Readonly<{ item: TelemetryItem; longest: number; t: T }>) {
   return (
     <li>
       <Stack gap={1}>
-        <span className="text-sm">{text}</span>
+        {/* A tool name has no break point: it wraps inside the panel at 360 px (#4959). */}
+        <span className="wrap-anywhere text-sm">{text}</span>
         {time !== null && longest > 0 && <Bar ratio={time / longest} />}
       </Stack>
     </li>
