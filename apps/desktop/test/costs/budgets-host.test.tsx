@@ -162,6 +162,9 @@ describe("budgets by host (#3912)", () => {
     expect([none() !== null, notRead() !== null]).toEqual([true, false]);
     view.rerender(section(null));
     expect([none() !== null, notRead() !== null]).toEqual([false, true]);
+    // A budget made now would stand alone in a list that never held the host's others.
+    expect(formOf("alfa")).toBeNull();
+    view.rerender(section([]));
     expect(formOf("alfa")).not.toBeNull();
   });
 });
