@@ -81,6 +81,8 @@ export const backup = {
     driveSignIn: "Sign in with Google",
     driveSignOut: "Sign out",
     driveRefused: "Google did not accept the sign-in. Try again.",
+    driveFailed: "Could not sign in to Google. Check your connection and try again.",
+    folderFailed: "The folder dialog could not open. Try again.",
     keep: "Files to keep",
     keepInvalid: "Type a whole number from 1. The saved number ({count}) stays.",
     passphrase: "Passphrase for this session",
