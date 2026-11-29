@@ -33,11 +33,12 @@ const WORDS = {
 };
 
 /** A terminal tab of a host with no snippet at all; `answer` replaces the host's reply to the list. */
-async function open(language: "en" | "pt-BR", answer?: () => unknown) {
+async function open(language: "en" | "pt-BR", answer?: () => unknown, global = false) {
   const store = new AppStore(memoryPlatform(false, language).platform, { baseDelayMs: 60_000 });
   cleanups.push(() => store.dispose());
   store.i18n.start();
   const h = await snippetsHost(cleanups, store);
+  if (global) store.snippets.global.save({ name: "eco", type: "command", run: "echo oi" });
   const { terminalId } = await store.terminals.host(h.hostId).open(h.d.project, 80, 24);
   const x = fakeXterm();
   render(
@@ -75,6 +76,23 @@ describe.each(["en", "pt-BR"] as const)(
       await settleMaybe(() => screen.queryByText(w.failed) !== null, 1500);
       expect(screen.queryByText(w.failed)).not.toBeNull();
       expect(screen.queryByText(w.empty) === null).toBe(true); // NOSONAR: toBeNull would print the DOM node on failure
+    });
+
+    test("the host's list is refused with the app's own snippets there: they are offered and the failure is said", async () => {
+      await open(language, () => null, true);
+      const w = WORDS[language];
+      await settleMaybe(() => screen.queryByText(w.failed) !== null, 1500);
+      expect(screen.queryByText(w.failed)).not.toBeNull();
+      expect(screen.queryByRole("option", { name: "eco" })).not.toBeNull();
+    });
+
+    test("the host's list fails with an error: it says it could not read the snippets too", async () => {
+      await open(language, () => {
+        throw new Error("link down");
+      });
+      const w = WORDS[language];
+      await settleMaybe(() => screen.queryByText(w.failed) !== null, 1500);
+      expect(screen.queryByText(w.failed)).not.toBeNull();
     });
   },
 );
