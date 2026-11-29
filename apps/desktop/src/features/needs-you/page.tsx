@@ -157,6 +157,21 @@ export function NeedsYou(
       ?.focus({ preventScroll: true });
   }, [chosenRequest]);
 
+  // A row the person tabbed to goes (answered elsewhere, the session ended): the focus goes to the
+  // row now at its place, or the heading when none is left. It runs after the card takes its focus,
+  // so a chosen row's card is never read as a focused row; a blur clears it, so a focus the person
+  // moved off the list stays where it is.
+  const rowFocus = useRef<number | null>(null);
+  useEffect(() => {
+    const rows = [...(listRef.current?.querySelectorAll<HTMLElement>("button") ?? [])];
+    let at = rows.indexOf(document.activeElement as HTMLElement);
+    if (at < 0 && rowFocus.current !== null && focusLost()) {
+      at = Math.min(rowFocus.current, rows.length - 1);
+      (rows[at] ?? titleRef.current)?.focus();
+    }
+    rowFocus.current = at >= 0 ? at : null;
+  });
+
   if (entries.length === 0) {
     return (
       <section className="flex h-full flex-col gap-4 p-6">
@@ -194,7 +209,18 @@ export function NeedsYou(
         <span className="text-muted-foreground text-xs tabular-nums">{waiting.length}</span>
       </div>
       {away && <WhileAway store={store} view={away} go={go} onDismiss={dismissAway} />}
-      <ul ref={listRef} className="min-h-0 flex-1 overflow-y-auto p-2">
+      <ul
+        ref={listRef}
+        className="min-h-0 flex-1 overflow-y-auto p-2"
+        onFocus={(e) => {
+          const rows = [...e.currentTarget.querySelectorAll<HTMLElement>("button")];
+          const at = rows.indexOf(e.target as HTMLElement);
+          rowFocus.current = at >= 0 ? at : null;
+        }}
+        onBlur={() => {
+          rowFocus.current = null;
+        }}
+      >
         {waiting.length === 0 && (
           <li>
             <p className={NOTE}>{t("needsYou.empty")}</p>
