@@ -142,8 +142,11 @@ export function TerminalPage(
         screen: xterm,
         onState: (next, exitCode) => {
           setState({ state: next, exitCode });
-          // A refused write is about the live terminal it was typed into: not one that was left or attached again.
-          if (next !== "live") setWriteFailed(null);
+          // A refused write or paste is about the live terminal it was made in: not one that was left or attached again.
+          if (next !== "live") {
+            setWriteFailed(null);
+            setPasteFailed(null);
+          }
         },
         onFailure: (kind, error) => {
           const failure = error === null ? null : { error };
