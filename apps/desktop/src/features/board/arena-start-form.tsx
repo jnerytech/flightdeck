@@ -1,5 +1,5 @@
 import type { EffortLevel } from "@flightdeck/protocol";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -37,6 +37,19 @@ export function ArenaStartForm(
   const [drafts, setDrafts] = useState<Draft[]>(() =>
     Array.from({ length: MIN }, () => ({ model: "", effort: "", persona: "" })),
   );
+  const rows = useRef<HTMLDivElement>(null);
+  const add = useRef<HTMLButtonElement>(null);
+  /** What the last press changed: the button that was pressed is gone or no longer what the person wants next (#5016). */
+  const changed = useRef<"added" | "removed" | null>(null);
+  // Runs after every render and acts only on a press that changed the rows.
+  // A new row takes the focus on its model field (the 4th one also takes Add variant away); Remove variant leaves
+  // the focus on Add variant, which a removal always brings back.
+  useLayoutEffect(() => {
+    const what = changed.current;
+    changed.current = null;
+    if (what === "added") rows.current?.lastElementChild?.querySelector("input")?.focus();
+    if (what === "removed") add.current?.focus();
+  });
   const edit = (index: number, patch: Partial<Draft>) =>
     setDrafts(drafts.map((draft, i) => (i === index ? { ...draft, ...patch } : draft)));
 
@@ -57,7 +70,7 @@ export function ArenaStartForm(
           <DialogDescription>{t("arenaUi.hint")}</DialogDescription>
         </DialogHeader>
         <Form variant="dialog" onSubmit={start}>
-          <div className="flex flex-col gap-2">
+          <div ref={rows} className="flex flex-col gap-2">
             {drafts.map((draft, i) => {
               const n = i + 1;
               return (
@@ -92,7 +105,10 @@ export function ArenaStartForm(
                       type="button"
                       variant="ghost"
                       size="sm"
-                      onClick={() => setDrafts(drafts.slice(0, -1))}
+                      onClick={() => {
+                        changed.current = "removed";
+                        setDrafts(drafts.slice(0, -1));
+                      }}
                     >
                       {t("arenaUi.remove", { n })}
                     </Button>
@@ -108,9 +124,13 @@ export function ArenaStartForm(
             extra={
               drafts.length < MAX && (
                 <Button
+                  ref={add}
                   type="button"
                   variant="outline"
-                  onClick={() => setDrafts([...drafts, { model: "", effort: "", persona: "" }])}
+                  onClick={() => {
+                    changed.current = "added";
+                    setDrafts([...drafts, { model: "", effort: "", persona: "" }]);
+                  }}
                 >
                   {t("arenaUi.add")}
                 </Button>
