@@ -136,8 +136,10 @@ export function NotificationPrefs(
           <p className="text-muted-foreground text-sm">{t("notifyPrefs.muteNone")}</p>
         )}
         {props.hosts.map((host) => (
-          <fieldset key={host.id} className="m-0 border-0 p-0">
-            <legend className="font-medium text-muted-foreground text-xs">{host.name}</legend>
+          <fieldset key={host.id} className="m-0 min-w-0 border-0 p-0">
+            <legend className="wrap-anywhere font-medium text-muted-foreground text-xs">
+              {host.name}
+            </legend>
             <label className={check}>
               <input
                 type="checkbox"
@@ -145,7 +147,9 @@ export function NotificationPrefs(
                 checked={prefs.mutedHosts.includes(host.id)}
                 onChange={(e) => controller.muteHost(host.id, e.target.checked)}
               />
-              {t("notifyPrefs.muteHost", { name: host.name })}
+              <span className="min-w-0 wrap-anywhere">
+                {t("notifyPrefs.muteHost", { name: host.name })}
+              </span>
             </label>
             {(props.projects[host.id] ?? []).map((project) => {
               const key = `${host.id}/${project.id}`;
@@ -157,7 +161,9 @@ export function NotificationPrefs(
                     checked={prefs.mutedProjects.includes(key)}
                     onChange={(e) => controller.muteProject(key, e.target.checked)}
                   />
-                  {t("notifyPrefs.muteProject", { name: project.name, host: host.name })}
+                  <span className="min-w-0 wrap-anywhere">
+                    {t("notifyPrefs.muteProject", { name: project.name, host: host.name })}
+                  </span>
                 </label>
               );
             })}
