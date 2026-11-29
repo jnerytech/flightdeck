@@ -102,6 +102,54 @@ describe.each([
     await settle(() => screen.queryByRole("alert")?.textContent === words.failed);
     expect(screen.queryByRole("button", { name: words.retry })).not.toBeNull();
   });
+
+  // #4823, #4824: Try again leaves with the notice when the list loads, so the focus goes to the page title.
+  test.each([
+    ["the page", undefined],
+    ["the picker of Board", "board"],
+  ] as const)("after Try again on %s the focus is on the page title", async (_name, focus) => {
+    let asked = 0;
+    mount((kind) => (kind === "project.list" ? (++asked === 1 ? null : listOf()) : {}), {
+      language,
+      focus,
+    });
+    await settle(() => screen.queryByRole("button", { name: words.retry }) !== null);
+    const retry = screen.getByRole("button", { name: words.retry });
+    retry.focus();
+    await press(retry);
+    await settle(() => screen.queryByRole("alert") === null);
+    const title = document.querySelector("[data-slot=page-title]");
+    expect(title).not.toBeNull();
+    expect(document.activeElement === title).toBe(true);
+  });
+
+  // A retry that fails again keeps its notice: the focus is back on Try again, not left on the title.
+  test.each([
+    ["the page", undefined],
+    ["the picker of Board", "board"],
+  ] as const)(
+    "after a failed Try again on %s the focus stays on Try again",
+    async (_name, focus) => {
+      let asked = 0;
+      mount(
+        (kind) => {
+          if (kind === "project.list") asked++;
+          // A browser drops the focus of a button that turns disabled while it reads.
+          if (asked === 2) (document.activeElement as HTMLElement | null)?.blur();
+          return kind === "project.list" ? null : {};
+        },
+        { language, focus },
+      );
+      await settle(() => screen.queryByRole("button", { name: words.retry }) !== null);
+      const retry = screen.getByRole("button", { name: words.retry });
+      retry.focus();
+      await press(retry);
+      await settle(() => asked === 2);
+      await act(async () => {});
+      const again = screen.getByRole("button", { name: words.retry });
+      expect(document.activeElement === again).toBe(true);
+    },
+  );
 });
 
 describe("host projects page: a failed read next to the rest of the page", () => {
