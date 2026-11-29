@@ -9,7 +9,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { refusalText } from "@/i18n/errors.ts";
 import { AppDialogContent, ConfirmDialog, InlineNotice } from "@/shared/feedback/index.ts";
-import { useBusy } from "@/shared/hooks/index.ts";
+import { useBusy, useRetryFocus } from "@/shared/hooks/index.ts";
 import {
   EmptyState,
   ErrorState,
@@ -29,7 +29,6 @@ import {
   type McpDraft,
   serverFromDraft,
 } from "./domain/mcp-form.ts";
-import { useRetryFocus } from "./use-retry-focus.ts";
 
 /** The protocol's names, which the screen shows as they are. */
 /** Sessions of a managed run that can still answer `mcp.status`. */

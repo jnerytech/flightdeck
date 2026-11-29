@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { ActionButton, ConfirmDialog, InlineNotice } from "@/shared/feedback/index.ts";
+import { useRetryFocus } from "@/shared/hooks/index.ts";
 import {
   EmptyState,
   ErrorState,
@@ -19,7 +20,6 @@ import { Markdown } from "@/shared/markdown/index.ts";
 import type { AppStore } from "../../lib/app-store.ts";
 import { inReadingOrder, shownPath, titleOf } from "./domain/file-list.ts";
 import { getField, parseDocument, serialize, setField } from "./domain/frontmatter.ts";
-import { useRetryFocus } from "./use-retry-focus.ts";
 
 type Kind = AgentCfgItem["kind"];
 type Origin = AgentCfgItem["origin"];
