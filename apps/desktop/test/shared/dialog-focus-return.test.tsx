@@ -24,14 +24,17 @@ const focused = () => {
   return el?.id ? `#${el.id}` : (el?.tagName ?? "none");
 };
 
-function ConfirmPage(props: Readonly<{ removeOpener: boolean; onRestoreFocus?: () => void }>) {
+function ConfirmPage(
+  props: Readonly<{ removeOpener: boolean; disableOpener?: boolean; onRestoreFocus?: () => void }>,
+) {
   const [open, setOpen] = useState(false);
   const [gone, setGone] = useState(false);
+  const [busy, setBusy] = useState(false);
   return (
     <TContext.Provider value={translator("en")}>
       <main id="app-content" tabIndex={-1}>
         {!gone && (
-          <button type="button" onClick={() => setOpen(true)}>
+          <button type="button" disabled={busy} onClick={() => setOpen(true)}>
             Open
           </button>
         )}
@@ -45,6 +48,7 @@ function ConfirmPage(props: Readonly<{ removeOpener: boolean; onRestoreFocus?: (
             onConfirm={() => {
               setOpen(false);
               if (props.removeOpener) setGone(true);
+              if (props.disableOpener) setBusy(true);
             }}
             onCancel={() => setOpen(false)}
           />
@@ -83,11 +87,17 @@ describe("a confirmation gives the focus back (#4855)", () => {
     await openConfirm({ removeOpener: false, onRestoreFocus: () => calls.push("restored") });
     await press("Cancel");
     expect(await settleMaybe(() => calls.length === 1, 500)).toBe(true);
-    expect(focused()).not.toBe("button:Open");
+    expect(focused()).toBe("BODY");
+  });
+
+  test("an opener that is still there but disabled falls back to the content region", async () => {
+    await openConfirm({ removeOpener: false, disableOpener: true });
+    await press("Delete");
+    expect(await settleMaybe(() => focused() === "#app-content", 500)).toBe(true);
   });
 });
 
-function DialogPage() {
+function DialogPage(props: Readonly<{ onClose?: (event: Event) => void }>) {
   const [open, setOpen] = useState(false);
   return (
     <TContext.Provider value={translator("en")}>
@@ -96,7 +106,7 @@ function DialogPage() {
           Open
         </button>
         <Dialog open={open} onOpenChange={setOpen}>
-          <AppDialogContent aria-describedby={undefined}>
+          <AppDialogContent aria-describedby={undefined} onCloseAutoFocus={props.onClose}>
             <DialogTitle>Rename</DialogTitle>
             <input aria-label="Name" />
           </AppDialogContent>
@@ -115,5 +125,32 @@ describe("a dialog gives the focus back (#4855)", () => {
     await press("Close");
     expect(await settleMaybe(() => screen.queryByRole("dialog") === null)).toBe(true);
     expect(await settleMaybe(() => focused() === "button:Open", 500)).toBe(true);
+  });
+
+  test("a caller's onCloseAutoFocus that leaves the focus alone still gets the focus back to the opener", async () => {
+    render(<DialogPage onClose={() => {}} />);
+    screen.getByRole("button", { name: "Open" }).focus();
+    await press("Open");
+    expect(await settleMaybe(() => screen.queryByRole("dialog") !== null)).toBe(true);
+    await press("Close");
+    expect(await settleMaybe(() => focused() === "button:Open", 500)).toBe(true);
+  });
+
+  test("a caller's onCloseAutoFocus that takes the focus keeps it", async () => {
+    render(
+      <DialogPage
+        onClose={(event) => {
+          event.preventDefault();
+          document.getElementById("app-content")?.focus();
+        }}
+      />,
+    );
+    screen.getByRole("button", { name: "Open" }).focus();
+    await press("Open");
+    expect(await settleMaybe(() => screen.queryByRole("dialog") !== null)).toBe(true);
+    await press("Close");
+    expect(await settleMaybe(() => screen.queryByRole("dialog") === null)).toBe(true);
+    await settleMaybe(() => false, 200);
+    expect(focused()).toBe("#app-content");
   });
 });
