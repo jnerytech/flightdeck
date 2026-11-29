@@ -22,15 +22,19 @@ const WORDS = {
 /** The Projects page of the host "alfa" in `language`; `answer` says what each read of the list gets. */
 async function openPage(language: "en" | "pt-BR", answer: (read: number) => unknown) {
   let reads = 0;
+  let link: { getState(): { hosts: Array<{ status: string }> } } | null = null;
   const host = await fakeHostStore(
     {
+      // As the host's link does: a request is refused unless the host is online.
       "project.list": () => {
+        if (link?.getState().hosts[0]?.status !== "online") return null;
         reads += 1;
         return answer(reads);
       },
     },
     { hostId: "h1", language, fallback: {} },
   );
+  link = host.store;
   host.store.i18n.start();
   render(
     <TContext.Provider value={host.store.i18n.t}>
@@ -79,6 +83,7 @@ describe.each(["en", "pt-BR"] as const)(
       );
       await settle(failedShown, 3000, "the refused read");
       await hostIs(store, false);
+      await hostIs(store, false, "connecting");
       await hostIs(store, true);
       await settleMaybe(() => listed() && !failedShown(), 1500);
       expect(listed()).toBe(true);
@@ -93,18 +98,32 @@ describe.each(["en", "pt-BR"] as const)(
       }));
       await settle(listed, 3000, "the first read");
       await hostIs(store, false);
+      await hostIs(store, false, "connecting");
       await hostIs(store, true);
-      await settleMaybe(() => reads() === 2, 1500);
-      expect(reads()).toBe(2);
+      await settleMaybe(() => listed() && reads() === 2, 1500);
+      expect(listed()).toBe(true);
+      await stays(() => reads() === 2, 200, "one read, not two, when it is back");
     });
 
-    test("a host that was never offline, or stays offline, makes no new read", async () => {
+    test("a host that was refused (unauthorized) and is online again is read again", async () => {
       const { store, reads } = await openPage(language, () => ({
         projects: [api],
         maxParallelRuns: 3,
       }));
       await settle(listed, 3000, "the first read");
-      await hostIs(store, true, "connecting");
+      await hostIs(store, false, "unauthorized");
+      await hostIs(store, true);
+      await settleMaybe(() => reads() === 2, 1500);
+      expect(reads()).toBe(2);
+    });
+
+    test("a host that goes connecting and offline again makes no read", async () => {
+      const { store, reads } = await openPage(language, () => ({
+        projects: [api],
+        maxParallelRuns: 3,
+      }));
+      await settle(listed, 3000, "the first read");
+      await hostIs(store, false, "connecting");
       await hostIs(store, false);
       await stays(() => reads() === 1, 300, "no read while it is offline");
     });
