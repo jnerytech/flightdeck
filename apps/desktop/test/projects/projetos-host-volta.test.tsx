@@ -1,0 +1,112 @@
+import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { liveScreen, registerDom } from "../dom.ts";
+import { fakeHostStore } from "../fake-host.ts";
+import { seedHosts } from "../fixtures.ts";
+import { settle, settleMaybe, stays } from "../wait.ts";
+
+registerDom();
+const { act, cleanup, render, within } = await import("@testing-library/react");
+const screen = liveScreen(within);
+const { ProjectsPage } = await import("../../src/features/projects/page.tsx");
+const { TContext } = await import("../../src/i18n/context.tsx");
+
+setDefaultTimeout(30_000);
+afterEach(cleanup);
+
+const api = { id: "p1", name: "api", path: "/work/api", baseBranch: "main", projectKey: "k:api" };
+const WORDS = {
+  en: { failed: "Could not read this host's projects.", open: "Open the board of api" },
+  "pt-BR": { failed: "Não foi possível ler os projetos deste host.", open: "Abrir board de api" },
+};
+
+/** The Projects page of the host "alfa" in `language`; `answer` says what each read of the list gets. */
+async function openPage(language: "en" | "pt-BR", answer: (read: number) => unknown) {
+  let reads = 0;
+  const host = await fakeHostStore(
+    {
+      "project.list": () => {
+        reads += 1;
+        return answer(reads);
+      },
+    },
+    { hostId: "h1", language, fallback: {} },
+  );
+  host.store.i18n.start();
+  render(
+    <TContext.Provider value={host.store.i18n.t}>
+      <ProjectsPage
+        store={host.store}
+        hostId="h1"
+        hostName="alfa"
+        onOpenBoard={() => {}}
+        onOpenWorkflows={() => {}}
+        automations={false}
+        onOpenAutomations={() => {}}
+        actions={false}
+        onOpenActions={() => {}}
+        rules={false}
+        agent={false}
+        onOpenAgent={() => {}}
+      />
+    </TContext.Provider>,
+  );
+  return { store: host.store, reads: () => reads };
+}
+
+/** The host drops or comes back: the store says so to every screen, as its link does. */
+async function hostIs(
+  store: Awaited<ReturnType<typeof openPage>>["store"],
+  online: boolean,
+  status?: "connecting" | "unauthorized" | "incompatible",
+) {
+  await act(async () => {
+    seedHosts(store, [{ id: "h1", name: "alfa", online }]);
+    if (status) (store.getState().hosts[0] as { status: string }).status = status;
+    (store as unknown as { update(patch: object): void }).update({ hosts: store.getState().hosts });
+  });
+}
+
+describe.each(["en", "pt-BR"] as const)(
+  "host projects page: the host comes back (%s)",
+  (language) => {
+    const words = WORDS[language];
+    const listed = () => screen.queryByRole("button", { name: words.open }) !== null;
+    const failedShown = () => screen.queryByText(words.failed) !== null;
+
+    test("a read that failed while it was offline is made again by itself", async () => {
+      const { store, reads } = await openPage(language, (n) =>
+        n === 1 ? null : { projects: [api], maxParallelRuns: 3 },
+      );
+      await settle(failedShown, 3000, "the refused read");
+      await hostIs(store, false);
+      await hostIs(store, true);
+      await settleMaybe(() => listed() && !failedShown(), 1500);
+      expect(listed()).toBe(true);
+      expect(failedShown()).toBe(false);
+      expect(reads()).toBe(2);
+    });
+
+    test("a list read before the host dropped is read again when it is back", async () => {
+      const { store, reads } = await openPage(language, () => ({
+        projects: [api],
+        maxParallelRuns: 3,
+      }));
+      await settle(listed, 3000, "the first read");
+      await hostIs(store, false);
+      await hostIs(store, true);
+      await settleMaybe(() => reads() === 2, 1500);
+      expect(reads()).toBe(2);
+    });
+
+    test("a host that was never offline, or stays offline, makes no new read", async () => {
+      const { store, reads } = await openPage(language, () => ({
+        projects: [api],
+        maxParallelRuns: 3,
+      }));
+      await settle(listed, 3000, "the first read");
+      await hostIs(store, true, "connecting");
+      await hostIs(store, false);
+      await stays(() => reads() === 1, 300, "no read while it is offline");
+    });
+  },
+);
