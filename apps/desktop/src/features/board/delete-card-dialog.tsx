@@ -21,6 +21,8 @@ export function DeleteCardDialog(
      * to the board (#3827); a cancel leaves it, and the focus goes back to it (#4950).
      */
     onRestoreFocus(cardId: string | null): void;
+    /** The host refused the delete: the card is still there, and the board may owe it the focus (#4962). */
+    onRefused(cardId: string): void;
   }>,
 ) {
   const { t, card } = props;
@@ -38,10 +40,11 @@ export function DeleteCardDialog(
       onRestoreFocus={(confirmed) => props.onRestoreFocus(confirmed ? null : card.id)}
       onConfirm={() => {
         props.onClose();
-        void props.store.hostCommand(props.hostId, discardCommand(card), {
-          cardId: card.id,
-          confirm: true,
-        });
+        void props.store
+          .hostCommand(props.hostId, discardCommand(card), { cardId: card.id, confirm: true })
+          .then((answer) => {
+            if (answer === null) props.onRefused(card.id);
+          });
       }}
     />
   );

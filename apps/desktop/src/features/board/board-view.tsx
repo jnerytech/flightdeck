@@ -25,7 +25,7 @@ import { WorktreeChip } from "@/features/projects/ui.ts";
 import { RoiCard } from "@/features/roi/ui.ts";
 import { useStoreSlice } from "@/lib/use-store";
 import { InlineNotice } from "@/shared/feedback/index.ts";
-import { useMinLoading, useRetryFocus } from "@/shared/hooks/index.ts";
+import { focusLost, useMinLoading, useRetryFocus } from "@/shared/hooks/index.ts";
 import { EmptyState, LoadingState, Page } from "@/shared/layout/index.ts";
 import { useWidth } from "@/shared/lib/index.ts";
 import type { Key } from "../../i18n/index.ts";
@@ -272,12 +272,18 @@ export const BoardView = memo(function BoardView(props: {
   const runMove = (cardId: string, column: BoardColumn, targetId?: string, force = false) => {
     const others = columnOf(column).filter((card) => card.id !== cardId);
     const position = targetId ? positionBefore(others, targetId) : undefined;
-    void store.hostCommand(hostId, "card.move", {
-      cardId,
-      column,
-      ...(position !== undefined ? { position } : {}),
-      ...(force ? { force } : {}),
-    });
+    const sent = refocus.current;
+    void store
+      .hostCommand(hostId, "card.move", {
+        cardId,
+        column,
+        ...(position !== undefined ? { position } : {}),
+        ...(force ? { force } : {}),
+      })
+      .then((answer) => {
+        // A refused move leaves the card where it is: no focus is owed when it moves for another reason (#4964).
+        if (answer === null && sent !== null && refocus.current === sent) refocus.current = null;
+      });
   };
   /** A person's move of one card: a column that asks for something asks first (issue #78). */
   const move = (cardId: string, column: BoardColumn, targetId?: string) => {
@@ -313,7 +319,7 @@ export const BoardView = memo(function BoardView(props: {
    * something the keyboard reaches (scrollable-region-focusable).
    */
   const stops = tabStops(shownIds, focusedCard);
-  const { titleOf, keyOn } = useBoardFocus({
+  const { titleOf, keyOn, focusCard } = useBoardFocus({
     board: boardRef,
     cards: all,
     narrow: switcher,
@@ -550,9 +556,16 @@ export const BoardView = memo(function BoardView(props: {
         }
         deleting={deleting}
         onDeleteClose={() => setDeleting(null)}
-        onDeleteRestoreFocus={(cardId) =>
-          ((cardId && titleOf(cardId)) || boardRef.current)?.focus()
-        }
+        onDeleteRestoreFocus={(cardId) => {
+          // A narrow board first shows the card's column (#4963); a card the filter hides has no title.
+          if (cardId && titleOf(cardId)) focusCard(cardId);
+          else boardRef.current?.focus();
+        }}
+        onDeleteRefused={(cardId) => {
+          // The refusal comes after the dialog closed and the focus went to the board: the card is
+          // still there, so it gets the focus back, unless the person has moved it since (#4962).
+          if (focusLost() || document.activeElement === boardRef.current) focusCard(cardId);
+        }}
         ask={ask}
         onAskClose={() => setAsk(null)}
         refocus={refocus}
