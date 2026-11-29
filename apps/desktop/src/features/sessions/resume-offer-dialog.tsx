@@ -153,7 +153,7 @@ export function ResumeOfferDialog(
             {t("resumeOffer.notNow")}
           </Button>
           <ActionButton
-            pending={running.size > 0}
+            pending={running.size > 0 && chosen.length === 0}
             disabled={chosen.length === 0}
             disabledReason={
               props.sessions.every(resumedAlready)
