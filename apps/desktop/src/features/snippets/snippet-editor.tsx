@@ -1,5 +1,5 @@
 import { SnippetModelError, type SnippetVar } from "@flightdeck/protocol";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -98,6 +98,10 @@ export function SnippetEditor(
   );
   const [error, setError] = useState<{ secret: boolean; message: string } | null>(null);
 
+  // The editor opens in place of the button that opened it: the focus goes to its first field (#4874).
+  const nameRef = useRef<HTMLInputElement>(null);
+  useEffect(() => nameRef.current?.focus(), []);
+
   const names = placeholders(body);
   const own = names.filter((n) => !SPECIAL_VARS.includes(n));
   const ready = name.trim() !== "" && body.trim() !== "";
@@ -146,7 +150,7 @@ export function SnippetEditor(
       }}
     >
       {field("name", t("snippets.editor.name"), (fid) => (
-        <Input id={fid} value={name} onChange={(e) => setName(e.target.value)} />
+        <Input ref={nameRef} id={fid} value={name} onChange={(e) => setName(e.target.value)} />
       ))}
       {field("type", t("snippets.editor.type"), (fid) => (
         <select

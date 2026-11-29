@@ -7,7 +7,7 @@ import { selectedClient, tagsFirst } from "@/features/clients/index.ts";
 import { useT } from "@/i18n/context";
 import { useStoreSlice } from "@/lib/use-store";
 import { ActionButton, ConfirmDialog } from "@/shared/feedback/index.ts";
-import { useMinLoading } from "@/shared/hooks/index.ts";
+import { focusLost, useMinLoading } from "@/shared/hooks/index.ts";
 import {
   EmptyState,
   ErrorState,
@@ -66,6 +66,9 @@ export const SnippetsPage = memo(function SnippetsPage(props: {
   const [importingFile, setImportingFile] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
+  const newRef = useRef<HTMLButtonElement>(null);
+  /** What opened the editor, so closing it can give the focus back: the snippet's id, or "new". */
+  const openedBy = useRef<string | null>(null);
   const openSettings = () => props.go({ name: "settings", section: "assistant" });
   const clearFilters = () => {
     setQuery("");
@@ -76,6 +79,19 @@ export const SnippetsPage = memo(function SnippetsPage(props: {
   useEffect(() => {
     if (hostId) void store.projectList.load(hostId);
   }, [store, hostId]);
+  // The editor takes the button that opened it and goes with the button that closes it: the focus
+  // goes back to the control that opened it, or to New snippet when that row is gone (#4874).
+  useEffect(() => {
+    if (editing !== null) {
+      openedBy.current = editing === "new" ? "new" : editing.id;
+      return;
+    }
+    const by = openedBy.current;
+    openedBy.current = null;
+    if (by === null || !focusLost()) return;
+    const row = listRef.current?.querySelector<HTMLElement>(`[data-edit="${CSS.escape(by)}"]`);
+    (row ?? newRef.current)?.focus();
+  }, [editing]);
   // A removal asked on one host is not answered on another, or on none: any confirmation closes when the host changes (#4872).
   // biome-ignore lint/correctness/useExhaustiveDependencies: hostId is the trigger, not a value read
   useEffect(() => setRemoving(null), [hostId]);
@@ -206,7 +222,9 @@ export const SnippetsPage = memo(function SnippetsPage(props: {
             <Button variant="outline" onClick={() => setImportingFile(!importingFile)}>
               {t("snippets.file.open")}
             </Button>
-            <Button onClick={() => setEditing("new")}>{t("snippets.newSnippet")}</Button>
+            <Button ref={newRef} onClick={() => setEditing("new")}>
+              {t("snippets.newSnippet")}
+            </Button>
           </>
         )
       }
@@ -368,6 +386,7 @@ export const SnippetsPage = memo(function SnippetsPage(props: {
                   variant="outline"
                   size="sm"
                   aria-label={t("snippets.editFor", { name: snippet.name })}
+                  data-edit={snippet.id}
                   onClick={() => setEditing(snippet)}
                 >
                   {t("snippets.edit")}
