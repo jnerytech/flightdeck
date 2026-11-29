@@ -129,7 +129,8 @@ export function NotificationPrefs(
         {t("notifyPrefs.teamFold")}
       </label>
 
-      <fieldset ref={group} tabIndex={-1} className="m-0 flex flex-col gap-2 border-0 p-0">
+      {/* min-w-0: a fieldset never shrinks below its content, which would push Unmute off a narrow screen (#4680). */}
+      <fieldset ref={group} tabIndex={-1} className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
         <legend className="mb-1 font-medium text-sm">{t("notifyPrefs.mute")}</legend>
         {nothingToMute && (
           <p className="text-muted-foreground text-sm">{t("notifyPrefs.muteNone")}</p>
@@ -294,7 +295,7 @@ function MutedRow(
 ) {
   return (
     <div className="flex items-center gap-2 text-sm">
-      <span className="min-w-0 truncate">{props.text}</span>
+      <span className="min-w-0 wrap-anywhere">{props.text}</span>
       <Button
         variant="ghost"
         size="sm"
