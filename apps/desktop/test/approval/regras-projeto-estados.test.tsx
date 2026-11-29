@@ -205,3 +205,20 @@ describe("project rules section: what it says while it waits and when the host r
     ).not.toBeNull();
   });
 });
+
+describe("project rules section: a long rule leaves room for its Remove button (#4996)", () => {
+  const long = `Bash(git commit -m "${"migrate the administrative panel authentication ".repeat(3).trim()}")`;
+  for (const [language, word] of [
+    ["en", "Remove"],
+    ["pt-BR", "Remover"],
+  ] as const) {
+    test(`${language}: the button shows only "${word}" and its name still holds the rule`, async () => {
+      const { store } = fakeStore({ "rules.list": [ok(long)], "rules.remove": [] });
+      const { container } = view(store, language);
+      await uiIdle();
+      const button = within(container).queryByRole("button", { name: `${word} ${long}` });
+      expect(button).not.toBeNull();
+      expect(button?.textContent).toBe(word);
+    });
+  }
+});
