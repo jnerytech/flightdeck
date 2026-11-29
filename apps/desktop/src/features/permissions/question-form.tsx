@@ -36,11 +36,11 @@ export function QuestionForm(
           <fieldset key={q.question} aria-labelledby={`${base}-${index}`} className="min-w-0">
             <Stack gap={2}>
               {q.header && (
-                <span className="font-medium text-muted-foreground text-xs uppercase">
+                <span className="break-words font-medium text-muted-foreground text-xs uppercase">
                   {q.header}
                 </span>
               )}
-              <p id={`${base}-${index}`} className="font-medium text-sm">
+              <p id={`${base}-${index}`} className="break-words font-medium text-sm">
                 {q.question}
               </p>
               {q.options.map((option) => (
@@ -53,10 +53,10 @@ export function QuestionForm(
                       checked={pick.labels.includes(option.label)}
                       onChange={(e) => toggle(option.label, e.target.checked)}
                     />
-                    <strong>{option.label}</strong>
+                    <strong className="min-w-0 break-words">{option.label}</strong>
                   </Inline>
                   {option.description && (
-                    <span className="block text-muted-foreground text-xs">
+                    <span className="block break-words text-muted-foreground text-xs">
                       {option.description}
                     </span>
                   )}

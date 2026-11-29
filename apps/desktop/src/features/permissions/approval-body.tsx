@@ -33,7 +33,7 @@ function Body({
         <pre className="overflow-x-auto rounded-md bg-muted p-3 font-mono text-xs">
           <code>{view.command}</code>
         </pre>
-        {view.description && <p className="text-sm">{view.description}</p>}
+        {view.description && <p className="break-words text-sm">{view.description}</p>}
         {view.cwd && (
           <p className="flex items-center gap-1 text-muted-foreground text-xs">
             {t("approval.cwd")}:{" "}
@@ -76,7 +76,7 @@ function Body({
     <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm">
       {view.entries.map(([key, value]) => (
         <div key={key} className="contents">
-          <dt className="text-muted-foreground">{key}</dt>
+          <dt className="wrap-anywhere text-muted-foreground">{key}</dt>
           <dd className="break-words">{value}</dd>
         </div>
       ))}
@@ -144,6 +144,16 @@ export function AnswerButtons(
           placeholder={t("approval.reason")}
           value={props.reason}
           onChange={(e) => props.onReason(e.target.value)}
+          onKeyDown={(e) => {
+            // Enter sends the denial, Esc closes the form (#4905); Enter that picks an IME word is the IME's.
+            if (e.nativeEvent.isComposing || pending) return;
+            if (e.key === "Enter") props.onDeny();
+            else if (e.key === "Escape") {
+              // Marked handled: left alone, the key reaches SplitView and closes the detail too (#2591).
+              e.preventDefault();
+              props.onDenying(false);
+            }
+          }}
           className="w-56"
         />
         <ActionButton variant="destructive" pending={pending} onClick={props.onDeny}>

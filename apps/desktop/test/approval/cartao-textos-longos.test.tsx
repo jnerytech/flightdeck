@@ -76,4 +76,48 @@ describe.each(["en", "pt-BR"] as const)("approval-long-text (%s)", (lang) => {
     const line = screen.getByText(new RegExp(PATH.replaceAll("/", "\\/")));
     expect(breaks(line)).toBe(true);
   });
+
+  test("a Bash description with one long word breaks inside the card (#4904)", () => {
+    const url = `https://example.invalid/${"a".repeat(80)}`;
+    card(lang, {}, { input: { command: "npm test", description: url } });
+    expect(breaks(screen.getByText(url))).toBe(true);
+  });
+
+  test("the key of a tool input with one long word breaks inside the card (#4904)", () => {
+    const key = `a_key_${"k".repeat(80)}`;
+    card(lang, {}, { toolName: "mcp__a__tool", input: { [key]: "value" } });
+    expect(breaks(screen.getByText(key))).toBe(true);
+  });
+
+  test("a question's header, text, option label and option description break inside the card (#4904)", () => {
+    const word = (name: string) => `${name}_${"w".repeat(80)}`;
+    const [header, question, label, description] = [
+      word("header"),
+      word("question"),
+      word("label"),
+      word("desc"),
+    ] as [string, string, string, string];
+    card(
+      lang,
+      {},
+      {
+        toolName: "AskUserQuestion",
+        input: {
+          questions: [
+            {
+              header,
+              question,
+              multiSelect: false,
+              options: [
+                { label, description },
+                { label: "other", description: "short" },
+              ],
+            },
+          ],
+        },
+      },
+    );
+    const shown = [header, question, label, description].map((text) => screen.getByText(text));
+    expect(shown.map(breaks)).toEqual([true, true, true, true]);
+  });
 });
