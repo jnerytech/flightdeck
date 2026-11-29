@@ -77,7 +77,15 @@ for (const lang of ["en", "pt-BR"] as const) {
         <TContext.Provider value={t}>
           <ImportPanel
             entries={[
-              { alias: LONG_NAME, host: LONG_HOST, port: 22, user: "deploy", exists: false },
+              {
+                alias: LONG_NAME,
+                host: LONG_HOST,
+                port: 22,
+                user: "deploy",
+                exists: false,
+                identityFile: null,
+                proxyJump: null,
+              },
             ]}
             onApply={() => {}}
             onClose={() => {}}
