@@ -44,13 +44,13 @@ const LANGS = [
     lang: "en",
     refresh: "Refresh",
     failed: "Could not refresh the timing of this session:",
-    last: "The prompts below are the last reading.",
+    last: "Below is the last reading.",
   },
   {
     lang: "pt-BR",
     refresh: "Atualizar",
     failed: "Não foi possível atualizar o tempo desta sessão:",
-    last: "Os prompts abaixo são a última leitura.",
+    last: "Abaixo está a última leitura.",
   },
 ] as const;
 

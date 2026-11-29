@@ -35,7 +35,7 @@ export const telemetry = {
     optinRemoving: "Removing…",
     refresh: "Refresh",
     refreshFailed: "Could not refresh the timing of this session: {reason}",
-    lastReading: "The prompts below are the last reading.",
+    lastReading: "Below is the last reading.",
     retry: "Try again",
     loadFailed: "Could not read the timing of this session: {reason}",
     optinInstallOff: {

@@ -93,26 +93,27 @@ export function TempoPanel(
   // The latest request wins: a slow answer for the session just left must not show on the new one.
   const latest = useRef(0);
   const retryFocus = useRetryFocus();
-  const load = useCallback(() => {
-    const mine = ++latest.current;
-    return store.hostRequest(hostId, "telemetry.session", { claudeSessionId }).then((result) => {
-      if (mine !== latest.current) return;
-      setPrompts(result.ok ? result.data.prompts : result);
-    });
-  }, [store, hostId, claudeSessionId]);
+  /** One read for the first load, Try again and Refresh; `refused` says where a refusal goes. */
+  const read = useCallback(
+    (refused: (refusal: Refusal) => void) => {
+      const mine = ++latest.current;
+      return store.hostRequest(hostId, "telemetry.session", { claudeSessionId }).then((result) => {
+        if (mine !== latest.current) return;
+        if (result.ok) {
+          setPrompts(result.data.prompts);
+          setRefreshRefused(null);
+        } else refused(result);
+      });
+    },
+    [store, hostId, claudeSessionId],
+  );
+  const load = useCallback(() => read(setPrompts), [read]);
   useEffect(() => {
     setPrompts(null);
     setRefreshRefused(null);
     void load();
   }, [load]);
-  const refresh = () => {
-    const mine = ++latest.current;
-    return store.hostRequest(hostId, "telemetry.session", { claudeSessionId }).then((result) => {
-      if (mine !== latest.current) return;
-      if (result.ok) setPrompts(result.data.prompts);
-      setRefreshRefused(result.ok ? null : result);
-    });
-  };
+  const refresh = () => read(setRefreshRefused);
 
   /** One holder for every state, so Try again hands the focus to the panel once its button is gone (#4799). */
   const holder = (node: ReactNode) => (
