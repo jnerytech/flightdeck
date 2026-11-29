@@ -2,7 +2,7 @@ import type { UsageSummary } from "@flightdeck/protocol";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useFormatNumber, useT } from "@/i18n/context";
 import { useRetryFocus } from "@/shared/hooks/index.ts";
-import { ErrorState, LoadingState, Panel, Stack } from "@/shared/layout/index.ts";
+import { ErrorState, LoadingState, Panel, Stack, WideTable } from "@/shared/layout/index.ts";
 import type { AppStore } from "../../lib/app-store.ts";
 import { periodRange, usd } from "./domain/costs.ts";
 import { groupByProject, type UsageHistoryTarget } from "./domain/usage-rows.ts";
@@ -94,28 +94,30 @@ export function UsagePanel(
               <p className="text-muted-foreground text-sm">{t("usageUi.empty")}</p>
             )}
             {online && rows && rows.length > 0 && (
-              <table className="w-full text-left text-sm tabular-nums">
-                <thead className="text-muted-foreground text-xs">
-                  <tr>
-                    <th className="py-1 font-medium">{t("usageUi.day")}</th>
-                    <th className="py-1 pl-4 text-right font-medium">{t("usageUi.cost")}</th>
-                    <th className="py-1 pl-4 text-right font-medium">{t("usageUi.tokens")}</th>
-                    {!costs && (
-                      <th className="py-1 pl-4 text-right font-medium">{t("usageUi.turns")}</th>
-                    )}
-                  </tr>
-                </thead>
-                {groupByProject(rows).map((group) => (
-                  <UsageGroupRows
-                    key={group.projectKey}
-                    group={group}
-                    columns={costs ? 3 : 4}
-                    total={usd(group.costUsd, t.lang)}
-                    format={{ cost: (value) => usd(value, t.lang), number }}
-                    onOpenHistory={onOpenHistory}
-                  />
-                ))}
-              </table>
+              <WideTable name={t("usageUi.title")}>
+                <table className="w-full text-left text-sm tabular-nums">
+                  <thead className="text-muted-foreground text-xs">
+                    <tr>
+                      <th className="py-1 font-medium">{t("usageUi.day")}</th>
+                      <th className="py-1 pl-4 text-right font-medium">{t("usageUi.cost")}</th>
+                      <th className="py-1 pl-4 text-right font-medium">{t("usageUi.tokens")}</th>
+                      {!costs && (
+                        <th className="py-1 pl-4 text-right font-medium">{t("usageUi.turns")}</th>
+                      )}
+                    </tr>
+                  </thead>
+                  {groupByProject(rows).map((group) => (
+                    <UsageGroupRows
+                      key={group.projectKey}
+                      group={group}
+                      columns={costs ? 3 : 4}
+                      total={usd(group.costUsd, t.lang)}
+                      format={{ cost: (value) => usd(value, t.lang), number }}
+                      onOpenHistory={onOpenHistory}
+                    />
+                  ))}
+                </table>
+              </WideTable>
             )}
           </Stack>
         </div>
