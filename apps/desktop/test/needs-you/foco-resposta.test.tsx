@@ -74,10 +74,8 @@ describe.each(["en", "pt-BR"] as const)("needs-you-focus-after-answer (%s)", (la
     await act(async () => fireEvent.keyDown(card("r1") as HTMLElement, { key: "a" }));
     await update({ hosts: [hostWith([])] });
     const landed = await settleMaybe(() => document.activeElement === heading(), 1000);
-    expect({ onHeading: landed, onBody: document.activeElement === document.body }).toEqual({
-      onHeading: true,
-      onBody: false,
-    });
+    const onBody = document.activeElement === document.body;
+    expect({ onHeading: landed, onBody }).toEqual({ onHeading: true, onBody: false });
   });
 
   test("with another request waiting the focus goes to its card, not the heading", async () => {
