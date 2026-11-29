@@ -110,6 +110,7 @@ describe.each(["en", "pt-BR"] as const)("memory tab and unsaved edits (%s)", (la
     names.push("novo.md");
     await goTo(w.memory);
     await settle(() => screen.queryByRole("tab", { name: w.memory, selected: true }) !== null);
+    await settle(() => screen.queryByRole("button", { name: w.openNew }) !== null);
     expect(screen.queryByRole("button", { name: w.openNew })).not.toBeNull();
     expect(typed(w.content)).toBe("Editado.");
   });
