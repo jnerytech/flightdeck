@@ -82,6 +82,17 @@
   flex: 1 1 8rem;
 }
 
+/*
+ * A folder path field next to its buttons (#4967): 20 rem when the row has room, never wider than the
+ * row, so at 360 px it stays inside its panel. The attribute outranks the input's own full width.
+ */
+@utility field-folder {
+  &[data-slot="input"] {
+    width: 20rem;
+    max-width: 100%;
+  }
+}
+
 /* A form row and its help line: the reason a button is disabled sits under the first field. */
 @utility field-row-wrap {
   display: flex;

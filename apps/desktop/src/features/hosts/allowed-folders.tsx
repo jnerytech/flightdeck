@@ -32,7 +32,7 @@ export function AllowedFolders(props: Readonly<{ store: AppStore; host: HostView
           data-folder-field
           ref={field}
           placeholder={t("hostPage.rootsPlaceholder")}
-          className="w-80"
+          className="field-folder"
           disabled={!online}
           value={folder}
           onChange={(e) => setFolder(e.target.value)}
