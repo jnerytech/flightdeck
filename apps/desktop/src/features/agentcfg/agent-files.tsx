@@ -431,6 +431,9 @@ export function AgentFiles(
   }, [load]);
 
   const dirty = opened ? opened.hash === null || text !== opened.saved : false;
+  /** What the editor holds right now: a read that answers later looks here, not at what the click saw (#4984). */
+  const live = useRef({ text, dirty });
+  live.current = { text, dirty };
 
   useEffect(() => {
     if (saves === 0) return;
@@ -465,6 +468,8 @@ export function AgentFiles(
 
   const read = async (item: AgentCfgItem) => {
     const mine = ++latestOpen.current;
+    // What the editor held when the question was settled: only a change after that is asked about again.
+    const asked = live.current.text;
     const result = await store.hostCommand(hostId, "agentcfg.read", {
       projectId,
       kind,
@@ -472,16 +477,22 @@ export function AgentFiles(
       origin: item.origin,
     });
     if (result && mine === latestOpen.current) {
-      show(
-        {
-          path: item.path,
-          origin: item.origin,
-          readOnly: item.readOnly,
-          hash: result.hash,
-          saved: result.content,
-        },
-        result.content,
-      );
+      const apply = () => {
+        if (mine !== latestOpen.current) return;
+        show(
+          {
+            path: item.path,
+            origin: item.origin,
+            readOnly: item.readOnly,
+            hash: result.hash,
+            saved: result.content,
+          },
+          result.content,
+        );
+      };
+      // The person kept typing while the read was out: the edits are asked about again, never dropped (#4984).
+      if (live.current.dirty && live.current.text !== asked) setDiscarding(() => apply);
+      else apply();
     }
   };
 
@@ -537,6 +548,7 @@ export function AgentFiles(
   const reload = () => {
     if (!opened || !stale) return;
     replacing(() => {
+      latestOpen.current++;
       show({ ...opened, hash: stale.hash, saved: stale.content }, stale.content);
     });
   };
