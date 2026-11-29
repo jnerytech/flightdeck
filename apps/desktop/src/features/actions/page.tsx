@@ -178,7 +178,7 @@ export function ActionsPage(
     if (!result.ok) return setRefused(refusalText(result.code, result.message, t, result));
     const list = actions ?? [];
     const at = list.indexOf(action);
-    const next = list[at + 1] ?? list[at - 1];
+    const next = at < 0 ? undefined : (list[at + 1] ?? list[at - 1]);
     landing.current = { key: next ? `${next.source}:${next.name}` : null };
     setActions(result.data.actions);
     setErrors(problemsOf(result.data, t));
@@ -193,6 +193,8 @@ export function ActionsPage(
     });
     if (!result.ok) return setRefused(refusalText(result.code, result.message, t, result));
     const updated = result.data;
+    // The row's Trust button leaves with the trust: the focus stays in the row.
+    landing.current = { key: `${updated.source}:${updated.name}` };
     setActions((list) =>
       (list ?? []).map((a) =>
         a.name === updated.name && a.source === updated.source ? updated : a,

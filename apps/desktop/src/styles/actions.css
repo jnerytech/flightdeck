@@ -5,12 +5,15 @@
   overflow-wrap: anywhere;
 }
 
-/* The badge of where the action runs: it wraps and grows instead of clipping a long ssh destination. */
+/* The badge of where the action runs: it wraps and grows instead of clipping a long ssh destination. The Badge's
+   own `whitespace-nowrap overflow-hidden` has the same specificity as a bare utility, so the slot raises it. */
 @utility action-badge {
-  height: auto;
-  max-width: 100%;
-  min-width: 0;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  text-align: left;
+  &[data-slot="badge"] {
+    height: auto;
+    max-width: 100%;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: left;
+  }
 }
