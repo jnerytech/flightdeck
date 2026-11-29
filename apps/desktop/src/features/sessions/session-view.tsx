@@ -67,8 +67,11 @@ interface SessionViewProps {
   pin?: { pinned: boolean; toggle(): void };
   /** The prompt cache countdown of an idle session, shown next to the model. */
   cache?: ReactNode;
-  /** Forks the conversation at its latest message; offered on that message only. */
-  fork?: () => void;
+  /**
+   * Forks the conversation at its latest message; offered on that message only. A returned promise
+   * keeps the button busy until the host answers, so a second click sends nothing.
+   */
+  fork?: () => void | Promise<void>;
   /** Phase 39: the agent; an OpenCode session says so and offers no fork. */
   runtime?: "claude" | "opencode";
   /** The name of the session's host while it is offline: the screen says so, above the conversation (#4596). */

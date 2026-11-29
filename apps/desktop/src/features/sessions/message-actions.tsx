@@ -30,7 +30,7 @@ export function MessageActions(
     at: string | undefined;
     t: T;
     copyText: ((text: string) => Promise<boolean>) | undefined;
-    fork: (() => void) | undefined;
+    fork: (() => void | Promise<void>) | undefined;
     pin: { pinned: boolean; toggle(): void } | undefined;
   }>,
 ) {

@@ -22,7 +22,7 @@ function AssistantMessage(
     actions: SessionActions;
     pin: { pinned: boolean; toggle(): void } | undefined;
     /** Only the latest message offers Fork. */
-    fork: (() => void) | undefined;
+    fork: (() => void | Promise<void>) | undefined;
   }>,
 ) {
   const text = props.item.blocks
@@ -143,7 +143,7 @@ export const TimelineItem = memo(function TimelineItem(props: {
   nowMs: number;
   pin: { pinned: boolean; toggle(): void } | undefined;
   /** Set on the latest assistant message only. */
-  fork: (() => void) | undefined;
+  fork: (() => void | Promise<void>) | undefined;
   /** Phase 39: an OpenCode session's timeline. */
   opencode: boolean;
 }) {
