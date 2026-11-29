@@ -22,7 +22,9 @@ const inSummary = (target: EventTarget | null) =>
 /** A button or a link: Enter activates it. */
 const isControl = (target: EventTarget | null) =>
   target instanceof Element &&
-  target.closest("button, a[href], summary, [role='button'], [role='menuitem']") !== null;
+  target.closest(
+    "button, a[href], summary, [contenteditable='true'], [role='button'], [role='menuitem'], [role='tab'], [role='switch'], [role='checkbox'], [role='option'], [role='link']",
+  ) !== null;
 
 const NOTE = `${ROW_PAD} text-muted-foreground text-sm`;
 const HEADING = `${ROW_PAD} font-medium text-muted-foreground text-xs`;
@@ -176,9 +178,15 @@ export function NeedsYou(
     const was = rowFocus.current;
     if (!was) return;
     if (was.el.isConnected) {
+      if (document.activeElement !== was.el) {
+        rowFocus.current = null;
+        return;
+      }
+      // The rows around it may have moved: the focused row keeps the cursor and its place.
       const rows = [...(listRef.current?.querySelectorAll<HTMLElement>("button") ?? [])];
-      rowFocus.current =
-        document.activeElement === was.el ? { el: was.el, at: rows.indexOf(was.el) } : null;
+      const at = rows.indexOf(was.el);
+      rowFocus.current = { el: was.el, at };
+      if (at !== cursor) setCursor(at);
       return;
     }
     rowFocus.current = null;
@@ -227,6 +235,14 @@ export function NeedsYou(
       <ul
         ref={listRef}
         className="min-h-0 flex-1 overflow-y-auto p-2"
+        onBlur={(e) => {
+          // A focus the person moved off the row is not the row going: a row that is still there
+          // after the blur is one they left. (A browser may also blur a row as it is removed.)
+          const el = e.target as HTMLElement;
+          queueMicrotask(() => {
+            if (el.isConnected && rowFocus.current?.el === el) rowFocus.current = null;
+          });
+        }}
         onFocus={(e) => {
           const rows = [...e.currentTarget.querySelectorAll<HTMLElement>("button")];
           const at = rows.indexOf(e.target as HTMLElement);
