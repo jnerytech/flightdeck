@@ -99,6 +99,16 @@ export function codeText(code: string, message: string, t: T): string {
     : message;
 }
 
+/**
+ * A refusal's code text alone, with no message after it, when the app has one (a host that is offline), else
+ * the message: the line a row shows for an answer that was not sent, where the message is the app's own English (#4886).
+ */
+export function codeLine(code: string, message: string, t: T): string {
+  return Object.hasOwn(ptBR.errors, code) && code !== "unknown"
+    ? translateError(code, message, t).title
+    : message;
+}
+
 /** What a card or run says about a problem: the refusal's reason in its language, else its text. */
 export function reasonText(
   t: T,

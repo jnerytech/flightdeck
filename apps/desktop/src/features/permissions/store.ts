@@ -1,6 +1,8 @@
 import type { ApprovalProof, RiskLevel } from "@flightdeck/protocol";
 import type { ProofAnswer, ProofResult } from "@/features/approval/index.ts";
+import { RequestError } from "@/features/hosts/index.ts";
 import { parseRequestLink } from "@/features/inbox/index.ts";
+import { codeLine } from "../../i18n/errors.ts";
 import type { T } from "../../i18n/index.ts";
 import { endMeasure, startMeasure } from "../../lib/measures.ts";
 import type { TrayAction } from "../../platform/types.ts";
@@ -135,11 +137,17 @@ export class PermissionsSlice {
         if (signed.kind === "send") await this.core.sendOn(hostId, signed.response);
       } catch (error) {
         this.core.fail(error);
-        result = { ok: false, reason: error instanceof Error ? error.message : String(error) };
+        result = { ok: false, reason: this.reasonOf(error) };
       }
     }
     if (decision === "allow") endMeasure("approve");
     return result;
+  }
+
+  /** Why an answer was not sent, for the row that asked: a refusal the app has a text for is worded in its language (#4886). */
+  private reasonOf(error: unknown): string {
+    if (error instanceof RequestError) return codeLine(error.code, error.message, this.core.t());
+    return error instanceof Error ? error.message : String(error);
   }
 
   /** Answers a request of the session open in the window. */
@@ -179,7 +187,7 @@ export class PermissionsSlice {
       };
     } catch (error) {
       this.core.fail(error);
-      return { kind: "failed", reason: error instanceof Error ? error.message : String(error) };
+      return { kind: "failed", reason: this.reasonOf(error) };
     }
   }
 
