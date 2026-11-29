@@ -464,6 +464,8 @@ describe.each(["en", "pt-BR"] as const)("the Plugins page, Add marketplace (%s, 
     const { asked } = await page(lang, true, (type) => {
       if (type === "plugins.marketplaceAdd") {
         added = true;
+        // The dialog gave the focus back to the Add button, which the cleared field turns off.
+        screen.queryByRole("button", { name: w.addMarketplace })?.focus();
         return { outcome: "ok", message: "" };
       }
       return {
