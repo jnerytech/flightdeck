@@ -1,7 +1,25 @@
 import { useEffect, useRef, useState } from "react";
 
 /** The controls a person moves to on purpose; a container that took the focus when the pressed button left is not one. */
-const MOVED_ON_TO = "input, textarea, select, button, a[href], [contenteditable]";
+const MOVED_ON_TO = [
+  "input",
+  "textarea",
+  "select",
+  "button",
+  "a[href]",
+  "[contenteditable]",
+  ...[
+    "combobox",
+    "textbox",
+    "searchbox",
+    "menuitem",
+    "tab",
+    "option",
+    "switch",
+    "checkbox",
+    "radio",
+  ].map((role) => `[role=${role}]`),
+].join(", ");
 
 /**
  * Try again removes the button that was pressed, and the read ends with either the list or a new
