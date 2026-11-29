@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { liveScreen, registerDom } from "../dom.ts";
 import { memoryPlatform } from "../fixtures.ts";
-import { settle, stays } from "../wait.ts";
+import { settle, settleMaybe, stays } from "../wait.ts";
 
 registerDom();
 const { act, cleanup, fireEvent, render, within } = await import("@testing-library/react");
@@ -108,6 +108,27 @@ describe("rastro-estados (#3706)", () => {
     expect(alertText().includes("Não deu para carregar o rastro.")).toBe(true);
     expect(screen.queryByRole("button", { name: "Tentar de novo" })).not.toBeNull();
   });
+
+  // #4793: the pressed Try again leaves the page once the host answers, so the focus must not fall to the body.
+  for (const [language, retry, replay, region] of [
+    ["en", "Try again", "Replay", "Session trace"],
+    ["pt-BR", "Tentar de novo", "Replay", "Rastro da sessão"],
+  ] as const) {
+    test(`${language}: after Try again reads the trace, the focus is on the tab's first button`, async () => {
+      await panel(language, [null, TRACE]);
+      const again = screen.queryByRole("button", { name: retry }) as HTMLElement;
+      await act(async () => {
+        again.focus();
+        fireEvent.click(again);
+      });
+      expect(await settleMaybe(() => screen.queryByRole("region", { name: region }) !== null)).toBe(
+        true,
+      );
+      const first = screen.queryByRole("region", { name: region })?.querySelector("button");
+      expect(first?.textContent).toBe(replay);
+      expect(await settleMaybe(() => document.activeElement === first, 1000)).toBe(true);
+    });
+  }
 
   test("the Replay button says whether the replay is open and what pressing it does", async () => {
     await panel("en", [TRACE]);

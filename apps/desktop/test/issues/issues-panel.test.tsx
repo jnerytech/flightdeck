@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import type { Card, Issue, IssuesConfig, Project } from "@flightdeck/protocol";
 import { liveScreen, registerDom } from "../dom.ts";
-import { settle } from "../wait.ts";
+import { settle, settleMaybe } from "../wait.ts";
 
 registerDom();
 const { act, cleanup, fireEvent, render, within } = await import("@testing-library/react");
@@ -235,6 +235,22 @@ describe.each(LANGS)("issues panel ($lang)", (words) => {
     await press(words.retry);
     await settle(() => rows() === 2);
     expect(alertText()).toBe("");
+  });
+
+  // #4794: the pressed Try again leaves the page once the host answers, so the focus must not fall to the body.
+  test("after a retry lists, the focus is on the list's first button, not the body", async () => {
+    const h = host({ list: [refused, listed(1, 2)] });
+    show(h.store(words.lang), words.lang, project("p1", { provider: "github" }));
+    await settle(() => alertText() !== "");
+    const retry = button(words.retry) as HTMLElement;
+    await act(async () => {
+      retry.focus();
+      fireEvent.click(retry);
+    });
+    await settle(() => rows() === 2);
+    const first = within(panel()).queryAllByRole("listitem")[0]?.querySelector("button");
+    expect(first).not.toBeNull();
+    expect(await settleMaybe(() => document.activeElement === first, 1000)).toBe(true);
   });
 
   test("a retry takes the old error off the screen while the host answers", async () => {

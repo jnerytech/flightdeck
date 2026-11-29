@@ -59,3 +59,37 @@ describe("a refused first read of the Resources panel is announced and can be tr
     });
   }
 });
+
+// #4795: the pressed Try again leaves the page once the host answers, so the focus must not fall to the body.
+describe("after Try again reads the numbers, the focus stays in the panel (#4795)", () => {
+  for (const lang of ["en", "pt-BR"] as const) {
+    test(`${lang}: the focus is on the panel's first button, not the body`, async () => {
+      let reads = 0;
+      const { view } = panelOver(
+        lang,
+        async () => {
+          reads += 1;
+          if (reads === 1) throw new RequestError("unavailable", "the host is busy");
+          return snapshot;
+        },
+        "online",
+        NEVER,
+      );
+      render(view());
+      expect(
+        await settleMaybe(() => screen.queryByRole("button", { name: WORDS[lang].retry }) !== null),
+      ).toBe(true);
+      const retry = screen.getByRole("button", { name: WORDS[lang].retry }) as HTMLElement;
+      await act(async () => {
+        retry.focus();
+        fireEvent.click(retry);
+      });
+      expect(
+        await settleMaybe(() => document.querySelector("[data-slot='resources-memory']") !== null),
+      ).toBe(true);
+      const first = document.querySelector("[data-slot='host-resources'] button");
+      expect(first).not.toBeNull();
+      expect(await settleMaybe(() => document.activeElement === first, 1000)).toBe(true);
+    });
+  }
+});
