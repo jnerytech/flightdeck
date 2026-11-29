@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useT } from "@/i18n/context";
@@ -60,6 +60,8 @@ export function HostOfflineBanner(
   const [fresh, setFresh] = useState("");
   const [pairError, setPairError] = useState<string | null>(null);
   const [pairing, setPairing] = useState(false);
+  const pairField = useRef<HTMLInputElement>(null);
+  const pairErrorId = useId();
   // How many copies landed: the live region says "Copied" once per press, even on the same command.
   const [copied, setCopied] = useState(0);
   const trying = useRef(false);
@@ -150,6 +152,8 @@ export function HostOfflineBanner(
               setPairing(false);
               setPairError(error);
               if (error === null) setFresh("");
+              // The button was off while the host answered: a refusal sends the person back to what they typed (#4829).
+              else pairField.current?.focus();
             }}
           >
             <Input
@@ -159,13 +163,23 @@ export function HostOfflineBanner(
               aria-label={t("hostOffline.pairLabel")}
               placeholder={t("hostOffline.pairLabel")}
               className="w-72"
+              ref={pairField}
+              aria-invalid={pairError !== null}
+              aria-describedby={pairError === null ? undefined : pairErrorId}
               value={fresh}
-              onChange={(e) => setFresh(e.target.value)}
+              onChange={(e) => {
+                setFresh(e.target.value);
+                setPairError(null);
+              }}
             />
             <Button type="submit" size="sm" disabled={pairing || fresh.trim() === ""}>
               {pairing ? t("hostOffline.pairTesting") : t("hostOffline.pairAgain")}
             </Button>
-            {pairError && <p role="alert">{pairError}</p>}
+            {pairError && (
+              <p id={pairErrorId} role="alert">
+                {pairError}
+              </p>
+            )}
           </form>
         )}
         {/* Always in the page, so a screen reader announces what lands in it (#2586). */}
