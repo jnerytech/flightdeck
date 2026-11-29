@@ -130,6 +130,27 @@ describe("rastro-estados (#3706)", () => {
     });
   }
 
+  // #4793: an answer with no button to focus (an empty trace) must still keep the focus inside the tab.
+  test("after Try again reads a trace with nothing in it, the tab itself holds the focus", async () => {
+    await panel("en", [null, { ...TRACE, turns: [] }]);
+    const again = screen.queryByRole("button", { name: "Try again" }) as HTMLElement;
+    await act(async () => {
+      again.focus();
+      fireEvent.click(again);
+    });
+    const text = "This session has nothing to trace yet.";
+    expect(await settleMaybe(() => screen.queryByText(text) !== null, 1000)).toBe(true);
+    expect(
+      await settleMaybe(
+        () =>
+          // A browser focuses a plain div only with a tabindex; happy-dom focuses any element.
+          document.activeElement?.getAttribute("tabindex") === "-1" &&
+          (document.activeElement?.textContent ?? "").includes(text),
+        1000,
+      ),
+    ).toBe(true);
+  });
+
   test("the Replay button says whether the replay is open and what pressing it does", async () => {
     await panel("en", [TRACE]);
     expect(screen.queryByRole("button", { name: "Replay" })?.getAttribute("aria-expanded")).toBe(

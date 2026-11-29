@@ -92,4 +92,39 @@ describe("after Try again reads the numbers, the focus stays in the panel (#4795
       expect(await settleMaybe(() => document.activeElement === first, 1000)).toBe(true);
     });
   }
+
+  test("a snapshot with no button in it leaves the focus on the panel's body, not the page body", async () => {
+    let reads = 0;
+    const { view } = panelOver(
+      "en",
+      async () => {
+        reads += 1;
+        if (reads === 1) throw new RequestError("unavailable", "the host is busy");
+        return { ...snapshot, orphans: [] };
+      },
+      "online",
+      NEVER,
+    );
+    render(view());
+    expect(
+      await settleMaybe(() => screen.queryByRole("button", { name: WORDS.en.retry }) !== null),
+    ).toBe(true);
+    const retry = screen.getByRole("button", { name: WORDS.en.retry }) as HTMLElement;
+    await act(async () => {
+      retry.focus();
+      fireEvent.click(retry);
+    });
+    expect(
+      await settleMaybe(() => document.querySelector("[data-slot='resources-memory']") !== null),
+    ).toBe(true);
+    expect(
+      await settleMaybe(
+        () =>
+          // A browser focuses a plain div only with a tabindex; happy-dom focuses any element.
+          document.activeElement?.getAttribute("tabindex") === "-1" &&
+          document.activeElement?.querySelector("[data-slot='resources-memory']") != null,
+        1000,
+      ),
+    ).toBe(true);
+  });
 });

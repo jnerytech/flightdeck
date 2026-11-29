@@ -253,6 +253,27 @@ describe.each(LANGS)("issues panel ($lang)", (words) => {
     expect(await settleMaybe(() => document.activeElement === first, 1000)).toBe(true);
   });
 
+  test("after a retry lists nothing, the result area holds the focus, not the body", async () => {
+    const h = host({ list: [refused, listed()] });
+    show(h.store(words.lang), words.lang, project("p1", { provider: "github" }));
+    await settle(() => alertText() !== "");
+    const retry = button(words.retry) as HTMLElement;
+    await act(async () => {
+      retry.focus();
+      fireEvent.click(retry);
+    });
+    await settle(() => within(panel()).queryByText(words.none) !== null);
+    expect(
+      await settleMaybe(
+        () =>
+          // A browser focuses a plain div only with a tabindex; happy-dom focuses any element.
+          document.activeElement?.getAttribute("tabindex") === "-1" &&
+          (document.activeElement?.textContent ?? "").includes(words.none),
+        1000,
+      ),
+    ).toBe(true);
+  });
+
   test("a retry takes the old error off the screen while the host answers", async () => {
     let release: (answer: Answer) => void = () => undefined;
     const held = () => new Promise<Answer>((resolve) => (release = resolve));
