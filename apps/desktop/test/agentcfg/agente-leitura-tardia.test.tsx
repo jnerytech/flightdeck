@@ -22,6 +22,9 @@ const WORDS = {
     model: "Model",
     save: "Save",
     discard: "Discard",
+    newAgent: "New agent",
+    agentName: "Agent name",
+    create: "Create",
   },
   "pt-BR": {
     a: "alfa (Do projeto)",
@@ -29,6 +32,9 @@ const WORDS = {
     model: "Modelo",
     save: "Salvar",
     discard: "Descartar",
+    newAgent: "Novo agente",
+    agentName: "Nome do agente",
+    create: "Criar",
   },
 } as const;
 
@@ -119,6 +125,64 @@ describe.each(["en", "pt-BR"] as const)("agent files: a late read (%s)", (lang) 
     await act(async () => {});
     // Beta is as it was read: the save of alfa does not touch its text, hash or Save button.
     expect(model(w.model)).toBe("beta-model");
+    const save = screen.queryByRole("button", { name: w.save }) as HTMLButtonElement | null;
+    expect(save?.disabled).toBe(true);
+  });
+
+  test("a new file stays when a read that started before it answers after it", async () => {
+    const { release, w } = await mount(lang);
+    await settle(() => screen.queryByRole("button", { name: w.a }) !== null);
+    await act(async () => {
+      fireEvent.click(screen.queryByRole("button", { name: w.a }) as HTMLElement);
+    });
+    await act(async () => {
+      fireEvent.click(screen.queryByRole("button", { name: w.newAgent }) as HTMLElement);
+    });
+    await act(async () => {
+      fireEvent.change(screen.queryByLabelText(w.agentName) as HTMLInputElement, {
+        target: { value: "novo" },
+      });
+    });
+    await act(async () => {
+      fireEvent.click(screen.queryByRole("button", { name: w.create }) as HTMLElement);
+    });
+    await settle(() => model(w.model) === "");
+    expect(release.alfa).toBeDefined();
+    await act(async () => release.alfa?.());
+    await act(async () => {});
+    expect(model(w.model)).toBe("");
+  });
+
+  test("a save started while a read is out does not mark the file that read opens as edited", async () => {
+    const { release, w } = await mount(lang);
+    await settle(() => screen.queryByRole("button", { name: w.b }) !== null);
+    await act(async () => {
+      fireEvent.click(screen.queryByRole("button", { name: w.b }) as HTMLElement);
+    });
+    await settle(() => model(w.model) === "beta-model");
+    await act(async () => {
+      fireEvent.change(screen.queryByRole("textbox", { name: w.model }) as HTMLElement, {
+        target: { value: "opus" },
+      });
+    });
+    // Discard the edits of beta: the read of alfa starts, and beta stays on screen until it answers.
+    await act(async () => {
+      fireEvent.click(screen.queryByRole("button", { name: w.a }) as HTMLElement);
+    });
+    await act(async () => {
+      fireEvent.click(screen.queryByRole("button", { name: w.discard }) as HTMLElement);
+    });
+    await act(async () => {
+      fireEvent.click(screen.queryByRole("button", { name: w.save }) as HTMLElement);
+    });
+    expect(release.alfa).toBeDefined();
+    await act(async () => release.alfa?.());
+    await settle(() => model(w.model) === "alfa-model");
+    expect(release.write).toBeDefined();
+    await act(async () => release.write?.());
+    await act(async () => {});
+    // Alfa is as it was read: the save of beta does not mark it as edited.
+    expect(model(w.model)).toBe("alfa-model");
     const save = screen.queryByRole("button", { name: w.save }) as HTMLButtonElement | null;
     expect(save?.disabled).toBe(true);
   });
