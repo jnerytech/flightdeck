@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import type { FileListing, SessionFile } from "@flightdeck/protocol";
 import { liveScreen, registerDom } from "../dom.ts";
 import { settleMaybe, uiIdle } from "../wait.ts";
@@ -78,6 +80,16 @@ const press = async (name: string) => {
   await uiIdle();
 };
 
+test("the name button the tree uses wraps and grows taller in the stylesheet", () => {
+  const css = readFileSync(resolve(import.meta.dir, "../../src/styles/primitives.css"), "utf8");
+  const rule = /\.name-button\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+  expect({
+    wraps: /white-space:\s*normal/.test(rule),
+    taller: /height:\s*auto/.test(rule),
+    shrinks: /min-width:\s*0/.test(rule),
+  }).toEqual({ wraps: true, taller: true, shrinks: true });
+});
+
 describe.each(["en", "pt-BR"] as const)("the Files explorer edges (%s)", (lang) => {
   const w = WORDS[lang];
 
@@ -113,15 +125,17 @@ describe.each(["en", "pt-BR"] as const)("the Files explorer edges (%s)", (lang) 
     const folder = button(LONG_DIR);
     expect({
       fileName: BREAKS.test(file?.querySelector("[data-name]")?.getAttribute("class") ?? ""),
-      fileButton: /\bwhitespace-normal\b/.test(file?.getAttribute("class") ?? ""),
+      fileButton: /\bname-button\b/.test(file?.getAttribute("class") ?? ""),
       folderName: BREAKS.test(folder?.querySelector("[data-name]")?.getAttribute("class") ?? ""),
-      folderButton: /\bwhitespace-normal\b/.test(folder?.getAttribute("class") ?? ""),
+      folderButton: /\bname-button\b/.test(folder?.getAttribute("class") ?? ""),
     }).toEqual({ fileName: true, fileButton: true, folderName: true, folderButton: true });
   });
 
   test("a long path of a file the session wrote breaks inside the list", async () => {
     const path = `src/${"deeply-nested-generated-directory-".repeat(4)}output.ts`;
-    const files: SessionFile[] = [{ path, edits: 2, lastAt: "2026-11-28T10:00:00Z" }];
+    const files: SessionFile[] = [
+      { path, edits: 2, firstAt: "2026-11-28T09:00:00Z", lastAt: "2026-11-28T10:00:00Z" },
+    ];
     const store = {
       hostRequest: async () => ({ ok: true, data: { files } }),
       formatDateTime: () => "today",

@@ -17,8 +17,8 @@ type Folder = "loading" | FileListing | { refused: string };
 
 const pathOf = (dir: string, name: string) => (dir === "" ? name : `${dir}/${name}`);
 
-/** A name button grows taller and wraps, so a long name stays inside a 360 px panel (#4676). */
-const NAME_BUTTON = "h-auto min-w-0 shrink whitespace-normal py-1 text-left";
+/** The class of a name button: it wraps and grows taller, so a long name stays inside a 360 px panel (#4676). */
+const NAME_BUTTON = "name-button";
 
 /**
  * The files of a session's repository as a tree (issue #506): folders open on click and are asked
