@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { registerDom } from "../dom.ts";
 
 registerDom();
@@ -132,6 +132,28 @@ function PendingSave(props: Readonly<{ answer: Promise<void> }>) {
   );
 }
 
+/** A Save whose click only arms it: `pending` turns on in an effect, one render after the press. */
+function LaterPendingSave(props: Readonly<{ answer: Promise<void> }>) {
+  const [armed, setArmed] = useState(false);
+  const [pending, setPending] = useState(false);
+  useEffect(() => {
+    if (!armed) return;
+    setPending(true);
+    void props.answer.then(() => {
+      setPending(false);
+      setArmed(false);
+    });
+  }, [armed, props.answer]);
+  return (
+    <>
+      <ActionButton pending={pending} onClick={() => setArmed(true)}>
+        Save
+      </ActionButton>
+      <button type="button">Other</button>
+    </>
+  );
+}
+
 describe("a button driven by the pending prop gives the focus back too (#4845)", () => {
   test("the work ended: the button was busy, lost the focus, and has it again", async () => {
     const answer = pending();
@@ -170,5 +192,16 @@ describe("a button driven by the pending prop gives the focus back too (#4845)",
     await act(async () => void fireEvent.click(save() as HTMLElement));
     await answer.settle();
     expect(focusOn(save())).toBe(false);
+  });
+
+  test("pending that starts a render after the press still gives the focus back", async () => {
+    const answer = pending();
+    render(<LaterPendingSave answer={answer.promise} />);
+    (save() as HTMLElement).focus();
+    await act(async () => void fireEvent.click(save() as HTMLElement));
+    (other() as HTMLElement).focus();
+    (other() as HTMLElement).blur();
+    await answer.settle();
+    expect(focusOn(save())).toBe(true);
   });
 });
