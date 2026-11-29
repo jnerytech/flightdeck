@@ -304,12 +304,12 @@ export const ConnectionsPage = memo(function ConnectionsPage(props: {
           {shown.map((target) => (
             <li key={target.id} className="flex flex-col gap-2 rounded-lg border p-3">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-medium">{target.name}</span>
-                <span className="font-mono text-muted-foreground text-sm">
+                <span className="min-w-0 break-words font-medium">{target.name}</span>
+                <span className="min-w-0 break-words font-mono text-muted-foreground text-sm">
                   {target.user + "@" + target.host + (target.port === 22 ? "" : ":" + target.port)}
                 </span>
                 {target.tags.map((name) => (
-                  <span key={name} className="rounded bg-muted px-1.5 text-xs">
+                  <span key={name} className="min-w-0 break-words rounded bg-muted px-1.5 text-xs">
                     {name}
                   </span>
                 ))}
