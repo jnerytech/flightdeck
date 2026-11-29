@@ -611,7 +611,9 @@
   "vault.report": { "cli": "vault" },
   "vault.rules.get": { "cli": "vault" },
   "vault.rules.preview": { "cli": "vault" },
-  "vault.rules.set": {},
+  "vault.rules.set": {
+    "appOnly": "the app owns a secret's rules and sends them to the host again on connect and on a scope change, so a CLI set would not last and the two copies would disagree; a terminal reads them with vault rules and does not write them (#4631)"
+  },
   "vault.use": {
     "appOnly": "uses a delivered secret value, which a terminal must never print or pass as an argument (#3458)"
   },
