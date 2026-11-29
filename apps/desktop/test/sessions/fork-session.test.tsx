@@ -75,7 +75,12 @@ for (const { language, fork } of LANGS) {
         fireEvent.click(button);
         fireEvent.click(button);
       });
-      expect(host.asked).toHaveLength(1);
+      expect(host.asked).toEqual([
+        {
+          type: "session.fork",
+          payload: { claudeSessionId: "claude-1", cwd: "/work/app", open: "flightdeck" },
+        },
+      ]);
       expect(button.getAttribute("aria-busy")).toBe("true");
     });
 
