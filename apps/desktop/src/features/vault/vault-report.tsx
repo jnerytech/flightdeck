@@ -69,7 +69,13 @@ export const VaultReport = memo(function VaultReport(props: { store: AppStore })
   if (!host) return <p className="text-muted-foreground text-sm">{t("vaultAudit.noHost")}</p>;
 
   const exportCsv = async () => {
-    const report = await store.hostCommand(host.id, "vault.report", { days: DAYS, format: "csv" });
+    const report = await store.hostCommand(
+      host.id,
+      "vault.report",
+      { days: DAYS, format: "csv" },
+      // The banner's Try again would re-send this and drop the file; the person presses Export CSV again (#4994).
+      { retry: false },
+    );
     if (report?.csv !== undefined) {
       await store.system.saveFile(`flightdeck-cofre-${DAYS}-dias.csv`, report.csv);
     }
