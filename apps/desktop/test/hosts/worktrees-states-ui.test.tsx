@@ -1,0 +1,85 @@
+import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
+import type { WorktreeItem, WorktreesResult } from "@flightdeck/protocol";
+import { liveScreen, registerDom } from "../dom.ts";
+import { memoryPlatform } from "../fixtures.ts";
+import { settleMaybe } from "../wait.ts";
+
+registerDom();
+// Loaded after the DOM exists: react-dom and Testing Library read it on import.
+const { act, cleanup, fireEvent, render, within } = await import("@testing-library/react");
+const screen = liveScreen(within);
+const { AppStore } = await import("../../src/lib/app-store.ts");
+const { HostWorktrees } = await import("../../src/features/hosts/host-worktrees.tsx");
+const { TContext } = await import("../../src/i18n/context.tsx");
+
+setDefaultTimeout(30_000);
+afterEach(cleanup);
+
+type Lang = "en" | "pt-BR";
+const WORDS = {
+  en: { protectedFilter: "Protected", none: "No worktree matches this filter." },
+  "pt-BR": { protectedFilter: "Protegidas", none: "Nenhuma worktree corresponde a este filtro." },
+} as const;
+
+const item = (name: string, over: Partial<WorktreeItem> = {}): WorktreeItem => ({
+  projectId: "p1",
+  projectName: "api",
+  path: `/work/api/.flightdeck/worktrees/${name}`,
+  branch: `fd/${name}`,
+  cardId: null,
+  cardTitle: null,
+  column: null,
+  prState: null,
+  dirty: false,
+  unpushed: 0,
+  sizeBytes: 100 * 1024 * 1024,
+  lastActivity: "2026-10-01T00:00:00.000Z",
+  idleDays: 30,
+  blockers: [],
+  suggested: true,
+  ...over,
+});
+
+const host = {
+  id: "h1",
+  name: "pc",
+  status: "online",
+  hostInfo: { daemonVersion: "x", features: ["worktrees"] },
+  sessions: [],
+} as never;
+
+/** The panel over a host whose `worktree.list` answers `list`. */
+function opened(lang: Lang, list: WorktreesResult) {
+  const store = new AppStore(memoryPlatform(false, lang).platform, { baseDelayMs: 600_000 });
+  store.i18n.start();
+  store.hostCommand = (async (_host: string, type: string) =>
+    type === "worktree.list" ? list : {}) as never;
+  render(
+    <TContext.Provider value={store.i18n.t}>
+      <HostWorktrees store={store} host={host} />
+    </TContext.Provider>,
+  );
+  return { store };
+}
+
+const rows = () => [...document.querySelectorAll("[data-slot='worktree-row']")] as HTMLElement[];
+const region = () => screen.queryByRole("region", { name: "Worktrees" })?.textContent ?? "";
+const click = (el: Element) =>
+  act(async () => {
+    fireEvent.click(el);
+  });
+
+describe("a filter that hides every worktree says so (#4668)", () => {
+  for (const lang of ["en", "pt-BR"] as const) {
+    test(`${lang}: the empty list is replaced by a line that says the filter hides every worktree`, async () => {
+      const words = WORDS[lang];
+      opened(lang, { worktrees: [item("merged")], disks: [] });
+      expect(await settleMaybe(() => rows().length === 1)).toBe(true);
+      await click(screen.getByRole("button", { name: words.protectedFilter }));
+      expect({
+        said: await settleMaybe(() => region().includes(words.none)),
+        rows: rows().length,
+      }).toEqual({ said: true, rows: 0 });
+    });
+  }
+});
