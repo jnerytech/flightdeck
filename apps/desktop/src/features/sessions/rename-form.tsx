@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { useT } from "@/i18n/context";
 import { Field, Form, FormActions } from "@/shared/layout/index.ts";
@@ -31,6 +31,8 @@ export function RenameForm(
 ) {
   const t = useT();
   const [name, setName] = useState(props.title);
+  // One Save at a time: a second press while the host still answers would send the same write twice.
+  const saving = useRef(false);
   // Focus on opening, current name selected: typing replaces it, an arrow key edits it.
   useEffect(focusRenameField, []);
   return (
@@ -44,7 +46,16 @@ export function RenameForm(
         props.onCancel();
       }}
     >
-      <Form variant="panel" onSubmit={() => void props.onSave(name.trim())}>
+      <Form
+        variant="panel"
+        onSubmit={() => {
+          if (saving.current) return;
+          saving.current = true;
+          void Promise.resolve(props.onSave(name.trim())).finally(() => {
+            saving.current = false;
+          });
+        }}
+      >
         <Field label={t("hub.renameField", { title: props.title })}>
           {(control) => (
             <Input {...control} value={name} onChange={(e) => setName(e.target.value)} />

@@ -1,5 +1,5 @@
 import { MessagesSquare, SearchX, Server, X } from "lucide-react";
-import { useState, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { HostsBanner } from "@/features/hosts/ui.ts";
 import { WorktreeChip } from "@/features/projects/ui.ts";
@@ -61,6 +61,8 @@ export function SessionsHub(
     props.host,
   );
   const [renaming, setRenaming] = useState<HubRow | null>(null);
+  const renamingRef = useRef(renaming);
+  renamingRef.current = renaming;
   /** Issue #100: the session being moved to another host (the preview's dialog). */
   const [moving, setMoving] = useState<HubRow | null>(null);
   useHubRefresh(store, state.hosts);
@@ -310,7 +312,9 @@ export function SessionsHub(
             title={renaming.title}
             // The form stays while the host may still refuse the name: the refusal reaches the banner and the typed name is kept (#5045).
             onSave={async (name) => {
-              if (await setRowMeta(store, renaming, { name: name || null })) closeRename(renaming);
+              const accepted = await setRowMeta(store, renaming, { name: name || null });
+              // The form may be gone, or another row's open, by the time the host answers.
+              if (accepted && renamingRef.current === renaming) closeRename(renaming);
             }}
             onCancel={() => closeRename(renaming)}
           />
