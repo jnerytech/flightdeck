@@ -11,7 +11,8 @@ export function useRetryFocus() {
   const [finished, setFinished] = useState(0);
   useEffect(() => {
     if (finished === 0) return;
-    holder.current?.querySelector<HTMLElement>("button")?.focus();
+    // A panel with no button left (every read answered) takes the focus itself when it is focusable (`tabIndex={-1}`).
+    (holder.current?.querySelector<HTMLElement>("button") ?? holder.current)?.focus();
   }, [finished]);
   return {
     holder,

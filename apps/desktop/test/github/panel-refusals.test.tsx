@@ -107,6 +107,21 @@ for (const [language, t] of [
       expect(screen.queryByText(t.github.failed)).toBeNull();
     });
 
+    // #4772: the pressed button leaves the page once the host answers, so the focus must not fall to the body.
+    test("after the read is tried again, the focus is on the panel's first button", async () => {
+      await open(language, {}, [null, STATUS]);
+      await settleMaybe(() => screen.queryByText(t.github.failed) !== null, 1000);
+      const retry = screen.queryByRole("button", { name: t.github.recheck }) as HTMLElement;
+      await act(async () => {
+        retry.focus();
+        fireEvent.click(retry);
+      });
+      await settleMaybe(() => screen.queryByText(t.github.signedOut) !== null, 1000);
+      const first = screen.queryByRole("button", { name: t.github.signIn });
+      expect(first).not.toBeNull();
+      expect(document.activeElement === first).toBe(true);
+    });
+
     test("a sign-in the host refused says so, and the button is still there", async () => {
       await open(language, { "github.login.start": null }, [STATUS]);
       await settleMaybe(() => screen.queryByText(t.github.signedOut) !== null, 1000);

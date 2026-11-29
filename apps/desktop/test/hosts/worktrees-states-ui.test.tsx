@@ -161,6 +161,39 @@ describe("a removal the host refused is a refusal, not silence (#4670)", () => {
   }
 });
 
+describe("after Try again reads the worktrees, the focus stays in the panel (#4774)", () => {
+  for (const lang of ["en", "pt-BR"] as const) {
+    test(`${lang}: the focus is on the panel's first button, not the body`, async () => {
+      const store = new AppStore(memoryPlatform(false, lang).platform, { baseDelayMs: 600_000 });
+      store.i18n.start();
+      let reads = 0;
+      store.hostCommand = (async (_host: string, type: string) =>
+        type === "worktree.list" && reads++ > 0
+          ? { worktrees: [item("merged")], disks: [] }
+          : null) as never;
+      render(
+        <TContext.Provider value={store.i18n.t}>
+          <HostWorktrees store={store} host={host as never} />
+        </TContext.Provider>,
+      );
+      const retry = store.i18n.t("worktrees.retry");
+      expect(await settleMaybe(() => screen.queryByRole("button", { name: retry }) !== null)).toBe(
+        true,
+      );
+      await act(async () => {
+        (screen.getByRole("button", { name: retry }) as HTMLElement).focus();
+        fireEvent.click(screen.getByRole("button", { name: retry }));
+      });
+      expect(await settleMaybe(() => rows().length === 1)).toBe(true);
+      const first = screen
+        .queryByRole("region", { name: store.i18n.t("worktrees.title") })
+        ?.querySelector("button");
+      expect(first).not.toBeNull();
+      expect(document.activeElement === first).toBe(true);
+    });
+  }
+});
+
 describe("an offline host whose worktrees were never read says so (#4684)", () => {
   for (const lang of ["en", "pt-BR"] as const) {
     test(`${lang}: the body names the offline host instead of staying empty`, async () => {
