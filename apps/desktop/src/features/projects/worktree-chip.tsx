@@ -1,5 +1,6 @@
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { focusPageTitle } from "@/shared/hooks/index.ts";
 import type { T } from "../../i18n/index.ts";
 import type { WorktreeFilter } from "./domain/project-tree-model.ts";
 
@@ -13,7 +14,11 @@ export function WorktreeChip(props: Readonly<{ filter: WorktreeFilter; t: T; onC
         size="icon"
         className="size-6"
         aria-label={props.t("projectTree.clear")}
-        onClick={props.onClear}
+        onClick={() => {
+          // The chip goes with its button: the focus moves to the page title, not to the body (#4935).
+          focusPageTitle();
+          props.onClear();
+        }}
       >
         <X aria-hidden="true" />
       </Button>
