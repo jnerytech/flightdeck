@@ -109,7 +109,8 @@ export function HostWorktrees(props: Readonly<{ store: AppStore; host: HostView 
   const read = useCallback(async () => {
     const mine = ++latest.current;
     setFailed(false);
-    const next = await store.hostCommand(host.id, "worktree.list", {});
+    // The panel offers its own Try again and Scan again, so the banner's retry (which would drop the answer) stays out.
+    const next = await store.hostCommand(host.id, "worktree.list", {}, { retry: false });
     if (mine !== latest.current) return;
     setFailed(next === null);
     if (next) setData(next);
