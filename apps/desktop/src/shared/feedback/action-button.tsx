@@ -44,11 +44,24 @@ export function ActionButton(
     row.setReason(reasonId, disabledReason ?? null);
     return () => row.setReason(reasonId, null);
   }, [row, showReason, disabledReason, reasonId]);
+  /** The button, when it had the focus as the work started: a disabled button loses it (#4826). */
+  const refocus = React.useRef<HTMLElement | null>(null);
+  // Back from busy, a button that held the focus takes it again, unless the person moved it
+  // elsewhere meanwhile (the focus is then not on the page body) or the button left the page.
+  React.useEffect(() => {
+    if (busy) return;
+    const button = refocus.current;
+    refocus.current = null;
+    const focus = document.activeElement;
+    if (button?.isConnected && (focus === null || focus === document.body)) button.focus();
+  }, [busy]);
   const handle = (event: React.MouseEvent<HTMLButtonElement>) => {
     if (started.current) return;
+    const pressed = event.currentTarget;
     const result = onClick?.(event) as unknown;
     if (typeof (result as PromiseLike<unknown> | undefined)?.then !== "function") return;
     started.current = true;
+    if (document.activeElement === pressed) refocus.current = pressed;
     setRunning(true);
     const done = () => {
       started.current = false;
