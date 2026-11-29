@@ -120,7 +120,7 @@ export const CardDetail = memo(function CardDetail(props: {
   const [runReads, setRunReads] = useState(0);
   const runKey = runId ? sessionKey(hostId, runId) : null;
   // The run follows run.updated; this fetch covers a run that changed before the app watched. A
-  // refusal is told next to the run, not only in the banner (#4654).
+  // refusal is told next to the run and raises no banner: the page explains it itself (#4654).
   // biome-ignore lint/correctness/useExhaustiveDependencies: `runReads` only asks again, after Try again
   useEffect(() => {
     if (!runId || !runKey) return;
