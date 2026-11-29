@@ -1,0 +1,102 @@
+import { afterEach, describe, expect, test } from "bun:test";
+import { liveScreen, registerDom } from "../dom.ts";
+
+registerDom();
+const { act, cleanup, fireEvent, render, within } = await import("@testing-library/react");
+const screen = liveScreen(within);
+const { SessionView } = await import("../../src/features/sessions/session-view.tsx");
+const { forkSession } = await import("../../src/features/sessions/fork-session.ts");
+const { emptySession } = await import("../../src/features/sessions/domain/session-state.ts");
+const { translator } = await import("../../src/i18n/index.ts");
+const { settleMaybe } = await import("../wait.ts");
+
+afterEach(cleanup);
+
+const LANGS = [
+  { language: "en" as const, fork: "Fork from here" },
+  { language: "pt-BR" as const, fork: "Bifurcar a partir daqui" },
+];
+
+const actions = {
+  send: async () => {},
+  interrupt: async () => {},
+  close: async () => {},
+  resume: async () => {},
+  respond: async () => {},
+};
+
+/** A store whose host answers when the test says so (`answer`), and records what was asked and opened. */
+function fakeStore() {
+  const asked: unknown[] = [];
+  const opened: unknown[] = [];
+  let answer: (value: { sessionId: string } | null) => void = () => {};
+  const store = {
+    hostCommand: (_host: string, type: string, payload: unknown) => {
+      asked.push({ type, payload });
+      return new Promise<{ sessionId: string } | null>((resolve) => {
+        answer = resolve;
+      });
+    },
+    router: { push: (route: unknown) => void opened.push(route) },
+  };
+  return { store, asked, opened, answer: (value: { sessionId: string } | null) => answer(value) };
+}
+
+function show(language: "en" | "pt-BR", host: ReturnType<typeof fakeStore>) {
+  const session = {
+    ...emptySession(),
+    status: "idle" as const,
+    items: [
+      {
+        kind: "assistant" as const,
+        seq: 1,
+        blocks: [{ type: "text" as const, text: "hello" }],
+      },
+    ],
+  };
+  render(
+    <SessionView
+      t={translator(language)}
+      title="s"
+      session={session}
+      actions={actions}
+      fork={() => forkSession(host.store as never, "demo-alfa", "claude-1", "/work/app")}
+    />,
+  );
+}
+
+for (const { language, fork } of LANGS) {
+  describe(`fork from here (${language})`, () => {
+    test("a second click while the host has not answered sends nothing, and the button is busy (#4762)", async () => {
+      const host = fakeStore();
+      show(language, host);
+      const button = screen.getByRole("button", { name: fork });
+      await act(async () => {
+        fireEvent.click(button);
+        fireEvent.click(button);
+      });
+      expect(host.asked).toHaveLength(1);
+      expect(button.getAttribute("aria-busy")).toBe("true");
+    });
+
+    test("the answer opens the new session and the button is ready again", async () => {
+      const host = fakeStore();
+      show(language, host);
+      const button = screen.getByRole("button", { name: fork });
+      await act(async () => void fireEvent.click(button));
+      await act(async () => host.answer({ sessionId: "s2" }));
+      expect(host.opened).toEqual([{ name: "session", host: "demo-alfa", id: "s2" }]);
+      expect(await settleMaybe(() => button.getAttribute("aria-busy") === null, 1500)).toBe(true);
+    });
+
+    test("a refusal opens nothing and the button is ready again", async () => {
+      const host = fakeStore();
+      show(language, host);
+      const button = screen.getByRole("button", { name: fork });
+      await act(async () => void fireEvent.click(button));
+      await act(async () => host.answer(null));
+      expect(host.opened).toHaveLength(0);
+      expect(await settleMaybe(() => button.getAttribute("aria-busy") === null, 1500)).toBe(true);
+    });
+  });
+}
