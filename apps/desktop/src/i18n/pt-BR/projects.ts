@@ -284,6 +284,8 @@ export const projects = {
     noCost: "—",
   },
   projectsUi: {
+    hostOffline:
+      "{host} está offline. Os projetos mostrados são a última leitura; cadastrar, editar e salvar o limite precisam dele de volta.",
     title: "Projetos de {host}",
     list: "Projetos",
     openBoard: "Abrir board de {name}",

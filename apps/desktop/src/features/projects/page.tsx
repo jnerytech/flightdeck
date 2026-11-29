@@ -3,7 +3,8 @@ import { FolderGit2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ActionButton } from "@/shared/feedback/index.ts";
+import { useStoreSlice } from "@/lib/use-store";
+import { ActionButton, InlineNotice } from "@/shared/feedback/index.ts";
 import { useMinLoading } from "@/shared/hooks/index.ts";
 import { EmptyState, LoadingState, Page, Panel } from "@/shared/layout/index.ts";
 import type { AppStore } from "../../lib/app-store.ts";
@@ -16,6 +17,8 @@ import { ProjectRow } from "./project-row.tsx";
 import { ProjectsPicker } from "./projects-picker.tsx";
 import { ReadFailed } from "./read-failed.tsx";
 import { StartFromGithub } from "./start-from-github.tsx";
+
+const HOSTS = ["hosts"] as const;
 
 /** Projects of one host (register and edit) and the host's limit of parallel runs. */
 export function ProjectsPage(
@@ -54,7 +57,8 @@ export function ProjectsPage(
   const wholeLimit = parseLimit(limit);
   const { t } = props.store.i18n;
   const pathField = useRef<HTMLInputElement>(null);
-  const host = store.getState().hosts.find((h) => h.id === hostId);
+  const { hosts } = useStoreSlice(store, HOSTS);
+  const host = hosts.find((h) => h.id === hostId);
 
   // Reads can overlap (a retry, then a project added): only the latest one to start is heard.
   const latest = useRef(0);
@@ -97,6 +101,9 @@ export function ProjectsPage(
   return (
     <Page title={t("projectsUi.title", { host: props.hostName })}>
       <div className="flex max-w-3xl flex-col gap-6">
+        {host?.status === "offline" && (
+          <InlineNotice>{t("projectsUi.hostOffline", { host: props.hostName })}</InlineNotice>
+        )}
         {loading && <LoadingState label={t("states.loadingProjects")} />}
         {failed && <ReadFailed store={store} onRetry={reload} />}
         {!loading && !failed && list?.projects.length === 0 && (
