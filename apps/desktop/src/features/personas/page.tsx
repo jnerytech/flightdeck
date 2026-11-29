@@ -351,7 +351,7 @@ export const PersonasPage = memo(function PersonasPage(props: {
                 ) : (
                   <>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span data-name className="break-words font-medium">
+                      <span data-name className="min-w-0 break-words font-medium">
                         {p.name}
                       </span>
                       <span className="rounded bg-muted px-1.5 text-xs">
