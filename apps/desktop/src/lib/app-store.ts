@@ -406,9 +406,15 @@ export class AppStore {
     return releaseNotes(this.kernel);
   }
 
-  /** Opens a web page (an issue, a PR) in the user's browser; anything but http(s) is refused. */
+  /**
+   * Opens a web page (an issue, a PR) in the user's browser; anything but http(s) is refused. A system
+   * that will not open it is an error notice naming the link (#4933).
+   */
   openLink(url: string): void {
-    if (/^https?:\/\//i.test(url)) void this.platform.openExternal(url);
+    if (!/^https?:\/\//i.test(url)) return;
+    this.platform
+      .openExternal(url)
+      .catch((error: unknown) => this.fail(error, this.i18n.t("shell.linkNotOpened", { url })));
   }
 
   /** `flightdeck://` links opened from outside the app (OS deep link or second instance). */
