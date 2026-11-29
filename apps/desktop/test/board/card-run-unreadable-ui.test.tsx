@@ -142,11 +142,18 @@ describe.each(["en", "pt-BR"] as const)("a run the host refuses to read (%s)", (
       if (retry) fireEvent.click(retry);
     });
     await settleMaybe(() => asked.filter((t) => t === "run.get").length === 2);
+    await settleMaybe(() => !unreadable(lang));
     expect({
       shown,
       retryShown: retry !== null,
       asks: asked.filter((t) => t === "run.get").length,
-    }).toEqual({ shown: { notice: true, reason: true }, retryShown: true, asks: 2 });
+      cleared: !unreadable(lang),
+    }).toEqual({
+      shown: { notice: true, reason: true },
+      retryShown: true,
+      asks: 2,
+      cleared: true,
+    });
   });
 
   test("a run the store already holds shows as before, with no notice", async () => {
