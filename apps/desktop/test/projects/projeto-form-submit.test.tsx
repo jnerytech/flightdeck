@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { liveScreen, registerDom } from "../dom.ts";
 import { memoryPlatform } from "../fixtures.ts";
-import { waiter } from "../wait.ts";
+import { settleMaybe, waiter } from "../wait.ts";
 
 registerDom();
 const { act, cleanup, fireEvent, render, within } = await import("@testing-library/react");
@@ -48,12 +48,14 @@ function mount(language: string, reply: (type: string) => unknown | Promise<unkn
 
 const WORDS = {
   en: {
+    name: "Name",
     path: "Repository path",
     register: "Register project",
     save: "Save project",
     edit: "Edit api",
   },
   "pt-BR": {
+    name: "Nome",
     path: "Caminho do repositório",
     register: "Cadastrar projeto",
     save: "Salvar projeto",
@@ -127,5 +129,37 @@ describe.each(["en", "pt-BR"] as const)("host projects page: the project form (%
     });
     expect(count("project.update")).toBe(1);
     await act(async () => release({ id: "p1" }));
+  });
+  test("Edit moves the keyboard focus to the Name field of the form", async () => {
+    mount(language, (type) =>
+      type === "project.list" ? { projects: [api], maxParallelRuns: 3 } : {},
+    );
+    await settle(() => listed());
+    const edit = screen.getByRole("button", { name: w.edit });
+    await act(async () => {
+      edit.focus();
+      fireEvent.click(edit);
+    });
+    await settleMaybe(() => document.activeElement === screen.queryByLabelText(w.name), 500);
+    expect(document.activeElement === screen.queryByLabelText(w.name)).toBe(true);
+  });
+
+  test("a save does not move the focus off the Save button", async () => {
+    mount(language, (type) =>
+      type === "project.list" ? { projects: [api], maxParallelRuns: 3 } : { id: "p1" },
+    );
+    await settle(() => listed());
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: w.edit }));
+    });
+    const save = screen.getByRole("button", { name: w.save });
+    await act(async () => {
+      save.focus();
+      fireEvent.click(save);
+    });
+    await settle(() => screen.queryByRole("button", { name: w.register }) !== null);
+    expect(document.activeElement === screen.queryByRole("button", { name: w.register })).toBe(
+      true,
+    );
   });
 });
