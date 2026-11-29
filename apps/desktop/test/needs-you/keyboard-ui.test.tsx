@@ -63,6 +63,12 @@ const rowOf = (text: string) =>
   [...document.querySelectorAll<HTMLElement>("main li button")].find((b) =>
     b.textContent?.includes(text),
   );
+const focusOn = (el: Element | null | undefined) => document.activeElement === el;
+/** Where the focus is, in words: a failed run says "the page body" instead of dumping a node. */
+const where = (expected: Element | null | undefined, name: string) => {
+  if (focusOn(expected)) return name;
+  return document.activeElement === document.body ? "the page body" : "somewhere else";
+};
 const press = (key: string, target: Element | Window = window) =>
   act(async () => {
     fireEvent.keyDown(target, { key });
@@ -109,22 +115,16 @@ describe.each(["en", "pt-BR"] as const)("needs-you-keyboard (%s)", (lang) => {
     const { update } = await mount(lang, { hosts: [hostWith(["r1", "r2", "r3"])] });
     (rowOf("echo r2") as HTMLElement).focus();
     await update({ hosts: [hostWith(["r1", "r3"])] });
-    const landed = await settleMaybe(() => document.activeElement === rowOf("echo r3"), 1000);
-    expect({ onNext: landed, onBody: document.activeElement === document.body }).toEqual({
-      onNext: true,
-      onBody: false,
-    });
+    await settleMaybe(() => focusOn(rowOf("echo r3")), 1000);
+    expect(where(rowOf("echo r3"), "the next row")).toBe("the next row");
   });
 
   test("the last focused row going gives the focus to the page heading", async () => {
     const { update } = await mount(lang, { hosts: [hostWith(["r1"])] });
     (rowOf("echo r1") as HTMLElement).focus();
     await update({ hosts: [hostWith([])] });
-    const landed = await settleMaybe(() => document.activeElement === heading(), 1000);
-    expect({ onHeading: landed, onBody: document.activeElement === document.body }).toEqual({
-      onHeading: true,
-      onBody: false,
-    });
+    await settleMaybe(() => focusOn(heading()), 1000);
+    expect(where(heading(), "the heading")).toBe("the heading");
   });
 
   test("a focus the person moved off the list stays where it is when a row goes", async () => {
