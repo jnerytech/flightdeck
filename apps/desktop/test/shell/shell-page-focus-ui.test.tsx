@@ -111,6 +111,41 @@ function Closing(props: Readonly<{ closeAfter: number }>) {
   );
 }
 
+/**
+ * The Board landing (#4936): the route changes when a project card is pressed, but the screen that
+ * replaces the landing comes a moment later (a lazy chunk), so the pressed card is still on the page
+ * when the navigation ends, and leaves it after.
+ */
+function Swapping() {
+  const [route, setRoute] = useState<"landing" | "board">("landing");
+  const [shown, setShown] = useState<"landing" | "board">("landing");
+  useEffect(() => {
+    if (route === shown) return;
+    const timer = setTimeout(() => setShown(route), 80);
+    return () => clearTimeout(timer);
+  }, [route, shown]);
+  return (
+    <AppShell
+      header={<button type="button">Menu</button>}
+      sidebar={() => <button type="button">Side</button>}
+      labels={LABELS}
+      navKey={route}
+    >
+      {shown === "landing" ? (
+        <Page key="landing" title="Board of alfa">
+          <button type="button" onClick={() => setRoute("board")}>
+            Open the board of web
+          </button>
+        </Page>
+      ) : (
+        <Page key="board" title="Board of web">
+          <button type="button">New card</button>
+        </Page>
+      )}
+    </AppShell>
+  );
+}
+
 /** Like a modal dialog in a browser: while one is open, `focus()` on anything outside it does nothing. */
 const realFocus = HTMLElement.prototype.focus;
 function refuseFocusBehindDialogs() {
@@ -200,5 +235,30 @@ describe("shell-page-focus-ui: a page that opens takes the focus when the step l
     await settle(() => screen.queryByRole("button", { name: "Add" }) === null, 5000, "dialog gone");
     const taken = await settleMaybe(() => document.activeElement === title(), 2000);
     expect(taken).toBe(true);
+  });
+  test("a control of the page holds the focus while the next screen loads, then leaves with the old one: the heading takes the focus (#4936)", async () => {
+    render(<Swapping />);
+    const card = screen.queryByRole("button", { name: "Open the board of web" });
+    card?.focus();
+    await act(async () => {
+      if (card) fireEvent.click(card);
+    });
+    await settle(() => title()?.textContent === "Board of web", 5000, "the board's heading");
+    const taken = await settleMaybe(() => document.activeElement === title(), 2000);
+    expect(taken).toBe(true);
+  });
+
+  test("a control the person moved to while the next screen loads keeps the focus (#4936)", async () => {
+    render(<Swapping />);
+    const card = screen.queryByRole("button", { name: "Open the board of web" });
+    card?.focus();
+    await act(async () => {
+      if (card) fireEvent.click(card);
+    });
+    const menu = screen.queryByRole("button", { name: "Menu" });
+    menu?.focus();
+    await settle(() => title()?.textContent === "Board of web", 5000, "the board's heading");
+    await stays(() => document.activeElement === menu, 300, "focus stays on the menu");
+    expect(document.activeElement === menu).toBe(true); // NOSONAR: the boolean keeps a DOM node out of the failure diff
   });
 });
