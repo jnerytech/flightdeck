@@ -26,6 +26,8 @@ const WORDS = {
     previewFailed: "The content of outro could not be read from the host.",
     remove: "Remove deploy-tools",
     removePlugin: "Remove plugin",
+    update: "Update deploy-tools",
+    updateWhy: "This version is pinned: use Unpin version first to update it.",
     removeOutro: "Remove outro-tools",
     dropAcme: "Remove marketplace acme",
     dropBeta: "Remove marketplace beta",
@@ -47,6 +49,8 @@ const WORDS = {
     previewFailed: "Não foi possível ler do host o conteúdo de outro.",
     remove: "Remover deploy-tools",
     removePlugin: "Remover plugin",
+    update: "Atualizar deploy-tools",
+    updateWhy: "Esta versão está fixada: use Soltar versão antes de atualizar.",
     removeOutro: "Remover outro-tools",
     dropAcme: "Remover marketplace acme",
     dropBeta: "Remover marketplace beta",
@@ -387,3 +391,41 @@ describe.each(["en", "pt-BR"] as const)("the Plugins page with long texts (%s, #
     expect(screen.queryAllByText(LONG).map(breaks)).toEqual([true, true]);
   });
 });
+
+describe.each(["en", "pt-BR"] as const)(
+  "the Plugins page, Update of a pinned plugin (%s, #4850)",
+  (lang) => {
+    const w = WORDS[lang];
+    const PINNED = { ...PLUGIN, pinned: { version: "1.2.0" } };
+    const click = (button: HTMLElement) =>
+      act(async () => {
+        fireEvent.click(button);
+      });
+
+    test("Update stays focusable, does nothing and says why", async () => {
+      const { asked } = await page(lang, true, () => ({ ...LIST, installed: [PINNED] }));
+      await settle(() => screen.queryByText("deploy-tools") !== null);
+      const button = screen.queryByRole("button", { name: w.update }) as HTMLButtonElement;
+      expect([button.getAttribute("aria-disabled"), button.disabled]).toEqual(["true", false]);
+      const why = button.getAttribute("aria-describedby");
+      expect(document.getElementById(why ?? "")?.textContent).toBe(w.updateWhy);
+      // The keyboard reaches it, and the mouse reads the reason on hover.
+      button.focus();
+      expect(document.activeElement === button).toBe(true);
+      expect(button.title).toBe(w.updateWhy);
+      await click(button);
+      expect(screen.queryByRole("dialog") === null).toBe(true);
+      expect(asked.filter((a) => a.type === "plugins.preview").length).toBe(0);
+    });
+
+    test("an unpinned plugin's Update is on and carries no reason", async () => {
+      await page(lang, true, () => LIST);
+      await settle(() => screen.queryByText("deploy-tools") !== null);
+      const button = screen.queryByRole("button", { name: w.update }) as HTMLButtonElement;
+      expect([
+        button.getAttribute("aria-disabled"),
+        button.getAttribute("aria-describedby"),
+      ]).toEqual([null, null]);
+    });
+  },
+);

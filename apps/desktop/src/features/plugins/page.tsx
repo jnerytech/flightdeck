@@ -73,6 +73,10 @@ function ScopeBadge({ scope }: Readonly<{ scope: string }>) {
   );
 }
 
+/** The id of the line that says why an installed plugin's Update is off. */
+const pinnedWhy = (plugin: InstalledPlugin) =>
+  `plugin-pinned-${plugin.id}-${plugin.scope}`.replace(/\s/g, "_");
+
 export const PluginsPage = memo(function PluginsPage(props: { store: AppStore }) {
   const t = useT();
   const { store } = props;
@@ -326,12 +330,20 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
                           <Button
                             size="sm"
                             variant="outline"
-                            disabled={plugin.pinned !== null}
+                            aria-disabled={plugin.pinned ? true : undefined}
+                            aria-describedby={plugin.pinned ? pinnedWhy(plugin) : undefined}
+                            title={plugin.pinned ? t("pluginsUi.updatePinned") : undefined}
+                            className={plugin.pinned ? "aria-disabled:opacity-50" : undefined}
                             aria-label={t("pluginsUi.update", { name: plugin.name })}
-                            onClick={() => setUpdating(plugin)}
+                            onClick={() => !plugin.pinned && setUpdating(plugin)}
                           >
                             {t("pluginsUi.updateShort")}
                           </Button>
+                          {plugin.pinned && (
+                            <span id={pinnedWhy(plugin)} className="sr-only">
+                              {t("pluginsUi.updatePinned")}
+                            </span>
+                          )}
                           <Button
                             size="sm"
                             variant="outline"
