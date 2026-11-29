@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { registerDom } from "../dom.ts";
 
 registerDom();
@@ -105,8 +105,8 @@ function ThrowingPanel(props: Readonly<{ throws: boolean }>) {
   );
 }
 
-/** A Retry whose read always throws; `caught` gets what reaches the caller. */
-function RejectingProbe(props: Readonly<{ caught: string[] }>) {
+/** A Retry whose read always throws; `outcome` gets how the promise `retry` returned ended. */
+function OutcomeProbe(props: Readonly<{ outcome: string[] }>) {
   const retryFocus = useRetryFocus();
   return (
     <button
@@ -116,9 +116,10 @@ function RejectingProbe(props: Readonly<{ caught: string[] }>) {
           .retry(async () => {
             throw new Error("host is down");
           })
-          .catch((error: Error) => {
-            props.caught.push(error.message);
-          })
+          .then(
+            () => props.outcome.push("resolved"),
+            () => props.outcome.push("rejected"),
+          )
       }
     >
       Retry
@@ -136,11 +137,19 @@ describe("useRetryFocus: a read that throws", () => {
       expect(document.activeElement === screen.getByRole("button", { name: "First" })).toBe(true);
     },
   );
+});
 
-  test("the rejection still reaches the caller", async () => {
-    const caught: string[] = [];
-    render(<RejectingProbe caught={caught} />);
+/** #4843: no call site handles the rejection (they write `void retry(...)`), so the hook reports it itself. */
+describe("useRetryFocus: a read that throws is reported once, not rethrown", () => {
+  test("retry resolves and the error goes to the console, which the app log forwards", async () => {
+    const reported = spyOn(console, "error").mockImplementation(() => {});
+    const outcome: string[] = [];
+    render(<OutcomeProbe outcome={outcome} />);
     await retry();
-    expect(caught).toEqual(["host is down"]);
+    const lines = reported.mock.calls
+      .map((call) => call.map(String).join(" "))
+      .filter((line) => line.includes("host is down"));
+    reported.mockRestore();
+    expect({ outcome, reported: lines.length }).toEqual({ outcome: ["resolved"], reported: 1 });
   });
 });
