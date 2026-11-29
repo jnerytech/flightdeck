@@ -220,3 +220,36 @@ describe("useRetryFocus: the focus fell on a container when the pressed button l
     expect(document.activeElement === screen.getByRole("button", { name: "First" })).toBe(true);
   });
 });
+
+/** A Retry that ends while the person is on a custom widget (a tab stop that is not a native control). */
+function WidgetPanel() {
+  const retryFocus = useRetryFocus();
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={() =>
+          void retryFocus.retry(async () => {
+            (document.querySelector("[role=combobox]") as HTMLElement).focus();
+          })
+        }
+      >
+        Retry
+      </button>
+      <div role="combobox" aria-expanded="false" aria-controls="x" tabIndex={0}>
+        Pick
+      </div>
+      <div ref={retryFocus.holder} tabIndex={-1}>
+        <button type="button">First</button>
+      </div>
+    </div>
+  );
+}
+
+describe("useRetryFocus: a custom widget the person moved to", () => {
+  test("a combobox outside the panel keeps the focus", async () => {
+    render(<WidgetPanel />);
+    await retry();
+    expect(document.activeElement === screen.getByRole("combobox")).toBe(true);
+  });
+});
