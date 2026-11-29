@@ -1,5 +1,5 @@
 import type { RewindPreview } from "@flightdeck/protocol";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -15,6 +15,7 @@ import {
   ConfirmDialog,
   InlineNotice,
 } from "@/shared/feedback/index.ts";
+import { useRetryFocus } from "@/shared/hooks/index.ts";
 import { ErrorState, Inline, LoadingState, Stack } from "@/shared/layout/index.ts";
 import { refusalText } from "../../i18n/errors.ts";
 import type { AppStore } from "../../lib/app-store.ts";
@@ -75,15 +76,19 @@ function PreviewFiles(
 function usePreview(read: () => Promise<HostResult<RewindPreview>>, enabled = true) {
   const [preview, setPreview] = useState<RewindPreview | null>(null);
   const [refused, setRefused] = useState<Refused | null>(null);
-  const load = useCallback(() => {
-    setRefused(null);
-    void read().then((result) => {
-      setPreview(result.ok ? result.data : null);
-      setRefused(result.ok ? null : result);
-    });
-  }, [read]);
+  // The last refusal stays until the host answers again, so Try again keeps its button while it reads (#4958).
+  const load = useCallback(
+    () =>
+      read().then((result) => {
+        setPreview(result.ok ? result.data : null);
+        setRefused(result.ok ? null : result);
+      }),
+    [read],
+  );
   useEffect(() => {
-    if (enabled) load();
+    if (!enabled) return;
+    setRefused(null);
+    void load();
   }, [enabled, load]);
   return { preview, refused, load };
 }
@@ -94,7 +99,7 @@ function PreviewState(
     store: AppStore;
     preview: RewindPreview | null;
     refused: Refused | null;
-    onRetry(): void;
+    onRetry(): Promise<void>;
     /** The refusal's sentence: it holds `{reason}`. */
     failed: "timeline.previewFailed" | "timeline.undoPreviewFailed";
     /** The name of the list of files, for the dialog it is in. */
@@ -103,24 +108,31 @@ function PreviewState(
   }>,
 ) {
   const { t } = props.store.i18n;
+  // Try again removes its own button when the files come: the focus goes to the dialog's next control, not to its frame (#4958).
+  const retryFocus = useRetryFocus();
+  const holder = (node: ReactNode) => (
+    <div ref={retryFocus.holder} tabIndex={-1}>
+      {node}
+    </div>
+  );
   if (props.preview) {
-    return (
+    return holder(
       <PreviewFiles
         store={props.store}
         preview={props.preview}
         label={t(props.filesLabel)}
         empty={props.empty}
-      />
+      />,
     );
   }
-  if (props.refused === null) return <LoadingState label={t("timeline.previewing")} />;
+  if (props.refused === null) return holder(<LoadingState label={t("timeline.previewing")} />);
   const { refused } = props;
-  return (
+  return holder(
     <ErrorState
       message={t(props.failed, { reason: refusalText(refused.code, refused.message, t, refused) })}
       retryLabel={t("timeline.retry")}
-      onRetry={props.onRetry}
-    />
+      onRetry={() => void retryFocus.retry(props.onRetry)}
+    />,
   );
 }
 

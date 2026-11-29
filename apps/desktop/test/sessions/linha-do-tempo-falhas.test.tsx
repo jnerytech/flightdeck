@@ -1116,6 +1116,8 @@ describe("linha-do-tempo-falhas: where the keyboard starts (#4641)", () => {
   });
   // Issue #4958: Try again of a refused file preview leaves the page with the error, so the focus must stay in the dialog.
   describe("a refused file preview in a dialog: the focus after Try again (#4958)", () => {
+    /** The dialog on top: the sheet is a dialog too, and stays under it. */
+    const topDialog = () => screen.queryAllByRole("dialog").at(-1) ?? null;
     const tryAgain = { en: "Try again", "pt-BR": "Tentar de novo" } as const;
     const cases = [
       { lang: "en", rewind: "Rewind files to here (turn 1)" },
@@ -1130,7 +1132,7 @@ describe("linha-do-tempo-falhas: where the keyboard starts (#4641)", () => {
           "rewind.preview": async () => (++tries < 3 ? null : PREVIEW),
         });
         await click(names.rewind);
-        const dialog = () => screen.queryByRole("dialog");
+        const dialog = topDialog;
         const retry = () => screen.queryByRole("button", { name: tryAgain[lang] });
         const focusedRetry = async () => {
           (retry() as HTMLElement).focus();
@@ -1156,15 +1158,17 @@ describe("linha-do-tempo-falhas: where the keyboard starts (#4641)", () => {
     }
 
     test("the Undo and the Fork dialogs keep the focus inside after Try again too", async () => {
-      let tries = 0;
+      // The undo preview is read once when the sheet loads, then when its dialog opens.
+      let undoReads = 0;
+      let forkReads = 0;
       await timeline("en", {
         "snapshots.list": async () => SAFETY,
-        "rewind.undoPreview": async () => (tries++ === 0 ? PREVIEW : tries === 2 ? null : PREVIEW),
-        "rewind.preview": async () => (++tries % 2 === 1 ? null : PREVIEW),
+        "rewind.undoPreview": async () => (++undoReads === 2 ? null : PREVIEW),
+        "rewind.preview": async () => (++forkReads === 1 ? null : PREVIEW),
       });
       const inside = () =>
-        screen.queryByRole("dialog")?.contains(document.activeElement) === true &&
-        document.activeElement !== screen.queryByRole("dialog");
+        topDialog()?.contains(document.activeElement) === true &&
+        document.activeElement !== topDialog();
       await click("Undo rewind");
       (screen.queryByRole("button", { name: "Try again" }) as HTMLElement).focus();
       await act(async () => {
