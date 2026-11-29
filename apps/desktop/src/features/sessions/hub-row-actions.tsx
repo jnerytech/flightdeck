@@ -24,6 +24,8 @@ export interface RowActionsContext {
   onOpen(row: HubRow): void;
   onRename(row: HubRow): void;
   onMove(row: HubRow): void;
+  /** Archive was chosen on a row the list will drop: the hub keeps the focus from falling with it (#5036). */
+  onArchive(row: HubRow): void;
 }
 
 /** Pins, archives or renames a session on its host. */
@@ -42,7 +44,7 @@ const sessionKeyOf = (row: HubRow) => `${row.hostId}/${row.sessionId ?? row.clau
  * that does not subscribe shows a stale Mute label.
  */
 export function rowActions(ctx: RowActionsContext, row: HubRow) {
-  const { store, hosts, teleportPreview, renaming, onOpen, onRename, onMove } = ctx;
+  const { store, hosts, teleportPreview, renaming, onOpen, onRename, onMove, onArchive } = ctx;
   const { t } = store.i18n;
   const isMuted = (r: HubRow) => store.notifyPrefs.value.mutedSessions.includes(sessionKeyOf(r));
   if (!row.claudeSessionId) return null;
@@ -106,7 +108,12 @@ export function rowActions(ctx: RowActionsContext, row: HubRow) {
         >
           {t("notifyPrefs.snooze")}
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => setRowMeta(store, row, { archived: !row.archived })}>
+        <DropdownMenuItem
+          onSelect={() => {
+            if (!row.archived) onArchive(row);
+            setRowMeta(store, row, { archived: !row.archived });
+          }}
+        >
           {row.archived ? t("hub.unarchive") : t("hub.archive")}
         </DropdownMenuItem>
         <DropdownMenuItem
