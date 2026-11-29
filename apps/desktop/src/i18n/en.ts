@@ -469,6 +469,7 @@ export const en: Dictionary = {
   },
   ...agent,
   messages: {
+    windowRefused: "The system refused the change: {error}",
     shortcutTaken:
       "The shortcut {accelerator} could not be registered: another program probably uses it. Choose another.",
     terminalFailed:

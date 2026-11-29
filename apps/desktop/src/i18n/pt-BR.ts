@@ -469,6 +469,7 @@ export const ptBR = {
   },
   ...agent,
   messages: {
+    windowRefused: "O sistema recusou a mudança: {error}",
     shortcutTaken:
       "O atalho {accelerator} não pôde ser registrado: outro programa já deve usá-lo. Escolha outro.",
     terminalFailed: "Terminal não abriu: {error}. Use Copiar comando e cole no seu terminal.",
