@@ -80,8 +80,11 @@ export function SessionHeader(
         className="flex shrink-0 items-center justify-between gap-2 border-b px-4 py-2"
       >
         <h2
+          data-slot="page-title"
+          // A step that opens the session puts the focus here (#4899); never a Tab stop.
+          tabIndex={-1}
           title={[props.titleText, props.hint].filter(Boolean).join("\n") || undefined}
-          className="min-w-0 flex-1 truncate font-semibold text-base"
+          className="min-w-0 flex-1 truncate rounded-sm font-semibold text-base focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
         >
           {props.title}
         </h2>
@@ -125,7 +128,13 @@ export function SessionHeader(
       className="flex shrink-0 flex-wrap items-start justify-between gap-3 border-b px-4 py-3"
     >
       <div className="min-w-0">
-        <h2 title={props.titleText} className="truncate font-semibold text-base">
+        <h2
+          data-slot="page-title"
+          // A step that opens the session puts the focus here (#4899); never a Tab stop.
+          tabIndex={-1}
+          title={props.titleText}
+          className="truncate rounded-sm font-semibold text-base focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
+        >
           {props.title}
         </h2>
         {props.subtitle && (
