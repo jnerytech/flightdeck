@@ -26,3 +26,13 @@ export function contextPath(path: string, root?: string, home?: string): string 
   if (home && path.startsWith(`${home}/`)) return `~${path.slice(home.length)}`;
   return path;
 }
+
+/** Each line with a key that stays the same for the same text and differs for a repeat of it (#5027). */
+export function keyedLines(lines: readonly string[]): Array<{ key: string; line: string }> {
+  const seen = new Map<string, number>();
+  return lines.map((line) => {
+    const nth = (seen.get(line) ?? 0) + 1;
+    seen.set(line, nth);
+    return { key: `${nth}:${line}`, line };
+  });
+}
