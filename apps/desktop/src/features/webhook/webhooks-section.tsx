@@ -136,6 +136,8 @@ export function WebhooksSection(props: Readonly<{ store: AppStore }>) {
   const latest = useRef(draft);
   latest.current = draft;
   const replaceDraft = (next: Draft) => {
+    // The refusal belongs to the form that is left (#5288).
+    setError(null);
     setDraft(next);
     setEpoch((n) => n + 1);
   };
