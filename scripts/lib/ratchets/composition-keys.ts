@@ -12,6 +12,7 @@ const KEY_SITE = new RegExp(
     String.raw`${QUOTED}\s*[!=]==?\s*\w+(?:\.\w+)*\.(?:key|code)\b`,
     String.raw`\bcase\s+${QUOTED}\s*:`,
     String.raw`\[[^\]]*["'](?:${KEYS})["'][^\]]*\]\.includes\(`,
+    String.raw`\bonEscapeKeyDown\b`,
   ].join("|"),
   "g",
 );
@@ -101,6 +102,11 @@ function asksComposing(code: string, start: number, site: number): boolean {
   if (code.slice(start, site).includes("composing(")) return true;
   const end = expressionEnd(code, site);
   if (code.slice(site, end).includes("composing(")) return true;
+  const block = /^\)\s*\{/.exec(code.slice(end));
+  if (block !== null) {
+    const first = /^[^;]*;/.exec(code.slice(end + block[0].length));
+    if (first?.[0].includes("composing(")) return true;
+  }
   const early = /^\)?\s*return\b[^;]*;/.exec(code.slice(end));
   if (early === null) return false;
   const next = /^[^;]*;/.exec(code.slice(end + early[0].length));
