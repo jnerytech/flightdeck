@@ -122,7 +122,8 @@ export function HostOfflineBanner(
         <h3 ref={heading} tabIndex={-1} className="font-semibold">
           {connecting ? t("hostOffline.connecting") : t("hostOffline.title")}
         </h3>
-        <p>{reason}</p>
+        {/* The sentence carries the address: one long word of it breaks at the banner's edge (#5091). */}
+        <p className="wrap-anywhere">{reason}</p>
         {retry && !connecting && (
           <p className="text-muted-foreground">
             {t("hostOffline.lastTry", {
@@ -162,10 +163,14 @@ export function HostOfflineBanner(
               trying.current = false;
               setPairing(false);
               setPairError(error);
-              if (error === null) setFresh("");
-              // The button was off while the host answered: a refusal sends the person back to what they typed,
-              // unless they moved the focus to something else meanwhile (#4829).
-              else if (focusLost() || pairForm.current?.contains(document.activeElement)) {
+              // The button was off while the host answered. A refusal sends the person back to what they typed;
+              // a try that worked takes the form off the page, so the heading takes the focus and reads the new
+              // state (#5090). Either way, a focus the person moved to something else meanwhile stays (#4829).
+              const held = focusLost() || pairForm.current?.contains(document.activeElement);
+              if (error === null) {
+                setFresh("");
+                if (held) heading.current?.focus();
+              } else if (held) {
                 pairField.current?.focus();
               }
             }}
