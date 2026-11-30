@@ -302,15 +302,41 @@ export function SessionTiles(
   const rows = pickTiles(all, project, layout);
   const hidden = hiddenTiles(all, project, layout);
   const grid = useRef<HTMLUListElement>(null);
+  /** The tile that holds the focus and the keys of the grid then: a tile that leaves takes it along (#5158). */
+  const held = useRef<{ key: string; keys: string[] } | null>(null);
+  // After every render: while the tile is still there the grid's order is kept; once it left and the
+  // focus fell to the page, the focus goes to the tile now in its place, else to the page title.
+  useEffect(() => {
+    const note = held.current;
+    if (!note) return;
+    const keys = rows.map((row) => row.key);
+    if (keys.includes(note.key)) {
+      note.keys = keys;
+      return;
+    }
+    held.current = null;
+    if (!focusLost()) return;
+    const before = note.keys.slice(0, note.keys.indexOf(note.key)).reverse();
+    const after = note.keys.slice(note.keys.indexOf(note.key) + 1);
+    const next = [...after, ...before].find((key) => keys.includes(key));
+    const tile =
+      next === undefined
+        ? null
+        : grid.current?.querySelectorAll<HTMLElement>("[data-slot='session-tile']")[
+            keys.indexOf(next)
+          ];
+    (tile ?? document.querySelector<HTMLElement>("[data-slot=page-title]"))?.focus();
+  });
   if (rows.length === 0) return null;
   const columns = tileColumns(layout, rows.length);
+  const tileList = () =>
+    Array.from(grid.current?.querySelectorAll<HTMLElement>("[data-slot='session-tile']") ?? []);
+  const tileIndex = (target: Node) => tileList().findIndex((tile) => tile.contains(target));
   const move = (e: KeyboardEvent<HTMLUListElement>) => {
     const step = MOVES[e.key];
     if (!e.altKey || !step) return;
-    const tiles = Array.from(
-      grid.current?.querySelectorAll<HTMLElement>("[data-slot='session-tile']") ?? [],
-    );
-    const at = tiles.findIndex((tile) => tile.contains(e.target as Node));
+    const tiles = tileList();
+    const at = tileIndex(e.target as Node);
     if (at < 0) return;
     // The key is the grid's even at its edge: the window's Alt+←/→ (history) must not take it.
     e.preventDefault();
@@ -354,6 +380,16 @@ export function SessionTiles(
         className="tile-grid"
         data-columns={columns}
         onKeyDown={move}
+        onFocus={(e) => {
+          const at = tileIndex(e.target as Node);
+          if (at >= 0)
+            held.current = { key: rows[at]?.key as string, keys: rows.map((r) => r.key) };
+        }}
+        onBlur={(e) => {
+          // The focus went to another place of the page: nothing to keep. A tile that is removed leaves no target.
+          if (e.relatedTarget && !grid.current?.contains(e.relatedTarget as Node))
+            held.current = null;
+        }}
       >
         {rows.map((row) => (
           <li key={row.key} className="contents">
