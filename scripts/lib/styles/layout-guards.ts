@@ -26,7 +26,8 @@ export type Rule =
   | "nested-scroll"
   | "header-clipped"
   | "sheet-actions"
-  | "reason-over";
+  | "reason-over"
+  | "small-target";
 
 export interface Finding {
   rule: Rule;
@@ -758,6 +759,29 @@ export function layoutFindings(options: GuardOptions = {}): Finding[] {
       }
     }
   };
+  /**
+   * A checkbox, a radio and a switch are a target of at least 24 px each way (WCAG 2.5.8, #5411 to
+   * #5414). A contract, not a heuristic: the base rule in `targets.css` gives them the floor, so
+   * one under it is a control that opted out. What a person cannot see or reach is not judged: a
+   * hidden box, an `aria-hidden` one (the bubble input of a switch in a form), a screen-reader-only one.
+   */
+  const checkTargets = () => {
+    const least = 24;
+    const controls = document.querySelectorAll(
+      'input[type="checkbox"], input[type="radio"], [role="switch"]',
+    );
+    for (const el of controls) {
+      if (!seenBy(el) || el.closest('[aria-hidden="true"]')) continue;
+      const box = rectOf(el);
+      if (box.width >= least && box.height >= least) continue;
+      add(
+        "small-target",
+        pathOf(el, true),
+        `${Math.round(box.width)} x ${Math.round(box.height)} px, at least ${least} x ${least}`,
+        Math.max(least - box.width, least - box.height),
+      );
+    }
+  };
   const checkNarrow = () => {
     if (!narrow) return;
     const shown = [...document.querySelectorAll("body *")].filter(seenBy);
@@ -785,6 +809,7 @@ export function layoutFindings(options: GuardOptions = {}): Finding[] {
   checkGaps();
   checkSingleScroll();
   checkSpacing();
+  checkTargets();
   checkNarrow();
   return found;
 }
