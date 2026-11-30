@@ -51,9 +51,13 @@ export function PromptMenu(
   const fill = (item: MenuItem | undefined) => {
     if (!item) return;
     void props.prompts?.fill(item.key).then((text) => {
+      // A mouse pick focused the option, which leaves the page with the menu: the box takes the focus
+      // back, unless the person went elsewhere while the snippet was loading.
+      const active = document.activeElement;
+      const onMenu =
+        !active || active === document.body || document.getElementById(id)?.contains(active);
       props.onFill(text);
-      // A mouse pick focused the option, which leaves the page with the menu: the box takes the focus back.
-      props.input?.current?.focus();
+      if (onMenu) props.input?.current?.focus();
     });
   };
   // The latest state for the key handler, which is attached to the box once per open menu.
