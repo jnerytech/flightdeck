@@ -18,7 +18,7 @@ describe("the command lists of the parser (#3759)", () => {
   test("the command and action unions of CliArgs are sorted with no word twice, so two verbs do not edit the same line (#5374)", () => {
     const source = readFileSync(join(import.meta.dir, "../../src/cli/domain/cli-args.ts"), "utf8");
     const wordsOf = (field: string): string[] => {
-      const block = source.split(new RegExp(`^  ${field}:$`, "m"))[1]?.split(";")[0] ?? "";
+      const block = source.split(new RegExp(`^  ${field}:$`, "m"))[1]?.split(/;$/m)[0] ?? "";
       return [...block.matchAll(/^ {4}\| "([^"]+)"/gm)].map((match) => match[1] as string);
     };
     for (const field of ["command", "action\\?"]) {
