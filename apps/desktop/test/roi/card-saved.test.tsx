@@ -75,6 +75,7 @@ for (const lang of ["en", "pt-BR"] as const) {
       type(t("roiUi.defaultHours"), "3");
       await press(t("roiUi.saveHours"));
       expect(said()).toBe(t("roiUi.hoursSaved"));
+      expect(said()?.includes("roiUi.")).toBe(false);
     });
 
     test("a refused Save hours says nothing, in a region that was already there", async () => {
@@ -89,6 +90,7 @@ for (const lang of ["en", "pt-BR"] as const) {
       type(t("roiUi.projectRate"), "40");
       await press(t("roiUi.saveRate"));
       expect(said()).toBe(t("roiUi.rateSaved"));
+      expect(said()?.includes("roiUi.")).toBe(false);
     });
 
     test("a new press clears the earlier line", async () => {
