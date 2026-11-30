@@ -47,6 +47,15 @@ for (const [lang, dict] of [
   ["pt-BR", ptBR],
 ] as const) {
   describe(`host-auto-update (${lang}): the host page's automatic update (issue #280)`, () => {
+    test("the checkbox is a 24 px target: it carries the shared hit-control class (#5407)", () => {
+      show(lang, { enabled: true, state: "current" });
+      const box = screen.queryByRole("checkbox", { name: dict.hostAutoUpdate.label });
+      expect({ found: box !== null, target: box?.classList.contains("hit-control") }).toEqual({
+        found: true,
+        target: true,
+      });
+    });
+
     test("the switch shows the host's choice and turning it off is sent to the host", async () => {
       const sent = show(lang, { enabled: true, state: "current" });
       const box = screen.queryByRole("checkbox", { name: dict.hostAutoUpdate.label });
