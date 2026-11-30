@@ -165,6 +165,13 @@ export function HistoryList(
     automated: hideAutomated && automatedCount > 0,
     filtered: Object.keys(filter).length > 0,
   });
+  /** What a screen reader hears once a read ends. An empty list says it short: the reason is the visible text (#5378). */
+  const outcome = (): string => {
+    if (loading || !sessions) return "";
+    return sessions.length > 0
+      ? t("historyUi.found", { n: sessions.length })
+      : t("historyUi.foundNone");
+  };
   /** Every filter back to empty, and the list read again without them. */
   const clearFilters = () =>
     thenFocus(() => {
@@ -275,6 +282,10 @@ export function HistoryList(
           )}
         </Inline>
       </div>
+      {/* Always in the page, so the text that comes after a read is announced (#5378). */}
+      <output data-slot="history-live" className="sr-only">
+        {outcome()}
+      </output>
       <div ref={retryFocus.holder} className="min-h-0 flex-1 overflow-y-auto p-2">
         {loading && <LoadingState label={t("states.loadingSessions")} />}
         {failed && (

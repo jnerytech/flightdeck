@@ -429,6 +429,9 @@ export const ptBR = {
     showAutomated: "Mostrar",
     automatedTag: "automática",
     list: "Sessões do histórico",
+    /** Said by the status line once a read of the list ends (#5378). */
+    found: { one: "{n} sessão", other: "{n} sessões" },
+    foundNone: "Nenhuma sessão",
   },
   ...plugins,
   quotaCharts: {
