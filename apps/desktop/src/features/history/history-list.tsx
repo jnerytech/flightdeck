@@ -38,6 +38,8 @@ export function HistoryList(
     /** The session open on the right, if any. */
     openId: string | null;
     onOpen(claudeSessionId: string): void;
+    /** The session whose transcript was just closed: its row takes the focus the reader's controls had (#5431). */
+    closed?: string;
     /** Opened from a usage row: starts filtered by that folder and day (UTC). */
     initial?: { cwd?: string; projectKey?: string; day?: string; from?: string; to?: string };
   }>,
