@@ -361,6 +361,45 @@ describe("webhook-ui", () => {
     expect(screen.queryByText(refused)).toBeNull();
   });
 
+  // The refusal belongs to the form that was saved: loading another form (here Cancel; the Edit of
+  // another row goes through the same load) must not keep saying it, as the removal above does.
+  test.each([
+    ["en", "Cancel"],
+    ["pt-BR", "Cancelar"],
+  ] as const)(
+    "a refused save is not said again over the empty form a Cancel loads (%s, #5288)",
+    async (lang) => {
+      const { store } = await open(lang);
+      const t = store.i18n.t;
+      const [name, url, kind] =
+        lang === "en"
+          ? ["Name", "Webhook URL", "Needs you"]
+          : ["Nome", "URL do webhook", "Precisa de você"];
+      await fill(name, "Team");
+      await fill(url, SECRET);
+      await act(async () => {
+        fireEvent.click(screen.getByRole("checkbox", { name: kind }));
+      });
+      await click(t("webhooks.save"));
+      await settle(() => document.querySelector('[data-action="edit"]') !== null);
+      const edit = document.querySelector('[data-action="edit"]') as Element;
+      await act(async () => {
+        fireEvent.click(edit);
+      });
+      await fill(url, "http://example.com/h");
+      await click(t("webhooks.saveChanges"));
+      const refused = t("webhooks.errors.not_https");
+      await settle(() => screen.queryByText(refused) !== null);
+      await click(t("webhooks.cancel"));
+      // Cancel asks first: what was typed would be lost (#4404).
+      const dialog = await screen.findByRole("alertdialog");
+      await act(async () => {
+        fireEvent.click(within(dialog).getByRole("button", { name: t("webhooks.discardConfirm") }));
+      });
+      expect(screen.queryByText(refused) === null).toBe(true);
+    },
+  );
+
   test("the form has a visible heading: Add webhook, then Edit <name> while a webhook is edited", async () => {
     await open("en");
     expect(screen.queryByRole("heading", { name: "Add webhook" })).not.toBeNull();

@@ -247,7 +247,7 @@ export function KnowledgePanel(
         className="empty:-mb-3"
       >
         {note?.ok && (
-          <p key={note.id} className="flex flex-wrap items-center gap-2 text-sm">
+          <p key={note.id} className="flex flex-wrap items-center gap-2 wrap-anywhere text-sm">
             {note.text}
             {note.open && note.title !== undefined && (
               <Button
@@ -264,7 +264,7 @@ export function KnowledgePanel(
         )}
       </div>
       {note && !note.ok && (
-        <p role="alert" className="text-sm">
+        <p role="alert" className="wrap-anywhere text-sm">
           {note.text}
         </p>
       )}
@@ -307,7 +307,7 @@ export function KnowledgePanel(
             {shown.map((entry) => (
               <li key={entry.path} className="flex flex-col gap-1 rounded-md border p-2">
                 <span className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium">{entry.title}</span>
+                  <span className="min-w-0 wrap-anywhere font-medium">{entry.title}</span>
                   {!props.status && <Badge variant="outline">{word(entry.status)}</Badge>}
                   {props.status && (
                     <NativeSelect
@@ -392,14 +392,14 @@ export function KnowledgePanel(
                     </Button>
                   )}
                 </span>
-                <span className="text-muted-foreground text-xs">
+                <span className="wrap-anywhere text-muted-foreground text-xs">
                   {entry.path} ·{" "}
                   {t("projectPage.knowledge.changed", {
                     date: store.formatDateTime(entry.changedAt),
                   })}
                 </span>
                 {entry.warnings.map((warning) => (
-                  <Inline key={warning} gap={1} className="font-medium text-sm">
+                  <Inline key={warning} gap={1} className="wrap-anywhere font-medium text-sm">
                     <TriangleAlert aria-hidden="true" className="size-3.5 shrink-0" />
                     {t("projectPage.knowledge.referencesObsolete", {
                       path: warning.slice(warning.indexOf(":") + 1),
