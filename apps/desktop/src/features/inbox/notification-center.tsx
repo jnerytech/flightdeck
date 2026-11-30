@@ -204,6 +204,8 @@ export function NotificationCenter(
     entries: InboxEntry[];
     /** How many entries are unread, for Mark all as read. */
     unread: number;
+    /** The storage refused the last change: the entries last until the app closes (#5352). */
+    unsaved: boolean;
     t: T;
     /** Whether what an entry is about no longer exists. */
     gone(entry: InboxEntry): boolean;
@@ -383,6 +385,13 @@ export function NotificationCenter(
           </Button>
         </Inline>
       )}
+      {/* Always in the panel, so a screen reader announces the text when it comes (#5352). */}
+      <output
+        data-slot="inbox-unsaved"
+        className="wrap-anywhere text-muted-foreground text-xs empty:sr-only"
+      >
+        {props.unsaved ? t("inbox.unsaved") : ""}
+      </output>
       <output data-slot="inbox-live" className="sr-only">
         {said.marked ? `${said.words}\u200b` : said.words}
       </output>

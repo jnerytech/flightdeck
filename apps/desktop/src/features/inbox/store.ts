@@ -57,6 +57,8 @@ export class InboxSlice {
   private readonly everWaiting = new Set<string>();
   /** What the taskbar badge shows now, so it is only told when the count changes. */
   private badgeShown = 0;
+  /** The last write of the entries was refused by the storage: they last until the app closes (#5352). */
+  unsaved = false;
 
   constructor(private readonly core: InboxCore) {}
 
@@ -188,14 +190,16 @@ export class InboxSlice {
   }
 
   private setEntries(entries: InboxEntry[]): void {
-    this.core.setEntries(entries);
-    this.syncBadge();
     // Keeping the entries is best effort: a full storage or a private window must not stop the
-    // notification, the sound or a click on the panel. The bell has them in memory.
+    // notification, the sound or a click on the panel. The bell has them in memory, and says so
+    // when they were not kept (#5352). Told before the state changes, so the render that follows reads it.
     try {
       saveInbox(this.core.storage, entries);
+      this.unsaved = false;
     } catch {
-      // not saved
+      this.unsaved = true;
     }
+    this.core.setEntries(entries);
+    this.syncBadge();
   }
 }

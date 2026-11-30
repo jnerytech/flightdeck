@@ -26,14 +26,14 @@ const daysAgo = (days: number) => {
   return new Date(day.getFullYear(), day.getMonth(), day.getDate() - days, 12).toISOString();
 };
 
-async function setup(entries: unknown[]) {
-  const phone = memoryPlatform();
+async function setup(entries: unknown[], language = "pt-BR") {
+  const phone = memoryPlatform(false, language);
   phone.items.set("flightdeck.inbox", JSON.stringify(entries));
   const store = new AppStore(phone.platform, { baseDelayMs: 60_000 });
   stores.push(store);
   render(<App store={store} />);
   await waitFor(() => expect(store.getState().inbox).toHaveLength(entries.length));
-  return { store };
+  return { store, phone };
 }
 
 const bell = () => screen.queryByRole("button", { name: /^Notificações/ });
@@ -222,4 +222,70 @@ describe("inbox-sino-ui: which notification is unread, and what each one is abou
     expect(within(rows(again)[0] as HTMLElement).queryByRole("status")?.textContent).toBe("");
     expect(within(again).queryByText(why) === null).toBe(true); // NOSONAR: the boolean keeps a DOM node out of the failure diff
   });
+});
+
+describe("inbox-sino-ui: a change the storage refuses is said in the panel (#5352)", () => {
+  const WORDS = {
+    en: {
+      bell: /^Notifications/,
+      read: /^Mark Sessão A as read$/,
+      unread: /^Mark Sessão A as unread$/,
+      unsaved: /Not saved/,
+    },
+    "pt-BR": {
+      bell: /^Notificações/,
+      read: /^Marcar Sessão A como lida$/,
+      unread: /^Marcar Sessão A como não lida$/,
+      unsaved: /Não salvo/,
+    },
+  } as const;
+  const refuse = (phone: { platform: { storage: { setItem: unknown } } }) => {
+    phone.platform.storage.setItem = () => {
+      throw new Error("QuotaExceededError");
+    };
+  };
+  for (const language of ["en", "pt-BR"] as const) {
+    const words = WORDS[language];
+    const openIn = async () => {
+      const made = await setup([ASK("1", 30)], language);
+      await waitFor(() =>
+        expect(screen.queryByRole("button", { name: words.bell })).not.toBeNull(),
+      );
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: words.bell }));
+      });
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeNull());
+      return { ...made, panel: () => screen.getByRole("dialog") };
+    };
+    test(`${language}: a mark the storage refuses says the notifications last until the app closes`, async () => {
+      const { phone, panel } = await openIn();
+      expect(within(panel()).queryByText(words.unsaved)).toBeNull();
+      refuse(phone);
+      await act(async () => {
+        fireEvent.click(within(panel()).getByRole("button", { name: words.read }));
+      });
+      await waitFor(() => expect(within(panel()).queryByText(words.unsaved) !== null).toBe(true));
+    });
+    test(`${language}: a storage that keeps the change says nothing`, async () => {
+      const { panel } = await openIn();
+      await act(async () => {
+        fireEvent.click(within(panel()).getByRole("button", { name: words.read }));
+      });
+      expect(within(panel()).queryByText(words.unsaved)).toBeNull();
+    });
+    test(`${language}: the line goes when a later change is kept`, async () => {
+      const { phone, panel } = await openIn();
+      const keep = phone.platform.storage.setItem;
+      refuse(phone);
+      await act(async () => {
+        fireEvent.click(within(panel()).getByRole("button", { name: words.read }));
+      });
+      await waitFor(() => expect(within(panel()).queryByText(words.unsaved) !== null).toBe(true));
+      phone.platform.storage.setItem = keep;
+      await act(async () => {
+        fireEvent.click(within(panel()).getByRole("button", { name: words.unread }));
+      });
+      await waitFor(() => expect(within(panel()).queryByText(words.unsaved) === null).toBe(true));
+    });
+  }
 });

@@ -26,11 +26,12 @@ function inbox(
   const shown: string[] = [];
   const badges: number[] = [];
   const kept = new Map<string, string>(over.saved ? [["flightdeck.inbox", over.saved]] : []);
+  let refusing = over.saveFails ?? false;
   const slice = new InboxSlice({
     storage: {
       getItem: (key) => kept.get(key) ?? null,
       setItem: (key, value) => {
-        if (over.saveFails) throw new Error("QuotaExceededError");
+        if (refusing) throw new Error("QuotaExceededError");
         kept.set(key, value);
       },
     },
@@ -63,6 +64,10 @@ function inbox(
     badges,
     plays: () => plays,
     kept,
+    /** The storage refuses writes from now on (or keeps them again). */
+    refuse: (on: boolean) => {
+      refusing = on;
+    },
     wait: (keys: string[]) => {
       waiting = keys;
       slice.rememberWaiting();
@@ -239,5 +244,32 @@ describe("inbox slice", () => {
     expect(full.entries()[0]?.read).toBe(true);
     expect(() => full.slice.dismiss([id])).not.toThrow();
     expect(full.entries()).toHaveLength(0);
+  });
+
+  test("the slice says its last write was refused, and says no more once one is kept (#5352)", () => {
+    const w = inbox();
+    w.slice.notify({ title: "a", body: "" });
+    const id = w.entries()[0]?.id ?? "";
+    expect(w.slice.unsaved).toBe(false);
+    w.refuse(true);
+    w.slice.markRead(id);
+    expect(w.slice.unsaved).toBe(true);
+    w.slice.markUnread(id);
+    expect(w.slice.unsaved).toBe(true);
+    w.refuse(false);
+    w.slice.markRead(id);
+    expect(w.slice.unsaved).toBe(false);
+  });
+
+  test("a refused notification, dismissal and clear each leave the slice unsaved (#5352)", () => {
+    const full = inbox({ saveFails: true });
+    full.slice.notify({ title: "a", body: "" });
+    expect(full.slice.unsaved).toBe(true);
+    full.refuse(false);
+    full.slice.markAllRead();
+    expect(full.slice.unsaved).toBe(false);
+    full.refuse(true);
+    full.slice.clear();
+    expect(full.slice.unsaved).toBe(true);
   });
 });
