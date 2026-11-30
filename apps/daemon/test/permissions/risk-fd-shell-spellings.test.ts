@@ -93,8 +93,8 @@ describe("risk rules: spellings of a flightdeckd line that the shell reads anoth
   });
 
   test("every noun a rule reads has its verb checked for an expansion", () => {
-    // The rules live in risk.ts and in the files it takes a domain's rules from.
-    const source = ["risk.ts", "project-risk.ts"]
+    // The rules live in risk.ts, in dangerous-risk.ts and in the files they take a domain's rules from.
+    const source = ["risk.ts", "dangerous-risk.ts", "project-risk.ts"]
       .map((file) =>
         readFileSync(new URL(`../../src/permissions/domain/${file}`, import.meta.url), "utf8"),
       )

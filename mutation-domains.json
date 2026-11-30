@@ -2,7 +2,10 @@
   {
     "name": "permissions-risk",
     "minScore": 94,
-    "mutate": ["apps/daemon/src/permissions/domain/risk.ts"],
+    "mutate": [
+      "apps/daemon/src/permissions/domain/risk.ts",
+      "apps/daemon/src/permissions/domain/dangerous-risk.ts"
+    ],
     "tests": [
       "apps/daemon/test/permissions/risk.test.ts",
       "apps/daemon/test/permissions/risk-rules.test.ts"
