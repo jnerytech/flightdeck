@@ -43,12 +43,14 @@ export function PersonaPicker(
   const { store, hostId } = props;
   const state = useStoreState(store);
   // The host refused its list: said beside the select, with a way to ask again (#5131).
-  const [refused, setRefused] = useState(false);
+  // Kept with the host it came from, so another host's picker does not start refused.
+  const [refusedHost, setRefusedHost] = useState<string | null>(null);
+  const refused = refusedHost === hostId;
   const select = useRef<HTMLSelectElement>(null);
   useEffect(() => {
     let current = true;
     void store.personas.load(hostId).then((read) => {
-      if (current) setRefused(!read);
+      if (current) setRefusedHost(read ? null : hostId);
     });
     return () => {
       current = false;
@@ -57,7 +59,7 @@ export function PersonaPicker(
   const retry = async () => {
     const pressed = document.activeElement;
     const read = await store.personas.load(hostId);
-    setRefused(!read);
+    setRefusedHost(read ? null : hostId);
     // The button leaves with the notice: the picker takes the focus, unless the person moved it on.
     const at = document.activeElement;
     if (read && (at === null || at === document.body || at === pressed)) {
