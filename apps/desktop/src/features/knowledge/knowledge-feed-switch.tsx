@@ -87,7 +87,7 @@ export function KnowledgeFeedSwitch(
   return (
     <div className="flex flex-wrap items-center gap-2">
       {/* A live region: a later change of the words (the index on or off) is read out. */}
-      <output className="block text-sm">{words}</output>
+      <output className="block wrap-anywhere text-sm">{words}</output>
       {(state.on || own) && (
         // The answer is awaited: a second press while it is out is ignored, and the button is busy.
         <ActionButton
