@@ -62,6 +62,7 @@ function seed(): void {
       files: {
         exists: regular,
         mtime: (path) => lstatSync(path).mtimeMs,
+        read: (path) => readFileSync(path, "utf8"),
         // Whole or not at all: a half copy would stop the next run from seeding.
         copy: (from, to) => {
           const staging = `${to}.${process.pid}`;
