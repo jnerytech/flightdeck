@@ -13,6 +13,7 @@ import {
 import { useT } from "@/i18n/context";
 import type { Key } from "@/i18n/index";
 import { AppDialogContent, InlineNotice } from "@/shared/feedback/index.ts";
+import { useRetryFocus } from "@/shared/hooks/index.ts";
 import { ErrorState, LoadingState, Stack } from "@/shared/layout/index.ts";
 import type { AppStore } from "../../lib/app-store.ts";
 import { hasFeature } from "../../lib/version.ts";
@@ -38,6 +39,8 @@ export function AlertPicker(
   const [alerts, setAlerts] = useState<RepoAlert[] | null>(null);
   const [unavailable, setUnavailable] = useState<AlertsUnavailable[]>([]);
   const [failed, setFailed] = useState(false);
+  // Try again removes its own button while the read runs: the focus goes to the new state, not the dialog's frame (#5152).
+  const retryFocus = useRetryFocus();
   const host = store.getState().hosts.find((h) => h.id === hostId);
   if (!hasFeature(host?.hostInfo?.features, "alerts", false)) return null;
 
@@ -75,29 +78,33 @@ export function AlertPicker(
           <DialogTitle>{t("alertsUi.title")}</DialogTitle>
           <DialogDescription>{t("alertsUi.intro")}</DialogDescription>
         </DialogHeader>
-        {failed && (
-          <ErrorState
-            message={t("alertsUi.failed")}
-            retryLabel={t("workflowsUi.retry")}
-            onRetry={() => void load()}
-          />
-        )}
-        {!failed && alerts === null && <LoadingState label={t("alertsUi.loading")} />}
-        {unavailable.map((source) => (
-          <InlineNotice key={source.kind} tone="warn">
-            {t(`alertsUi.reason.${source.reason}` as Key, {
-              source: t(`alertsUi.kind.${source.kind}` as Key),
-            })}
-          </InlineNotice>
-        ))}
-        {nothing && <p className="text-sm">{t("alertsUi.empty")}</p>}
-        {alerts && alerts.length > 0 && (
-          <Stack as="ul" label={t("alertsUi.list")} gap={2}>
-            {alerts.map((alert) => (
-              <AlertRow key={alert.id} alert={alert} onPick={pick} />
+        <div ref={retryFocus.holder} tabIndex={-1} className="min-w-0 outline-none">
+          <Stack gap={4}>
+            {failed && (
+              <ErrorState
+                message={t("alertsUi.failed")}
+                retryLabel={t("workflowsUi.retry")}
+                onRetry={() => void retryFocus.retry(load)}
+              />
+            )}
+            {!failed && alerts === null && <LoadingState label={t("alertsUi.loading")} />}
+            {unavailable.map((source) => (
+              <InlineNotice key={source.kind} tone="warn">
+                {t(`alertsUi.reason.${source.reason}` as Key, {
+                  source: t(`alertsUi.kind.${source.kind}` as Key),
+                })}
+              </InlineNotice>
             ))}
+            {nothing && <p className="text-sm">{t("alertsUi.empty")}</p>}
+            {alerts && alerts.length > 0 && (
+              <Stack as="ul" label={t("alertsUi.list")} gap={2}>
+                {alerts.map((alert) => (
+                  <AlertRow key={alert.id} alert={alert} onPick={pick} />
+                ))}
+              </Stack>
+            )}
           </Stack>
-        )}
+        </div>
       </AppDialogContent>
     </Dialog>
   );
