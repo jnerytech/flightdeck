@@ -42,7 +42,12 @@ function setup(language: "en" | "pt-BR", onShortcuts: () => void = () => {}) {
   const screenFor = (globalShortcut: string) => (
     <Settings
       store={store}
-      settings={{ ...store.getState().settings, updaterSupported: true, globalShortcut }}
+      settings={{
+        ...store.getState().settings,
+        updaterSupported: true,
+        globalShortcutSupported: true,
+        globalShortcut,
+      }}
       onCloseToTray={() => {}}
       onAutostart={() => {}}
       onGlobalShortcut={() => {}}
@@ -151,3 +156,39 @@ describe.each(["en", "pt-BR"] as const)("settings, global shortcut field (%s)", 
     store.dispose();
   });
 });
+
+// #5162: the save turns Save shortcut off while it holds the focus; the focus goes to the field, not to the page.
+describe.each(["en", "pt-BR"] as const)(
+  "settings, global shortcut focus after a save (%s)",
+  (language) => {
+    const w = WORDS[language];
+    const region = () => screen.getByRole("region", { name: w.region });
+    const field = () => within(region()).queryByRole("textbox", { name: w.field }) as HTMLElement;
+    const typeKey = (key: string) =>
+      act(async () => void fireEvent.change(field(), { target: { value: key } }));
+    const saveButton = () =>
+      within(region()).queryByRole("button", { name: /^(Save|Salvar)/ }) as HTMLButtonElement;
+
+    test("the focus on Save shortcut moves to the field when the saved key makes the button off", async () => {
+      const { saveAs } = setup(language);
+      await typeKey("Ctrl+Alt+G");
+      expect(saveButton().disabled).toBe(false);
+      saveButton().focus();
+      await act(async () => saveAs("Ctrl+Alt+G"));
+      expect([saveButton().disabled, document.activeElement === field()]).toEqual([true, true]);
+    });
+
+    test("a focus the person moved elsewhere meanwhile stays where it is", async () => {
+      const { saveAs } = setup(language);
+      await typeKey("Ctrl+Alt+G");
+      saveButton().focus();
+      const open = within(region()).queryByRole("button", { name: w.open }) as HTMLElement;
+      open.focus();
+      await act(async () => saveAs("Ctrl+Alt+G"));
+      expect([document.activeElement === open, document.activeElement === field()]).toEqual([
+        true,
+        false,
+      ]);
+    });
+  },
+);
