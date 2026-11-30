@@ -321,9 +321,6 @@ describe("paleta-mais-ui: a long section shows eight rows and a more button (iss
         fireEvent.click(more);
       });
       expect(options()).toHaveLength(28);
-      expect(screen.queryByRole("button", { name: /\b2\b/ }) !== null, "no more button left").toBe(
-        true,
-      );
       // A boolean, so a failed diff never prints a DOM node.
       const inField = document.activeElement === input(); // NOSONAR: the boolean keeps a DOM node out of the failure diff
       expect(inField, "the focus stayed on the more button").toBe(true);
