@@ -98,12 +98,12 @@ export class HistorySlice {
   }
 
   /** Notes the transcript the person just closed, for the list to give its row the focus (#5431). */
-  markClosed(claudeSessionId: string): void {
+  markClosed(_hostId: string, claudeSessionId: string): void {
     this.closedId = claudeSessionId;
   }
 
   /** The note of `markClosed`, once: a second call gives `null`. */
-  takeClosed(): string | null {
+  takeClosed(_hostId: string): string | null {
     const id = this.closedId;
     this.closedId = null;
     return id;

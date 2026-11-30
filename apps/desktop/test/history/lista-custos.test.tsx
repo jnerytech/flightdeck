@@ -33,7 +33,7 @@ function fakeStore(opts: { sessions: unknown[]; features?: string[]; view?: "car
     viewPrefs: { hubView: () => opts.view ?? "cards", saveHubView: () => {} },
     history: {
       list: () => Promise.resolve({ sessions: opts.sessions, automatedCount: 0 }),
-      takeClosed: () => null,
+      takeClosed: (_host: string) => null,
     },
     hostCommand: (_h: string, command: string, args: unknown) => {
       asked.push({ command, args });

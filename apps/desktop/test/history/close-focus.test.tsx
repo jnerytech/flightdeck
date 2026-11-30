@@ -29,11 +29,11 @@ const LIST = {
 };
 
 /** The history list of a host, drawn as a person leaves a reader they closed (`closed`: that session). */
-async function list(lang: "en" | "pt-BR", view: "list" | "cards", closed?: string) {
+async function list(lang: "en" | "pt-BR", view: "list" | "cards", closed?: string, closedOn = "h") {
   const store = new AppStore(memoryPlatform(false, lang).platform);
   await store.i18n.setLang(lang);
   store.viewPrefs.saveHubView(view);
-  if (closed) store.history.markClosed(closed);
+  if (closed) store.history.markClosed(closedOn, closed);
   store.history.list = (async () => LIST) as unknown as typeof store.history.list;
   render(
     <TContext.Provider value={translator(lang)}>
@@ -80,7 +80,29 @@ describe("closing the reader gives the focus back to its row (#5431)", () => {
       const store = await list(lang, "list", "gone");
       expect(await settleMaybe(() => rowButton("Fix the flaky test") !== null)).toBe(true);
       expect(document.activeElement === document.body).toBe(true);
-      expect(await settleMaybe(() => store.history.takeClosed() === null)).toBe(true);
+      // One look, no waiting: the list took the note when it drew, so nothing is left for a later draw.
+      expect(store.history.takeClosed("h")).toBeNull();
+    });
+
+    test(`${lang}: a note left by another host's reader is not taken by this list`, async () => {
+      const store = await list(lang, "list", "s-2", "other");
+      expect(await settleMaybe(() => rowButton("Fix the flaky test") !== null)).toBe(true);
+      expect(document.activeElement === document.body).toBe(true);
+      expect(store.history.takeClosed("other")).toBeNull();
+    });
+
+    test(`${lang}: a note older than a few seconds is dropped, not used on a later draw`, async () => {
+      const now = Date.now();
+      const real = Date.now;
+      Date.now = () => now;
+      const store = new AppStore(memoryPlatform(false, lang).platform);
+      store.history.markClosed("h", "s-2");
+      Date.now = () => now + 60_000;
+      try {
+        expect(store.history.takeClosed("h")).toBeNull();
+      } finally {
+        Date.now = real;
+      }
     });
 
     test(`${lang}: a list drawn with no closed reader leaves the focus alone`, async () => {

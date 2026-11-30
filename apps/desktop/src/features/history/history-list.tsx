@@ -110,7 +110,7 @@ export function HistoryList(
   // that session takes it, unless the person already put it somewhere. The note is spent once the list is drawn (#5431).
   useEffect(() => {
     if (props.openId || loading || !sessions) return;
-    const id = store.history.takeClosed();
+    const id = store.history.takeClosed(props.hostId);
     if (!id || !focusLost()) return;
     const row = Array.from(root.current?.querySelectorAll("[data-session]") ?? []).find(
       (el) => el.getAttribute("data-session") === id,
