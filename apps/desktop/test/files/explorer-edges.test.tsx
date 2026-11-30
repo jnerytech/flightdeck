@@ -135,6 +135,37 @@ describe.each(["en", "pt-BR"] as const)("the Files explorer edges (%s)", (lang) 
     });
   });
 
+  test("a late answer of an empty folder does not say it is empty once another folder was opened (#5351)", async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const { store } = host({
+      "": {
+        dir: "",
+        entries: [
+          { name: "empty", kind: "dir" },
+          { name: "full", kind: "dir" },
+        ],
+        truncated: false,
+      },
+      empty: { dir: "empty", entries: [], truncated: false },
+      full: { dir: "full", entries: [{ name: "a.txt", kind: "file" }], truncated: false },
+    });
+    const inner = store.hostRequest.bind(store);
+    store.hostRequest = (async (hostId: string, type: string, payload: { dir?: string }) => {
+      if (type === "file.list" && payload.dir === "empty") await gate;
+      return inner(hostId, type as never, payload as never);
+    }) as typeof store.hostRequest;
+    await show(store, lang);
+    await press("empty");
+    await press("full");
+    await act(async () => release());
+    await uiIdle();
+    const line = document.querySelector<HTMLElement>('output[data-slot="files-status"]');
+    expect(line?.textContent).toBe("");
+  });
+
   test("an empty root says so too", async () => {
     const { store } = host({ "": { dir: "", entries: [], truncated: false } });
     await show(store, lang);
