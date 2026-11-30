@@ -38,4 +38,25 @@ describe("setup-ui-cancel-after-decline: the dialog can be left after a declined
     });
     expect([await closed(), t.count("project.harness.apply")]).toEqual([true, 0]);
   });
+
+  test("while the device is still signing, Cancel leaves the dialog and the apply goes out once", async () => {
+    const t = setup({ proof: "signed" });
+    let sign: (value: unknown) => void = () => {};
+    t.store.approval.harnessPayload = ((_host: string, body: Record<string, unknown>) =>
+      new Promise((resolve) => {
+        sign = () => resolve({ kind: "payload", payload: { ...body, proof: { keyId: "k" } } });
+      })) as never;
+    await act(async () => {
+      render(t.view);
+    });
+    await open();
+    await click("Apply the setup", true);
+    await click(/^Cancel/, true);
+    expect(screen.queryByRole("alertdialog") !== null).toBe(true);
+    await act(async () => {
+      sign(null);
+    });
+    await settleMaybe(() => t.count("project.harness.apply") === 1);
+    expect(t.count("project.harness.apply")).toBe(1);
+  });
 });

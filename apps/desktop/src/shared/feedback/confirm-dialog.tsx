@@ -1,4 +1,4 @@
-import { type ReactNode, useRef } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -42,6 +42,12 @@ export function ConfirmDialog(
   const t = useT();
   // The action closes the dialog too: only a close that was not a confirmation is a cancel.
   const confirmed = useRef(false);
+  // A caller may keep the dialog open after a confirmation, off while the work goes on (`confirmDisabled`): a
+  // device that declines to sign leaves it open and on again. Cancel and Esc must then cancel, not be read as the
+  // end of that confirmation; while the work runs they stay inert, so a cancel never hides an action under way (#5421).
+  useEffect(() => {
+    if (!props.confirmDisabled) confirmed.current = false;
+  }, [props.confirmDisabled]);
   const focus = useFocusReturn();
   return (
     <AlertDialog
