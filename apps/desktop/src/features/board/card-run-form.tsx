@@ -199,7 +199,12 @@ export function CardRunForm(
       return;
     }
     startAsk.ask(card, contracts, () => {
-      void store.hostCommand(hostId, "card.start", { cardId, ...(ref ? { persona: ref } : {}) });
+      // A refused start answers null and is reported by the host's own notice; an accepted one is said (#5446).
+      void store
+        .hostCommand(hostId, "card.start", { cardId, ...(ref ? { persona: ref } : {}) })
+        .then((answer) => {
+          if (answer !== null) store.success(t("kanban.started", { title: card.title }));
+        });
     });
   };
   const stop = () => store.hostCommand(hostId, "card.stop", { cardId });
@@ -344,7 +349,7 @@ export function CardRunForm(
           card={card}
           onClose={() => setStartingWith(false)}
           returnFocus={focusMenu}
-          onStarted={() => {}}
+          onStarted={() => store.success(t("kanban.started", { title: card.title }))}
         />
       )}
       {startAsk.dialog}
