@@ -551,21 +551,24 @@ export function GlobalSearch(
       >
         {status}
       </output>
-      {unread.length > 0 && query.trim() !== "" && actionsOf === null && (
-        <output className="wrap-anywhere text-muted-foreground text-xs">
-          {t("searchUi.unread", {
+      {/* Always in the page, empty until they apply: a line that mounts already filled is often not announced (#5341). */}
+      <output className="wrap-anywhere text-muted-foreground text-xs empty:hidden">
+        {unread.length > 0 &&
+          query.trim() !== "" &&
+          actionsOf === null &&
+          t("searchUi.unread", {
             hosts: hosts
               .filter((h) => unread.includes(h.id))
               .map((h) => h.name)
               .join(", "),
           })}
-        </output>
-      )}
-      {notConnected.length > 0 && query.trim() !== "" && actionsOf === null && (
-        <output className="wrap-anywhere text-muted-foreground text-xs">
-          {t("searchUi.notConnected", { hosts: notConnected.map((h) => h.name).join(", ") })}
-        </output>
-      )}
+      </output>
+      <output className="wrap-anywhere text-muted-foreground text-xs empty:hidden">
+        {notConnected.length > 0 &&
+          query.trim() !== "" &&
+          actionsOf === null &&
+          t("searchUi.notConnected", { hosts: notConnected.map((h) => h.name).join(", ") })}
+      </output>
       <PaletteScopeChips
         chips={chips}
         t={t}

@@ -130,8 +130,9 @@ describe("palette-long-text: a long unbroken word in the palette's own lines sta
     const heading = [...document.querySelectorAll("h3")].find((h) =>
       h.textContent?.startsWith("Actions of"),
     );
-    expect({ shown: heading?.textContent?.includes(WORD), breaks: breaks(heading ?? null) }).toEqual(
-      { shown: true, breaks: true },
-    );
+    expect({
+      shown: heading?.textContent?.includes(WORD),
+      breaks: breaks(heading ?? null),
+    }).toEqual({ shown: true, breaks: true });
   });
 });
