@@ -56,8 +56,16 @@ function hold() {
   };
 }
 
-function Harness(props: Readonly<{ ids: string[]; answers: ReturnType<typeof hold>["landing"] }>) {
+function Harness(
+  props: Readonly<{
+    ids: string[];
+    answers: ReturnType<typeof hold>["landing"];
+    /** Lets the test answer a gate from outside, as another client of the host would. */
+    api: { complete?: (id: string) => void };
+  }>,
+) {
   const [answered, setAnswered] = useState<string[]>([]);
+  props.api.complete = (id) => setAnswered((now) => [...now, id]);
   const steps = props.ids.map((id) => step(id, answered.includes(id) ? "completed" : "waiting"));
   return (
     <>
@@ -110,12 +118,13 @@ describe.each(["en", "pt-BR"] as const)(
       });
     function show(ids: string[]) {
       const { landing, land } = hold();
+      const api: { complete?: (id: string) => void } = {};
       render(
         <TContext.Provider value={t}>
-          <Harness ids={ids} answers={landing} />
+          <Harness ids={ids} answers={landing} api={api} />
         </TContext.Provider>,
       );
-      return land;
+      return Object.assign(land, { complete: (id: string) => act(async () => api.complete?.(id)) });
     }
 
     test("an answered gate hands the focus to the next gate that waits", async () => {
@@ -150,6 +159,23 @@ describe.each(["en", "pt-BR"] as const)(
       await act(async () => elsewhere.focus());
       await land(false);
       expect(document.activeElement === elsewhere).toBe(true); // NOSONAR
+    });
+    test("an answered gate hands the focus to the gate after it, not the first one", async () => {
+      const land = show(["a", "b", "c"]);
+      await press("b", "approve");
+      await land(false);
+      expect(inside("c")).toBe(true);
+    });
+
+    test("a focus dropped after a refusal stays dropped when the gate leaves later", async () => {
+      const land = show(["a", "b"]);
+      await press("a", "deny");
+      await dropFocus();
+      await land(true);
+      // The person clicks the empty page; later another client answers the gate.
+      await dropFocus();
+      await land.complete("a");
+      expect(document.activeElement === document.body).toBe(true); // NOSONAR
     });
   },
 );

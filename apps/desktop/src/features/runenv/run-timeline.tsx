@@ -30,13 +30,13 @@ function BudgetMeter({ run }: Readonly<{ run: WorkflowRun }>) {
   );
 }
 
-/** The next gate still waiting in a page or dialog, one the person can reach. */
-function nextGate(home: ParentNode): HTMLElement | undefined {
-  return Array.from(home.querySelectorAll<HTMLElement>("[data-gate-card]")).find(
-    (card) =>
-      !card.closest("[inert],[hidden],[aria-hidden=true]") && (card.checkVisibility?.() ?? true),
-  );
-}
+/** An element the person can reach: not under an inert, hidden or aria-hidden branch (a dialog's backdrop page). */
+const reachable = (el: HTMLElement) =>
+  !el.closest("[inert],[hidden],[aria-hidden=true]") && (el.checkVisibility?.() ?? true);
+
+/** The gates that wait in a page or dialog, in reading order, the ones the person can reach. */
+const gatesIn = (home: ParentNode) =>
+  Array.from(home.querySelectorAll<HTMLElement>("[data-gate-card]")).filter(reachable);
 
 /** An open gate, answered here with an optional note. */
 export function GateCard(
@@ -51,31 +51,39 @@ export function GateCard(
   // One answer at a time: both buttons wait for it.
   const { busy, run } = useBusy();
   const root = useRef<HTMLElement>(null);
+  /** An answer is on its way: the card ignores a second press and keeps what the first one noted. */
+  const inFlight = useRef(false);
   /** The focus was inside the card when the answer left: the buttons go with the answer (#5122). */
   const hadFocus = useRef(false);
-  /** The page or dialog that holds the card, for the focus to go to once the card is gone. */
-  const home = useRef<ParentNode>(document);
+  /** The page or dialog that holds the card, and the gate the focus goes to once this one is gone. */
+  const where = useRef<{ home: ParentNode; next: HTMLElement | undefined }>({
+    home: document,
+    next: undefined,
+  });
   // A refused answer leaves the card waiting, and the button that had the focus turned disabled and
   // lost it meanwhile: the card takes it back, unless the person put it somewhere else.
   const keepFocus = () => {
-    if (hadFocus.current && focusLost() && root.current?.isConnected) root.current.focus();
+    const at = document.activeElement;
+    const stranded = focusLost() || (at instanceof HTMLButtonElement && at.disabled);
+    if (hadFocus.current && stranded && root.current?.isConnected) root.current.focus();
   };
   const respond = (decision: "approve" | "reject") => {
-    hadFocus.current = Boolean(root.current?.contains(document.activeElement));
-    home.current = root.current?.closest("[role=dialog],[data-slot=page]") ?? document;
-    return run(() => {
-      const sent = props.onRespond(step, decision, note) as PromiseLike<unknown> | undefined;
-      if (typeof sent?.then !== "function") return sent;
-      return sent.then(
-        (answer) => {
-          keepFocus();
-          return answer;
-        },
-        (error: unknown) => {
-          keepFocus();
-          throw error;
-        },
-      );
+    if (inFlight.current) return undefined;
+    inFlight.current = true;
+    const card = root.current;
+    hadFocus.current = Boolean(card?.contains(document.activeElement));
+    const home = card?.closest("[role=dialog],[data-slot=page]") ?? document;
+    // The gate that follows this one, or the one before it when this is the last.
+    const gates = gatesIn(home).filter((gate) => gate !== card);
+    const after = gates.find((gate) => card && card.compareDocumentPosition(gate) & 4);
+    where.current = { home, next: after ?? gates.at(-1) };
+    return run(async () => {
+      try {
+        return await props.onRespond(step, decision, note);
+      } finally {
+        inFlight.current = false;
+        keepFocus();
+      }
     });
   };
   // An answered gate leaves the page with the focused button: the focus goes to the next gate that waits,
@@ -83,8 +91,10 @@ export function GateCard(
   useEffect(
     () => () => {
       if (!hadFocus.current || !focusLost()) return;
-      const next = nextGate(home.current);
-      (next ?? home.current.querySelector<HTMLElement>("[data-run-title]"))?.focus();
+      const { home, next } = where.current;
+      const title = home.querySelector<HTMLElement>("[data-run-title]");
+      const target = next?.isConnected && reachable(next) ? next : gatesIn(home)[0];
+      (target ?? (title && reachable(title) ? title : undefined))?.focus();
     },
     [],
   );
@@ -94,8 +104,10 @@ export function GateCard(
       data-gate-card
       // A card the focus falls back to: it takes it from code, never from the Tab key.
       tabIndex={-1}
-      onBlur={(event) => {
-        if (event.relatedTarget) hadFocus.current = false;
+      // The person left the card on their own (a click on the page, another control): nothing to hand over.
+      // A blur while the answer is on its way is the button turning disabled, not the person.
+      onBlur={() => {
+        if (!inFlight.current) hadFocus.current = false;
       }}
       aria-label={t("runUi.gate", { step: step.stepId })}
       className="mt-2 flex flex-col gap-2 rounded-lg border border-status-needs-you/50 p-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
