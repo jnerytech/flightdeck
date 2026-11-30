@@ -76,8 +76,11 @@ function setup(language: "en" | "pt-BR", refuse = false) {
   return { store, starts, noRetry, said };
 }
 
-/** Lets the answer of a command reach its continuation. */
-const later = () => act(async () => new Promise<void>((done) => setTimeout(done, 50)));
+/** Lets a command's answer run through its continuations: microtasks only, no timer. */
+const later = () =>
+  act(async () => {
+    for (let turn = 0; turn < 20; turn++) await Promise.resolve();
+  });
 
 const press = (name: string) =>
   act(async () => {
