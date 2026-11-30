@@ -18,8 +18,16 @@ const ROOT = "/srv/git";
 const FOLDER = `${ROOT}/clients/acme/storefront`;
 
 const WORDS = {
-  en: { field: "Project folder", suggested: "Folders of recent sessions" },
-  "pt-BR": { field: "Pasta do projeto", suggested: "Pastas das sessões recentes" },
+  en: {
+    field: "Project folder",
+    suggested: "Folders of recent sessions",
+    needed: "Pick or type a folder.",
+  },
+  "pt-BR": {
+    field: "Pasta do projeto",
+    suggested: "Pastas das sessões recentes",
+    needed: "Escolha ou digite uma pasta.",
+  },
 } as const;
 
 /** The dialog, open on a host with one suggested folder; `project.add` answers when `release` is called. */
@@ -108,6 +116,18 @@ describe.each(["en", "pt-BR"] as const)("add-project-send-once-ui (%s)", (langua
     });
     expect(await settleMaybe(() => page.sent.length > 0, 1500)).toBe(true);
     expect(page.sent).toEqual([FOLDER]);
+    await act(async () => page.release());
+  });
+
+  test("a suggested folder being added does not tell the person to pick a folder", async () => {
+    const page = setup(language);
+    const row = screen.queryByRole("region", { name: words.suggested })?.querySelector("button");
+    expect(row).not.toBeNull();
+    await act(async () => {
+      fireEvent.click(row as HTMLElement);
+    });
+    expect(await settleMaybe(() => page.sent.length > 0, 1500)).toBe(true);
+    expect(screen.queryByText(words.needed) !== null).toBe(false);
     await act(async () => page.release());
   });
 });
