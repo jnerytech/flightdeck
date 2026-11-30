@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { memoryPlatform } from "../fixtures.ts";
 import { settleMaybe } from "../wait.ts";
-import { act, cleanup, fireEvent, render, screen, setup } from "./setup-ui-setup.tsx";
+import { act, cleanup, FEATURES, fireEvent, render, screen, setup } from "./setup-ui-setup.tsx";
 
 // The set-up helper registers the DOM before the imports below.
 const { AppStore } = await import("../../src/lib/app-store.ts");
@@ -24,6 +24,7 @@ const WORDS = {
     go: "Share",
     set: "Set up Claude Code",
     apply: "Apply the setup",
+    draft: "Draft with Claude",
   },
   "pt-BR": {
     share: "Compartilhar como modelo",
@@ -31,6 +32,7 @@ const WORDS = {
     go: "Compartilhar",
     set: "Configurar o Claude Code",
     apply: "Aplicar a configuração",
+    draft: "Rascunhar com o Claude",
   },
 } as const;
 
@@ -67,6 +69,25 @@ describe.each(["en", "pt-BR"] as const)(
       await share({ ok: false, code: "invalid_state", message: LONG_PATH });
       expect(await settleMaybe(() => outcome("alert", LONG_PATH) !== null)).toBe(true);
       expect(wraps(outcome("alert", LONG_PATH))).toBe(true);
+    });
+
+    test("a refused draft that quotes a long path", async () => {
+      const { view } = setup({
+        language: lang,
+        features: [...FEATURES, "harnessDraft"],
+        answers: [{ ok: false, code: "invalid_state", message: LONG_PATH }],
+      });
+      render(view);
+      await settleMaybe(() => screen.queryByRole("button", { name: w.set }) !== null);
+      await act(async () => fireEvent.click(screen.getByRole("button", { name: w.set })));
+      await settleMaybe(() => screen.queryByRole("button", { name: w.draft }) !== null);
+      await act(async () => fireEvent.click(screen.getByRole("button", { name: w.draft })));
+      const said = () =>
+        [...document.querySelectorAll('[role="alertdialog"] p')].find((p) =>
+          p.textContent?.includes(LONG_PATH),
+        ) ?? null;
+      expect(await settleMaybe(() => said() !== null)).toBe(true);
+      expect(wraps(said())).toBe(true);
     });
 
     test("a set-up that wrote a long path", async () => {
