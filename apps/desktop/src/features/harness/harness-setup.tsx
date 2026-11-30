@@ -307,8 +307,9 @@ export const HarnessSetup = memo(function HarnessSetup(props: Readonly<HarnessSe
             nothing ? "projectPage.harness.setup.nothing" : "projectPage.harness.setup.message",
           )}
           confirmLabel={t("projectPage.harness.setup.apply")}
-          // A draft under way would replace the file being applied: wait for it.
-          confirmDisabled={nothing || (tick && !ticked) || drafting}
+          // A draft under way would replace the file being applied: wait for it. So does an apply
+          // under way: the dialog stays open while the device signs, and a second press would ask it again.
+          confirmDisabled={nothing || (tick && !ticked) || drafting || busy}
           onCancel={() => {
             leavePreview();
             setShown(null);
