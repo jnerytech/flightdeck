@@ -104,7 +104,6 @@ export function AddProject(
                     size="sm"
                     title={folder}
                     className="min-w-0 justify-start font-mono text-xs"
-                    disabled={adding.busy}
                     onClick={() => adding.run(() => add(folder))}
                   >
                     <span className="truncate">{shortPath(folder, SUGGESTED_MAX)}</span>
@@ -134,7 +133,7 @@ export function AddProject(
               <FormActions
                 submit={t("addProject.add")}
                 busy={adding.busy}
-                disabled={!path.trim()}
+                disabled={!adding.busy && !path.trim()}
                 disabledReason={t("addProject.folderNeeded")}
                 cancel={t("common.cancel")}
                 onCancel={() => setOpen(false)}
