@@ -268,7 +268,8 @@ export function TranscriptReader(
                       <Button
                         variant="outline"
                         size="sm"
-                        disabled={blocked}
+                        // Not while a start is pending: two writers on one conversation corrupt it.
+                        disabled={blocked || resuming.busy}
                         onClick={() =>
                           live.guarded(() =>
                             store.terminals.openClaude(target.hostId, {

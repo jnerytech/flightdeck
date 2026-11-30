@@ -141,7 +141,7 @@ describe("Continue starts one session however often it is pressed (#5428)", () =
       expect(await settleMaybe(() => button(t("reader.continue")) !== null)).toBe(true);
       await press(button(t("reader.continue")));
       await press(button(t("reader.continueAnyway")));
-      const other = button(t("claudeHere.resume")) as HTMLElement;
+      const other = button(t("reader.copyCommand")) as HTMLElement;
       await act(async () => other.focus());
       await act(async () => finish(null));
       expect(
