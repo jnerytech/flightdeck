@@ -19,7 +19,7 @@ import type { AppStore } from "../../lib/app-store.ts";
 type Phase =
   | { name: "opening" }
   /** The file could not be opened as text: the host says why. */
-  | { name: "refused"; message: string }
+  | { name: "refused"; message: string; tries: number }
   /** `error`: the host refused a save or a re-read of the open file; the text in the editor stays. */
   | { name: "ready"; hash: string; conflict: boolean; error: string | null };
 
@@ -87,7 +87,7 @@ export function FileEditor(
     void read().then(({ file, message }) => {
       if (!alive) return;
       if (!file) {
-        setPhase({ name: "refused", message });
+        setPhase({ name: "refused", message, tries: 0 });
         return;
       }
       // Set before the phase: the effect that mounts the editor reads it.
@@ -106,7 +106,14 @@ export function FileEditor(
    */
   const readAgain = async () => {
     const { file, message } = await read();
-    if (!file) return setPhase({ name: "refused", message });
+    if (!file) {
+      // `tries` remounts the notice: a refusal worded like the last one is announced again.
+      return setPhase((now) => ({
+        name: "refused",
+        message,
+        tries: now.name === "refused" ? now.tries + 1 : 0,
+      }));
+    }
     initial.current = file.text;
     setPhase({ name: "ready", hash: file.hash, conflict: false, error: null });
   };
@@ -188,7 +195,9 @@ export function FileEditor(
         {phase.name === "opening" && <LoadingState label={t("changes.editorOpening")} />}
         {phase.name === "refused" && (
           <>
-            <InlineNotice tone="error">{phase.message}</InlineNotice>
+            <InlineNotice key={phase.tries} tone="error">
+              {phase.message}
+            </InlineNotice>
             <div>
               <ActionButton variant="outline" size="sm" onClick={readAgain}>
                 {t("changes.retry")}
