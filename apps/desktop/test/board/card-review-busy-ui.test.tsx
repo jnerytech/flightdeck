@@ -116,10 +116,25 @@ for (const lang of ["en", "pt-BR"] as const) {
       expect(host.sent).toEqual(["card.mergeLocal"]);
     });
 
+    test("the dialog's Merge pressed twice in one go sends one merge", async () => {
+      const host = renderReview(lang);
+      await press(button(w.merge));
+      await settle(() => screen.queryByRole("alertdialog") !== null);
+      const dialog = screen.queryByRole("alertdialog") as HTMLElement;
+      const confirm = within(dialog).queryByRole("button", { name: w.merge }) as HTMLElement;
+      await act(async () => {
+        fireEvent.click(confirm);
+        fireEvent.click(confirm);
+      });
+      expect(host.sent).toEqual(["card.mergeLocal"]);
+    });
+
     test("Merge pressed while an update runs does not open the dialog", async () => {
       const host = renderReview(lang);
       await press(button(w.update));
       expect(host.sent).toEqual(["card.updateFromBase"]);
+      expect(button(w.update)?.getAttribute("aria-busy")).toBe("true");
+      expect(button(w.update)?.disabled).toBe(true);
       await press(button(w.merge));
       await stays(() => screen.queryByRole("alertdialog") === null);
       expect(host.sent).toEqual(["card.updateFromBase"]);
