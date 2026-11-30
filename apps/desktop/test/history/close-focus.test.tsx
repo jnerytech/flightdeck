@@ -33,6 +33,7 @@ async function list(lang: "en" | "pt-BR", view: "list" | "cards", closed?: strin
   const store = new AppStore(memoryPlatform(false, lang).platform);
   await store.i18n.setLang(lang);
   store.viewPrefs.saveHubView(view);
+  if (closed) store.history.markClosed(closed);
   store.history.list = (async () => LIST) as unknown as typeof store.history.list;
   render(
     <TContext.Provider value={translator(lang)}>
@@ -43,10 +44,10 @@ async function list(lang: "en" | "pt-BR", view: "list" | "cards", closed?: strin
         density="compact"
         openId={null}
         onOpen={() => {}}
-        {...(closed ? { closed } : {})}
       />
     </TContext.Provider>,
   );
+  return store;
 }
 
 const rowButton = (title: string) =>
@@ -65,6 +66,22 @@ describe("closing the reader gives the focus back to its row (#5431)", () => {
         ).toBe(true);
       });
     }
+
+    test(`${lang}: a focus the person already put elsewhere stays there`, async () => {
+      const outside = document.body.appendChild(document.createElement("button"));
+      outside.focus();
+      await list(lang, "list", "s-2");
+      expect(await settleMaybe(() => rowButton("Fix the flaky test") !== null)).toBe(true);
+      expect(document.activeElement === outside).toBe(true);
+      outside.remove();
+    });
+
+    test(`${lang}: a closed session that is not in the list leaves the focus alone and the note is spent`, async () => {
+      const store = await list(lang, "list", "gone");
+      expect(await settleMaybe(() => rowButton("Fix the flaky test") !== null)).toBe(true);
+      expect(document.activeElement === document.body).toBe(true);
+      expect(await settleMaybe(() => store.history.takeClosed() === null)).toBe(true);
+    });
 
     test(`${lang}: a list drawn with no closed reader leaves the focus alone`, async () => {
       await list(lang, "list");

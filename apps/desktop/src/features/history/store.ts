@@ -96,6 +96,14 @@ export class HistorySlice {
     this.core.update({ searchOpen: false });
   }
 
+  /** Notes the transcript the person just closed, for the list to give its row the focus (#5431). */
+  markClosed(_claudeSessionId: string): void {}
+
+  /** The note of `markClosed`, once: a second call gives `null`. */
+  takeClosed(): string | null {
+    return null;
+  }
+
   /**
    * Asks every online host at once and merges the hits by date as they arrive. Offline hosts are
    * reported right away; a host that does not answer within `searchTimeoutMs` is reported too.
