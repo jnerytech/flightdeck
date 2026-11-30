@@ -1,5 +1,5 @@
 import type { ProjectLoad, ProjectTrustState } from "@flightdeck/protocol";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { HarnessPanel } from "@/features/harness/ui.ts";
 import type { AppStore } from "@/lib/app-store";
 import { ActionButton, ConfirmDialog } from "@/shared/feedback/index.ts";
@@ -47,6 +47,10 @@ export function TrustPanel(
   const [loaded, setLoaded] = useState<Loaded>(null);
   const [asking, setAsking] = useState(false);
   const [signing, setSigning] = useState(false);
+  // A Trust the person confirmed: once it is accepted, the Trust button is gone and Revoke takes the focus (#5309).
+  const focusRevoke = useRef(false);
+  const actions = useRef<HTMLDivElement>(null);
+  const trusted = typeof loaded === "object" && loaded !== null && loaded.state.trusted;
 
   const read = useCallback(async () => {
     const [states, load] = await Promise.all([
@@ -72,8 +76,10 @@ export function TrustPanel(
     setSigning(true);
     try {
       const made = await store.approval.trustPayload(hostId, target);
-      if (made.kind === "payload")
+      if (made.kind === "payload") {
         await store.hostCommand(hostId, "project.trust.set", made.payload);
+        focusRevoke.current = true;
+      }
     } catch (error) {
       store.reportError(error instanceof Error ? error.message : String(error));
     } finally {
@@ -81,6 +87,15 @@ export function TrustPanel(
     }
     await read();
   };
+
+  useEffect(() => {
+    if (!trusted || !focusRevoke.current) return;
+    focusRevoke.current = false;
+    // The person may have moved on while the host answered: only the page body gives the focus up.
+    const active = document.activeElement;
+    if (active && active !== document.body) return;
+    actions.current?.querySelector("button")?.focus();
+  }, [trusted]);
 
   if (loaded === null) return null;
   if (loaded === "failed") {
@@ -140,7 +155,7 @@ export function TrustPanel(
     <>
       <Panel title={t("projectPage.trust.title")} label={t("projectPage.trust.title")}>
         <p className="text-muted-foreground text-xs">{t("projectPage.trust.hint")}</p>
-        <p className="font-medium text-sm">{trustLine(state, t)}</p>
+        <p className="wrap-anywhere font-medium text-sm">{trustLine(state, t)}</p>
         {!state.trusted && <p className="text-sm">{t("projectPage.trust.cost")}</p>}
         {state.staleSessions !== undefined && (
           <p className="text-sm">{t("projectPage.trust.staleCount", { n: state.staleSessions })}</p>
@@ -177,7 +192,7 @@ export function TrustPanel(
             ))}
           </dl>
         )}
-        <div>
+        <div ref={actions}>
           {state.trusted ? (
             <ActionButton variant="outline" onClick={() => decide(state.via ?? path, false)}>
               {t("projectPage.trust.revoke")}
