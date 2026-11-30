@@ -1,8 +1,10 @@
 import type { HistoryToolDetail } from "@flightdeck/protocol";
 import { ChevronRight } from "lucide-react";
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n/context";
 import { cn } from "@/lib/utils";
+import { useRetryFocus } from "@/shared/hooks/index.ts";
 import { ToolCallBody } from "./tool-call-body";
 
 /** Reads a stored call's whole input and result: `null` when the transcript no longer has it. */
@@ -20,6 +22,7 @@ export function ToolRow(
   const [open, setOpen] = useState(false);
   const [detail, setDetail] = useState<HistoryToolDetail | null | "loading" | undefined>();
   const { load } = props;
+  const retryFocus = useRetryFocus();
   const line = (
     <>
       <span className="font-medium font-mono text-xs">{props.name}</span>
@@ -36,18 +39,30 @@ export function ToolRow(
       </figure>
     );
   }
+  /** Reads the call; a read the host could not answer is `null`, which a later open or Try again reads again. */
+  const read = () => {
+    setDetail("loading");
+    return load().then(setDetail, () => setDetail(null));
+  };
   const toggle = () => {
     setOpen(!open);
-    if (detail !== undefined) return;
-    setDetail("loading");
-    void load().then(setDetail, () => setDetail(null));
+    if (!open && (detail === undefined || detail === null)) void read();
   };
   const note = (text: string) => (
     <p className="border-t px-3 py-2 text-muted-foreground text-xs">{text}</p>
   );
   const body = () => {
     if (detail === "loading" || detail === undefined) return note(t("reader.toolLoading"));
-    if (detail === null) return note(t("reader.toolMissing"));
+    if (detail === null) {
+      return (
+        <>
+          {note(t("reader.toolMissing"))}
+          <Button variant="link" size="sm" onClick={() => void retryFocus.retry(read)}>
+            {t("reader.retry")}
+          </Button>
+        </>
+      );
+    }
     return (
       <>
         <ToolCallBody
@@ -61,22 +76,25 @@ export function ToolRow(
   };
   return (
     <figure aria-label={props.label} className="m-0 rounded-md border bg-card text-sm">
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={toggle}
-        className="flex w-full items-center gap-2 px-3 py-1.5 text-left"
-      >
-        <ChevronRight
-          aria-hidden="true"
-          className={cn(
-            "size-3.5 shrink-0 text-muted-foreground transition-transform duration-150",
-            open && "rotate-90",
-          )}
-        />
-        {line}
-      </button>
-      {open && body()}
+      {/* The holder adds no box: Try again replaces its own line while it reads, so the focus moves once the read is over. */}
+      <div ref={retryFocus.holder} className="contents">
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={toggle}
+          className="flex w-full items-center gap-2 px-3 py-1.5 text-left"
+        >
+          <ChevronRight
+            aria-hidden="true"
+            className={cn(
+              "size-3.5 shrink-0 text-muted-foreground transition-transform duration-150",
+              open && "rotate-90",
+            )}
+          />
+          {line}
+        </button>
+        {open && body()}
+      </div>
     </figure>
   );
 }
