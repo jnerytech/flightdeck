@@ -81,6 +81,17 @@ describe("SplitView: Esc closes the detail only when nothing else took the key (
     expect(closes).toEqual(["closed"]);
   });
 
+  test("an Esc that belongs to an input-method composition leaves the detail open (#5269)", async () => {
+    const closes: string[] = [];
+    view(false, closes);
+    const button = screen.queryByRole("button", { name: "sessão" }) as HTMLElement;
+    await act(async () => {
+      fireEvent.keyDown(button, { key: "Escape", isComposing: true });
+      fireEvent.keyDown(button, { key: "Escape", keyCode: 229 });
+    });
+    expect(closes).toEqual([]);
+  });
+
   test("Esc in a dialog the detail opened dismisses the dialog and keeps the detail", async () => {
     const closes: string[] = [];
     view(true, closes);
