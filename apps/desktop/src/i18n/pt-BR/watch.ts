@@ -158,6 +158,7 @@ export const watch = {
     use: "Usar o alerta {title}",
     useShort: "Usar",
     empty: "Nenhum alerta aberto.",
+    found: "Alertas encontrados: {count}",
     kind: { "code-scanning": "Code scanning", dependabot: "Dependabot" },
     severity: {
       critical: "Crítico",

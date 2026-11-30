@@ -63,7 +63,10 @@ export function AlertPicker(
     setOpen(false);
     props.onPick(alert.text);
   };
-  const nothing = alerts?.length === 0 && unavailable.length === 0;
+  /** What the answer comes to in a sentence: how many alerts, or that there are none. */
+  let said = "";
+  if (alerts && alerts.length > 0) said = t("alertsUi.found", { count: alerts.length });
+  else if (alerts && unavailable.length === 0) said = t("alertsUi.empty");
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -92,14 +95,21 @@ export function AlertPicker(
               />
             )}
             {!failed && alerts === null && <LoadingState label={t("alertsUi.loading")} />}
-            {unavailable.map((source) => (
-              <InlineNotice key={source.kind} tone="warn">
-                {t(`alertsUi.reason.${source.reason}` as Key, {
-                  source: t(`alertsUi.kind.${source.kind}` as Key),
-                })}
-              </InlineNotice>
-            ))}
-            {nothing && <p className="text-sm">{t("alertsUi.empty")}</p>}
+            {/* In the dialog before the answer and filled when it comes, so a screen reader hears it (#5394). */}
+            <output className="empty:sr-only">
+              {(said || unavailable.length > 0) && (
+                <Stack gap={2}>
+                  {unavailable.map((source) => (
+                    <InlineNotice key={source.kind} tone="warn" live={false}>
+                      {t(`alertsUi.reason.${source.reason}` as Key, {
+                        source: t(`alertsUi.kind.${source.kind}` as Key),
+                      })}
+                    </InlineNotice>
+                  ))}
+                  {said && <p className="text-sm">{said}</p>}
+                </Stack>
+              )}
+            </output>
             {alerts && alerts.length > 0 && (
               <Stack as="ul" label={t("alertsUi.list")} gap={2}>
                 {alerts.map((alert) => (
