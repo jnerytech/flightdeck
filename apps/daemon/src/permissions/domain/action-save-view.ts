@@ -4,7 +4,9 @@
  * the file is `../action-save-note.ts`.
  */
 import { parseJsonText } from "../../kernel/index.ts";
-import { invocations, runsFlightdeckWords, shellWords, splitOutsideQuotes } from "./shell-call.ts";
+import { invocations } from "./invocation.ts";
+import { runsFlightdeckWords } from "./shell-call.ts";
+import { shellWords, splitOutsideQuotes } from "./shell-words.ts";
 
 const FLAG = "--definition-file";
 

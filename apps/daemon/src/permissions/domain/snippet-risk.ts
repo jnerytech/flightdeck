@@ -1,4 +1,6 @@
-import { EXPANDS, isCliProgram, runsFlightdeckWords } from "./shell-call.ts";
+import { isCliProgram } from "./invocation.ts";
+import { runsFlightdeckWords } from "./shell-call.ts";
+import { EXPANDS } from "./shell-words.ts";
 
 /** The verbs that make the host keep or run something chosen by the caller: they are high however they are reached. */
 const POWER = new Set(["save", "trust", "use"]);

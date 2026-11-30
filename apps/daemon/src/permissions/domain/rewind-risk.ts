@@ -1,4 +1,6 @@
-import { isCliProgram, isExpanded, runsFlightdeckWords, unquoted } from "./shell-call.ts";
+import { isCliProgram } from "./invocation.ts";
+import { runsFlightdeckWords } from "./shell-call.ts";
+import { isExpanded, unquoted } from "./shell-words.ts";
 
 /**
  * A session putting the files of its own checkout back from a shell (#3701): `rewind apply` goes back to an

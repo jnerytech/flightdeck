@@ -1,4 +1,5 @@
-import { isExpanded, runsCliVerb, runsFlightdeckWords } from "./shell-call.ts";
+import { runsCliVerb, runsFlightdeckWords } from "./shell-call.ts";
+import { isExpanded } from "./shell-words.ts";
 
 /**
  * The `workflow` verbs that write (#3628). `trust` lets the file's shell commands run on the host, `template-add`

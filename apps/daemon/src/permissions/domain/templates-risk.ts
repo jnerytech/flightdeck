@@ -1,4 +1,5 @@
-import { isExpanded, runsCliVerb, runsFlightdeckWords } from "./shell-call.ts";
+import { runsCliVerb, runsFlightdeckWords } from "./shell-call.ts";
+import { isExpanded } from "./shell-words.ts";
 
 /**
  * The task template and harness template verbs that start or delete something (#3738). `template start` opens a

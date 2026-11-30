@@ -1,4 +1,6 @@
-import { isCliProgram, runsFlightdeckWords, unquoted } from "./shell-call.ts";
+import { isCliProgram } from "./invocation.ts";
+import { runsFlightdeckWords } from "./shell-call.ts";
+import { unquoted } from "./shell-words.ts";
 
 /**
  * `flightdeckd send <session> <text>` puts the text into the session as the input box does: the session reads it
