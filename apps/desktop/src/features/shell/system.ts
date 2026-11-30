@@ -60,11 +60,11 @@ export class SystemSlice {
   }
 
   /** Opens the folder of the app's log in the file manager; a refusal is a toast. */
-  async openLogsFolder(): Promise<void> {
+  async openLogsFolder(failed: (reason: string) => string): Promise<void> {
     try {
       await this.core.platform.logs?.openFolder();
     } catch (error) {
-      this.core.fail(error);
+      this.core.fail(error, failed(error instanceof Error ? error.message : String(error)));
     }
   }
 

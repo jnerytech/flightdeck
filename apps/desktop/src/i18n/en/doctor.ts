@@ -40,6 +40,7 @@ export const doctor = {
     title: "Diagnostics",
     hint: "If something breaks, send the log. Lines are redacted: no token, key, link or vault value is ever written.",
     openLogs: "Open logs folder",
+    openFailed: "Could not open the logs folder: {reason}",
     copy: "Copy diagnostics",
     copied: "Diagnostics copied: paste them in your message.",
     words: "log logs diagnostics support folder",

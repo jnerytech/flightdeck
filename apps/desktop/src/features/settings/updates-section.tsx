@@ -60,7 +60,7 @@ export function UpdatesSection(
         {t("prefs.checkNow")}
       </ActionButton>
       {/* Always on the page, empty until there is an answer: a status region that is already there is announced when its text changes. */}
-      <output className="block text-muted-foreground text-sm empty:hidden">
+      <output className="block text-muted-foreground text-sm empty:sr-only">
         {appUpdate.upToDate && !checking && t("prefs.upToDate")}
       </output>
       {appUpdate.error && !checking && <InlineNotice tone="error">{appUpdate.error}</InlineNotice>}
