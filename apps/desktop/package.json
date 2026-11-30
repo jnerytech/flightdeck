@@ -1,6 +1,6 @@
 {
   "name": "@flightdeck/desktop",
-  "version": "0.38.28",
+  "version": "0.38.29",
   "private": true,
   "type": "module",
   "scripts": {
