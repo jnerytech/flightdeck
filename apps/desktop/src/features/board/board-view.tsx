@@ -208,8 +208,8 @@ export const BoardView = memo(function BoardView(props: {
   // After a move the card is somewhere else, so its old element is gone: focus the new one.
   const boardRef = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLElement | null>(null);
-  const rememberOpener = () => {
-    const el = document.activeElement;
+  const rememberOpener = (from?: HTMLElement | null) => {
+    const el = from ?? document.activeElement;
     // Nothing focused is the body, which takes no focus: the board is the fallback then.
     opener.current = el instanceof HTMLElement && el !== document.body ? el : null;
   };
