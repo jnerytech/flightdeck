@@ -170,6 +170,15 @@ function chipsOf(
 }
 
 /**
+ * Whether a key belongs to an IME or dead-key composition in progress: it is for the composition
+ * (a pt-BR accent, a candidate list), never for the palette (#5264). Some engines report it only
+ * as keyCode 229.
+ */
+function composing(e: { isComposing: boolean; keyCode: number }): boolean {
+  return e.isComposing || e.keyCode === 229;
+}
+
+/**
  * The window is not modal: Esc with the focus on the page behind, or a click there, leaves too.
  * Returns what takes the listeners off.
  */
@@ -181,7 +190,7 @@ function leavesOnOutside(
     if (!dialog.current?.contains(e.target as Node)) dismissing.current();
   };
   const onEscape = (e: globalThis.KeyboardEvent) => {
-    if (e.key === "Escape") outside(e);
+    if (e.key === "Escape" && !composing(e)) outside(e);
   };
   document.addEventListener("pointerdown", outside);
   document.addEventListener("keydown", onEscape);
@@ -218,6 +227,7 @@ function onTab(e: KeyboardEvent<HTMLInputElement>, k: KeyContext) {
 
 /** The keys of the text field: Alt+1…6, the arrows, Enter, Tab and Esc inside the actions. */
 function handleKey(e: KeyboardEvent<HTMLInputElement>, k: KeyContext) {
+  if (composing(e.nativeEvent)) return;
   const alt = /^[1-6]$/.test(e.key) && e.altKey && k.emptyQuery && !k.inActions;
   if (alt) {
     // Alt+1…6 open the recent entries; nowhere outside the palette do they mean anything.
@@ -510,7 +520,7 @@ export function GlobalSearch(
       className="fixed top-20 left-1/2 z-50 m-0 flex max-h-[70vh] w-[min(40rem,92vw)] -translate-x-1/2 flex-col gap-3 overflow-y-auto overflow-x-hidden rounded-xl border bg-popover p-3 text-popover-foreground shadow-lg"
       aria-label={t("searchUi.label")}
       onKeyDown={(e) => {
-        if (e.key === "Escape") dismiss();
+        if (e.key === "Escape" && !composing(e.nativeEvent)) dismiss();
       }}
     >
       <form
