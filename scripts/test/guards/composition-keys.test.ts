@@ -107,6 +107,32 @@ describe("composition keys: a handler that reads Enter or Escape asks composing(
     expect(unguardedKeyHandlers(source)).toEqual([{ line: 1, site: "onEscapeKeyDown" }]);
   });
 
+  test("a braced key block does not borrow the guard of the statement after it", () => {
+    const source = [
+      "const a = (e) => {",
+      '  if (e.key === "Enter") { go() }',
+      "  if (composing(e)) return;",
+      "};",
+    ].join("\n");
+    expect(sites(source)).toEqual(['.key === "Enter"']);
+  });
+
+  test("an onEscapeKeyDown is judged by its own handler, not its component or its sibling props", () => {
+    const source = [
+      "function C() {",
+      '  const h = (e) => { if (composing(e)) return; if (e.key === "Enter") x(); };',
+      "  return (",
+      "    <>",
+      "      <D onEscapeKeyDown={(e) => { a(); }} onInteractOutside={(e) => { if (composing(e)) e.preventDefault(); }} />",
+      "      <D onEscapeKeyDown={(e) => { b(); }} />",
+      "      <D onEscapeKeyDown={(e) => { if (composing(e)) e.preventDefault(); }} />",
+      "    </>",
+      "  );",
+      "}",
+    ].join("\n");
+    expect(unguardedKeyHandlers(source).map((found) => found.line)).toEqual([5, 6]);
+  });
+
   test("a guard in another function does not cover this one", () => {
     const source = [
       "const a = (e) => {",
