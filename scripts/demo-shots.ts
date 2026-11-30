@@ -72,21 +72,18 @@ import { webhooksShots } from "./lib/shots/table-webhooks.ts";
 import { teleportScript } from "./lib/shots/teleport-frames.ts";
 import { pickVariants } from "./lib/shots/variants.ts";
 import { wireScript } from "./lib/shots/wire.ts";
+import { type Finding, layoutFindings } from "./lib/styles/layout-guards.ts";
 import {
-  type Finding,
   GAP_BOXES,
   GAPS,
   KEY_REGIONS,
-  layoutFindings,
-  loadCounts,
-  type Ratchet,
   RESPONSIVE,
   RESPONSIVE_RULES,
-  ratchetScreen,
   SPACING,
   SPACING_RULES,
-  waitForStable,
-} from "./lib/styles/layout-guards.ts";
+} from "./lib/styles/layout-measures.ts";
+import { loadCounts, type Ratchet, ratchetScreen } from "./lib/styles/layout-ratchet.ts";
+import { waitForStable } from "./lib/styles/layout-settle.ts";
 import { type Rgb, themeProblem } from "./lib/styles/print-theme.ts";
 
 export const SHOTS_DIR = resolve(import.meta.dir, "../apps/desktop/screenshots");

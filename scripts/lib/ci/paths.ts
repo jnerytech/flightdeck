@@ -49,7 +49,7 @@ const TAURI = /^apps\/desktop\/src-tauri\//;
  */
 const E2E = [
   /^scripts\/e2e\//,
-  /^scripts\/lib\/(?:(?:e2e|demo)\/[^/]+|(?:e2e|demo)[^/]*|browser\/browser|styles\/layout-guards)\.ts$/,
+  /^scripts\/lib\/(?:(?:e2e|demo)\/[^/]+|(?:e2e|demo)[^/]*|browser\/browser|styles\/layout-(?:guards|measures|ratchet|settle))\.ts$/,
   /^scripts\/demo[^/]*\.ts$/,
   /^playwright[^/]*$/,
   /^apps\/daemon\//,
@@ -64,7 +64,7 @@ const E2E = [
 const SHOTS = [
   /^scripts\/demo[^/]*\.ts$/,
   /^scripts\/lib\/browser\/(?:axe|browser|visual)\.ts$/,
-  /^scripts\/lib\/styles\/(?:layout-guards|print-theme)\.ts$/,
+  /^scripts\/lib\/styles\/(?:layout-(?:guards|measures|ratchet|settle)|print-theme)\.ts$/,
   /^scripts\/lib\/shots(?:-[^/]*|\/[^/]+)\.ts$/,
   /^scripts\/lib\/(?:e2e|demo)\/[^/]+\.ts$/,
   /^scripts\/lib\/(?:e2e|demo)[^/]*\.ts$/,

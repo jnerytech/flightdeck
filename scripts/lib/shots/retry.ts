@@ -1,4 +1,4 @@
-import type { Ratchet } from "../styles/layout-guards.ts";
+import type { Ratchet } from "../styles/layout-ratchet.ts";
 
 /** A Playwright wait that ran out (`TimeoutError`), not a finding about the page. */
 export function isPlaywrightTimeout(error: unknown): boolean {

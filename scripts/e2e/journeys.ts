@@ -30,24 +30,19 @@ import {
 } from "../lib/e2e/journeys.ts";
 import { ensureOnline } from "../lib/e2e/online.ts";
 import { projectScopeName } from "../lib/e2e/scope-name.ts";
+import { type Finding, layoutFindings } from "../lib/styles/layout-guards.ts";
 import {
   BARS,
-  confirmGaps,
-  type Finding,
-  findingKey,
   GAP_BOXES,
   GAPS,
   GUARD_SIZES,
-  judge,
   KEY_REGIONS,
-  layoutFindings,
-  loadBaseline,
   PAGE_AREA,
-  pinnedProblem,
   SCROLL_SIZES,
   SINGLE_SCROLL,
-  waitForStable,
-} from "../lib/styles/layout-guards.ts";
+} from "../lib/styles/layout-measures.ts";
+import { findingKey, judge, loadBaseline } from "../lib/styles/layout-ratchet.ts";
+import { confirmGaps, pinnedProblem, waitForStable } from "../lib/styles/layout-settle.ts";
 
 const ALFA = "demo-alfa";
 /** The name of the second demo host, as the sidebar and the forms show it. */

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach } from "bun:test";
 import { registerDom } from "../../../apps/desktop/test/dom.ts";
-import { layoutFindings, SPACING, SPACING_RULES } from "../../lib/styles/layout-guards.ts";
+import { layoutFindings } from "../../lib/styles/layout-guards.ts";
+import { SPACING, SPACING_RULES } from "../../lib/styles/layout-measures.ts";
 
 registerDom();
 
