@@ -2,20 +2,16 @@ import type { Project } from "@flightdeck/protocol";
 import { Plus } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { FolderPicker } from "@/features/hosts/ui.ts";
 import { shortPath } from "@/features/permissions/index.ts";
 import { useT } from "@/i18n/context";
 import type { AppStore } from "@/lib/app-store";
 import { hasFeature } from "@/lib/version";
-import { ActionButton, AppDialogContent } from "@/shared/feedback/index.ts";
+import { AppDialogContent } from "@/shared/feedback/index.ts";
+import { useBusy } from "@/shared/hooks/index.ts";
+import { Form, FormActions } from "@/shared/layout/index.ts";
 import { suggestFolders } from "./domain/project-suggestions.ts";
 
 /** How many characters of a suggested folder fit a row of the dialog at 390 px. */
@@ -49,6 +45,8 @@ export function AddProject(
   const [path, setPath] = useState("");
   const [browsing, setBrowsing] = useState(false);
   const field = useRef<HTMLInputElement>(null);
+  // One add at a time: Enter, Add and a suggested folder share it, so a second press sends nothing (#5458).
+  const adding = useBusy();
   const host = store.getState().hosts.find((h) => h.id === hostId);
   const suggestions = suggestFolders(
     host?.sessions ?? [],
@@ -64,6 +62,10 @@ export function AddProject(
     setOpen(false);
     setPath("");
     props.onAdded(project);
+  };
+  const submit = () => {
+    const folder = path.trim();
+    if (folder) adding.run(() => add(folder));
   };
   return (
     <>
@@ -102,31 +104,42 @@ export function AddProject(
                     size="sm"
                     title={folder}
                     className="min-w-0 justify-start font-mono text-xs"
-                    onClick={() => void add(folder)}
+                    disabled={adding.busy}
+                    onClick={() => adding.run(() => add(folder))}
                   >
                     <span className="truncate">{shortPath(folder, SUGGESTED_MAX)}</span>
                   </Button>
                 ))}
               </section>
             )}
-            <Input
-              ref={field}
-              aria-label={t("addProject.folder")}
-              placeholder={t("projects.pathPlaceholder")}
-              value={path}
-              onChange={(e) => setPath(e.target.value)}
-            />
-            {host && hasFeature(host.hostInfo?.features, "fs.dirs", false) && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="self-start"
-                onClick={() => setBrowsing(true)}
-              >
-                {t("folderPicker.browse")}
-              </Button>
-            )}
+            <Form variant="dialog" onSubmit={submit}>
+              <Input
+                ref={field}
+                aria-label={t("addProject.folder")}
+                placeholder={t("projects.pathPlaceholder")}
+                value={path}
+                onChange={(e) => setPath(e.target.value)}
+              />
+              {host && hasFeature(host.hostInfo?.features, "fs.dirs", false) && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="self-start"
+                  onClick={() => setBrowsing(true)}
+                >
+                  {t("folderPicker.browse")}
+                </Button>
+              )}
+              <FormActions
+                submit={t("addProject.add")}
+                busy={adding.busy}
+                disabled={!path.trim()}
+                disabledReason={t("addProject.folderNeeded")}
+                cancel={t("common.cancel")}
+                onCancel={() => setOpen(false)}
+              />
+            </Form>
             {browsing && host && (
               <FolderPicker
                 store={store}
@@ -138,18 +151,6 @@ export function AddProject(
                 onClose={() => setBrowsing(false)}
               />
             )}
-            <DialogFooter>
-              <Button variant="ghost" onClick={() => setOpen(false)}>
-                {t("common.cancel")}
-              </Button>
-              <ActionButton
-                disabled={!path.trim()}
-                disabledReason={t("addProject.folderNeeded")}
-                onClick={() => add(path.trim())}
-              >
-                {t("addProject.add")}
-              </ActionButton>
-            </DialogFooter>
           </AppDialogContent>
         </Dialog>
       )}
