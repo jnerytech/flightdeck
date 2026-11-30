@@ -75,8 +75,14 @@ export function AppearanceSection(
   const cacheOn = useSyncExternalStore(store.cacheTimer.subscribe, () => store.cacheTimer.enabled);
   const cacheTtl = useSyncExternalStore(store.cacheTimer.subscribe, () => store.cacheTimer.ttl);
   const tabOrder = useSyncExternalStore(store.tabOrder.subscribe, () => store.tabOrder.value);
+  const refused = useSyncExternalStore(
+    store.storageHealth.subscribe,
+    () => store.storageHealth.refused,
+  );
   return (
     <Panel title={t("prefs.appearance")}>
+      {/* Always in the page, so a screen reader announces the text when it comes (#5325). */}
+      <output className="setting-note empty:hidden">{refused ? t("settings.storageRefused") : ""}</output>
       <SettingRow label={t("settings.theme")}>
         {(id) => (
           <NativeSelect

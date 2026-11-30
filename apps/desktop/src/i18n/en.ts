@@ -111,6 +111,7 @@ export const en: Dictionary = {
     language: "Language",
     theme: "Theme",
     density: "List density",
+    storageRefused: "The browser would not save your choices, so they last until the app closes.",
     densities: { compact: "Compact", comfortable: "Comfortable" },
     themes: { system: "System", light: "Light", dark: "Dark" },
     terminalFont: "Terminal font size",

@@ -114,6 +114,7 @@ export const ptBR = {
     language: "Idioma",
     theme: "Tema",
     density: "Densidade da lista",
+    storageRefused: "O navegador não quis guardar suas escolhas; elas valem até fechar o app.",
     densities: { compact: "Compacta", comfortable: "Confortável" },
     themes: { system: "Sistema", light: "Claro", dark: "Escuro" },
     terminalFont: "Tamanho da fonte do terminal",

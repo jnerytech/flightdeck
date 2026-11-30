@@ -10,7 +10,7 @@ import { type ReleaseNotesResult, releaseNotes } from "@/features/appupdate/inde
 import { sessionRecap } from "@/features/summary/index.ts";
 import type { Workspace } from "@/features/tabs/index.ts";
 import { relayWebhook } from "@/features/webhook/index.ts";
-import { isInside, nullOnError } from "@/shared/lib/index.ts";
+import { isInside, nullOnError, StorageHealth } from "@/shared/lib/index.ts";
 import { Clock } from "../app/clock.ts";
 import {
   composeHosts,
@@ -149,6 +149,9 @@ export class AppStore {
     success: (text) => this.success(text),
     fail: (error, text, retry) => this.fail(error, text, retry),
   };
+
+  /** Whether the storage refused a write, for the screens that say a choice will not be kept (#5325). */
+  readonly storageHealth = new StorageHealth();
 
   constructor(
     private readonly platform: Platform,

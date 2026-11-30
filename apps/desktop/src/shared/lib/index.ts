@@ -25,5 +25,6 @@ export {
 export { canScrollRight } from "./scroll-edge.ts";
 export { isBusy, statusTone } from "./status.ts";
 export { keepStored, parseJsonText, readStored, validItems, validValues } from "./stored-json.ts";
+export { StorageHealth } from "./storage-health.ts";
 export { uniqueKeys } from "./unique-keys.ts";
 export { useHeight, useWidth } from "./use-width.ts";
