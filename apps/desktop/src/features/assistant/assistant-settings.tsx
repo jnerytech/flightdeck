@@ -101,6 +101,10 @@ export function AssistantSettings(props: Readonly<{ store: AppStore; t: T }>) {
   const { store, t } = props;
   const prefs = useSyncExternalStore(store.assistant.subscribe, () => store.assistant.prefs());
   const keys = useSyncExternalStore(store.assistant.subscribe, () => store.assistant.keys());
+  const refused = useSyncExternalStore(
+    store.storageHealth.subscribe,
+    () => store.storageHealth.refused,
+  );
   const { hosts } = useStoreSlice(store, HOSTS_KEYS);
   const apiSupported = store.assistant.supported;
   const [confirming, setConfirming] = useState<{ hostId: string; provider: boolean } | null>(null);
@@ -182,6 +186,10 @@ export function AssistantSettings(props: Readonly<{ store: AppStore; t: T }>) {
     prefs.provider === "host" ? HOST_MODELS : models.options;
   return (
     <Panel title={t("assistantSettings.title")}>
+      {/* Always in the page, so a screen reader announces the text when it comes (#2586). Not a status: the Test result is the panel's one. */}
+      <p aria-live="polite" className="text-sm empty:sr-only">
+        {refused ? t("settings.storageRefused") : ""}
+      </p>
       {setupNotice && (
         <p role="note" className="text-sm">
           {t("assistantSettings.setupNotice")}

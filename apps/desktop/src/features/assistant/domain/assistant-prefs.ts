@@ -7,7 +7,7 @@ import {
   ModelId,
 } from "@flightdeck/protocol";
 import { z } from "zod";
-import { readStored } from "@/shared/lib/index.ts";
+import { keepStored, readStored } from "@/shared/lib/index.ts";
 
 /** Where the preferences live in `platform.storage`: one JSON value, nothing secret in it. */
 export const ASSISTANT_PREFS_KEY = "flightdeck.assistant";
@@ -82,8 +82,9 @@ function readModels(models: Record<string, unknown>, prefs: AssistantPrefs): voi
   }
 }
 
+/** A storage that refuses (full, blocked) keeps the choice until the app closes, as the other settings do (#5373). */
 export function writePrefs(storage: Storage, prefs: AssistantPrefs): void {
-  storage.setItem(ASSISTANT_PREFS_KEY, JSON.stringify(prefs));
+  keepStored(storage, ASSISTANT_PREFS_KEY, JSON.stringify(prefs));
 }
 
 /** The kind's own profile (quick or careful) unless the person changed it. */

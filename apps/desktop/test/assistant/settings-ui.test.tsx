@@ -752,8 +752,8 @@ describe("assistant-settings-ui: a choice the storage refuses (#5373)", () => {
       expect({
         before,
         switched: wand(name).checked !== wasOn,
-        said: screen.queryByText(said)?.tagName,
-      }).toEqual({ before: false, switched: true, said: "OUTPUT" });
+        said: screen.queryByText(said)?.getAttribute("aria-live"),
+      }).toEqual({ before: false, switched: true, said: "polite" });
     });
 
     test(`a storage that keeps the choice says nothing (${lang})`, async () => {
