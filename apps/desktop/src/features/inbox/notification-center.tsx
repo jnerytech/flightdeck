@@ -232,6 +232,8 @@ export function NotificationCenter(
   const { t, unread } = props;
   const groups = inboxRows(props.entries, new Date());
   const titleId = useId();
+  const emptyId = useId();
+  const hintId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   const list = useRef<HTMLDivElement>(null);
   /**
@@ -327,6 +329,8 @@ export function NotificationCenter(
     <PopoverContent
       align="end"
       aria-labelledby={titleId}
+      // An empty Inbox opens on Settings (the other head buttons are off): its description says it is empty (#5386).
+      aria-describedby={groups.length === 0 ? `${emptyId} ${hintId}` : undefined}
       className="inbox-panel w-[min(26rem,90vw)]"
       onCloseAutoFocus={props.onCloseFocus}
     >
@@ -397,8 +401,10 @@ export function NotificationCenter(
       </output>
       {groups.length === 0 ? (
         <Stack gap={2} className="items-center py-6 text-center">
-          <p className="text-muted-foreground text-sm">{t("inbox.empty")}</p>
-          <p className="text-muted-foreground text-xs">
+          <p id={emptyId} className="text-muted-foreground text-sm">
+            {t("inbox.empty")}
+          </p>
+          <p id={hintId} className="text-muted-foreground text-xs">
             {t("inbox.emptyHint", {
               events: SWITCHABLE.map((event) => t(`notifyPrefs.event.${event}` as Key)).join(", "),
             })}
