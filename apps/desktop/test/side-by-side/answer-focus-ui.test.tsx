@@ -20,8 +20,8 @@ afterEach(async () => {
 
 // Issue #5139: Approve and Deny sit in the request box of a tile. The box leaves once the host resolves
 // the request, and a refused answer turns the buttons off while it travels: the focus fell to the page
-// either way. A taken answer leaves it on the tile, the tab stop that Alt+arrows move between; a refused
-// or failed one gives it back to the button that was pressed, so Enter tries again.
+// either way. A taken answer leaves it on the tile, the tab stop that Alt+arrows move between; a refused,
+// failed or declined one gives it back to the button that was pressed, so Enter tries again.
 const WORDS = {
   en: { approve: "Approve", deny: "Deny" },
   "pt-BR": { approve: "Aprovar", deny: "Negar" },
@@ -45,7 +45,7 @@ function Live(props: { store: InstanceType<typeof AppStore>; hostId: string; pro
 type Patch = { update(patch: object): void };
 
 /** One tile of a live session that waits on a plain request; the answer is what `answer` says. */
-async function open(lang: "en" | "pt-BR", answer: "taken" | "refused" | "failed") {
+async function open(lang: "en" | "pt-BR", answer: "taken" | "refused" | "failed" | "declined") {
   const d = makeDaemon(cleanups);
   const server = d.listen();
   const store = new AppStore(memoryPlatform(false, lang).platform, {
@@ -92,6 +92,8 @@ async function open(lang: "en" | "pt-BR", answer: "taken" | "refused" | "failed"
       held?.blur();
       await settleMaybe(() => held?.disabled === true, 2000);
       if (answer === "failed") throw new Error("socket closed");
+      // The person cancelled the system proof: nothing was sent, and the request stays.
+      if (answer === "declined") return { ok: true };
       return { ok: false, reason: "host is busy" };
     }
     set({ ...waits, pending: [], items: [{ ...waits.items[0], resolution: "allow" }] });
@@ -112,6 +114,7 @@ describe("the focus after a tile's request is answered (#5139)", () => {
       ["deny", "refused"],
       ["approve", "failed"],
       ["deny", "failed"],
+      ["deny", "declined"],
     ] as const) {
       const where = answer === "taken" ? "the tile" : "the button again";
       test(`${lang}: ${button} (${answer}): the focus is on ${where}, not the page`, async () => {
