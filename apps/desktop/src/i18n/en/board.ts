@@ -385,6 +385,7 @@ export const board = {
     },
     created: "Card created: {title}",
     moved: "Moved to {column}: {title}",
+    reordered: "Reordered in {column}: {title}",
     started: "Card started: {title}",
     openCard: "Open",
     columns: {

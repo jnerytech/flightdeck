@@ -380,6 +380,7 @@ export const board = {
     },
     created: "Card criado: {title}",
     moved: "Movido para {column}: {title}",
+    reordered: "Reordenado em {column}: {title}",
     started: "Card iniciado: {title}",
     openCard: "Abrir",
     columns: {
