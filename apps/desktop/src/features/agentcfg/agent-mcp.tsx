@@ -299,7 +299,6 @@ export function AgentMcp(props: Readonly<{ store: AppStore; hostId: string; proj
                 <div className="flex flex-wrap items-center gap-2">
                   <Switch
                     size="sm"
-                    className="hit-switch"
                     aria-label={server.name}
                     checked={server.enabled}
                     disabled={server.readOnly}

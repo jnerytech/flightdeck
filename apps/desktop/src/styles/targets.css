@@ -18,14 +18,6 @@
   min-height: 1.5rem;
 }
 
-/* A small switch: the box is 24 px tall, the padding is not painted, so the track keeps its look. */
-@utility hit-switch {
-  min-height: 1.5rem;
-  padding-block: 0.25rem;
-  background-clip: content-box;
-  box-shadow: none;
-}
-
 /*
  * The floor for every checkbox, radio and switch (#5411 to #5414, the third round of 13 and 18 px
  * controls): a control is a 24 px target unless a screen opts out, and the layout guard
@@ -50,6 +42,8 @@
   border-inline-width: 0;
   padding-inline: 1px;
   background-clip: padding-box;
+  /* focus-visible:border-ring would colour the 3 px bands above and below; the ring shadow is the focus cue. */
+  border-color: transparent;
 }
 
 /* The resting shadow goes with the padding; a focused switch keeps its ring, which is a shadow too. */
