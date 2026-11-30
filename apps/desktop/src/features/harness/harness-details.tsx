@@ -86,7 +86,7 @@ export function Details(
                       </ActionButton>
                     </div>
                   ))}
-                {step && draft.refusal && <p className="text-sm">{draft.refusal}</p>}
+                {step && draft.refusal && <p className="wrap-anywhere text-sm">{draft.refusal}</p>}
               </Stack>
             );
           })}
