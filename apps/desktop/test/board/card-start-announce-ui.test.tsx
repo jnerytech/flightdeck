@@ -30,10 +30,18 @@ function setup(language: "en" | "pt-BR", refuse = false) {
   const store = new AppStore(memoryPlatform(false, language).platform, { baseDelayMs: 600_000 });
   store.i18n.start();
   const starts: string[] = [];
-  store.hostCommand = (async (_host: string, type: string) => {
+  /** Whether each `card.start` went out with the banner's Retry turned off. */
+  const noRetry: boolean[] = [];
+  store.hostCommand = (async (
+    _host: string,
+    type: string,
+    _payload: unknown,
+    options?: unknown,
+  ) => {
     if (type === "workflow.list") return { workflows: [] };
     if (type === "card.start") {
       starts.push(type);
+      noRetry.push((options as { retry?: boolean } | undefined)?.retry === false);
       return refuse ? null : {};
     }
     return {};
@@ -65,8 +73,11 @@ function setup(language: "en" | "pt-BR", refuse = false) {
     </TContext.Provider>,
   );
   const said = () => store.getState().notices.map((notice) => notice.text);
-  return { store, starts, said };
+  return { store, starts, noRetry, said };
 }
+
+/** Lets the answer of a command reach its continuation. */
+const later = () => act(async () => new Promise<void>((done) => setTimeout(done, 50)));
 
 const press = (name: string) =>
   act(async () => {
@@ -83,18 +94,27 @@ describe.each([
       const w = setup(language);
       await press(start);
       const spoken = await settleMaybe(() => w.said().length > 0, 1000);
+      await later();
       expect(spoken && w.said().join("|") === text).toBe(true);
+    });
+
+    test("a failed Start is not left to a Retry that would start the card unseen", async () => {
+      const w = setup(language);
+      await press(start);
+      await settle(() => w.starts.length === 1);
+      expect(w.noRetry).toEqual([true]);
     });
 
     test("a refused Start says nothing of its own", async () => {
       const w = setup(language, true);
       await press(start);
       await settle(() => w.starts.length === 1);
+      await later();
       expect(w.said().includes(text)).toBe(false);
     });
 
-    test("Start in the dialog says it too", async () => {
-      const w = setup(language);
+    /** Opens the Start with a workflow dialog from the card's menu and presses its Start. */
+    const startInDialog = async () => {
       await act(async () => {
         fireEvent.pointerDown(screen.getByRole("button", { name: /Cart screen/ }), {
           button: 0,
@@ -110,8 +130,22 @@ describe.each([
       await act(async () => {
         fireEvent.click(within(dialog).getByRole("button", { name: start }));
       });
+    };
+
+    test("Start in the dialog says it too", async () => {
+      const w = setup(language);
+      await startInDialog();
       const spoken = await settleMaybe(() => w.said().length > 0, 1000);
+      await later();
       expect(spoken && w.said().join("|") === text).toBe(true);
+    });
+
+    test("a refused Start in the dialog says nothing of its own", async () => {
+      const w = setup(language, true);
+      await startInDialog();
+      await settle(() => w.starts.length === 1);
+      await later();
+      expect(w.said().includes(text)).toBe(false);
     });
   },
 );
