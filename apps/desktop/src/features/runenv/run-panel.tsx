@@ -116,7 +116,7 @@ export function RunPanel(props: Readonly<{ store: AppStore; hostId: string; card
           <Stack gap={1} className="text-sm">
             <p>{t("runEnv.errors")}</p>
             {info.errors.map((error) => (
-              <p key={error} className="font-mono text-status-error text-xs">
+              <p key={error} className="wrap-anywhere font-mono text-status-error text-xs">
                 {error}
               </p>
             ))}
@@ -213,7 +213,7 @@ export function RunPanel(props: Readonly<{ store: AppStore; hostId: string; card
                 {state.processes.map((process) => (
                   <li key={process.terminalId}>
                     <Inline gap={2}>
-                      <span className="font-medium">{process.name}</span>
+                      <span className="wrap-anywhere font-medium">{process.name}</span>
                       <span
                         className={
                           !stoppedByPerson && process.status === "exited" && process.exitCode !== 0
@@ -226,6 +226,7 @@ export function RunPanel(props: Readonly<{ store: AppStore; hostId: string; card
                       <Button
                         size="sm"
                         variant="ghost"
+                        className="wrap-button"
                         onClick={() => open("terminal", process.terminalId)}
                       >
                         {t("runEnv.viewLog", { name: process.name })}
@@ -234,6 +235,7 @@ export function RunPanel(props: Readonly<{ store: AppStore; hostId: string; card
                         <Button
                           size="sm"
                           variant="ghost"
+                          className="wrap-button"
                           onClick={() => open("preview", "", process.url ?? "", process.name)}
                         >
                           {t("runEnv.openPreview", { name: process.name })}
