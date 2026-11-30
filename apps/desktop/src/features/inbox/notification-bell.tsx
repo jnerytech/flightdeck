@@ -156,6 +156,7 @@ export function NotificationBell(
         open={open}
         entries={inbox}
         unread={unreadCount(inbox)}
+        unsaved={store.inbox.unsaved}
         t={t}
         gone={gone}
         noted={noted}
