@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
-import { settleMaybe } from "../wait.ts";
+import { settle, settleMaybe } from "../wait.ts";
 import {
   act,
   bar,
@@ -45,8 +45,11 @@ async function running(language: "en" | "pt-BR") {
   await click(button(dialog(), WORDS[language]));
   // The confirm gives the focus back to the board from a timer once it is gone. A test that moves the focus
   // before that lands has it taken away again, so the run starts from the board holding it.
-  await settleMaybe(() => dialog() === null && document.activeElement === boardEl());
-  expect(document.activeElement === boardEl()).toBe(true);
+  await settle(
+    () => dialog() === null && document.activeElement === boardEl(),
+    5000,
+    "the confirm closed and the board holds the focus",
+  );
   return { release: () => act(async () => release()), restore: rig.restore };
 }
 
@@ -66,8 +69,7 @@ describe.each(["en", "pt-BR"] as const)("board-bulk-focus-ui (%s)", (language) =
     (document.activeElement as HTMLElement | null)?.blur();
     await release();
     await settleMaybe(() => selected().length === 0);
-    const onBoard =
-      document.activeElement === document.querySelector("[data-slot='board-columns']");
+    const onBoard = document.activeElement === boardEl();
     expect([selected().length, onBoard]).toEqual([0, true]);
     restore();
   });
@@ -78,8 +80,7 @@ describe.each(["en", "pt-BR"] as const)("board-bulk-focus-ui (%s)", (language) =
     button(bar(language === "en" ? "Selection" : "Seleção"), name).focus();
     await release();
     await settleMaybe(() => selected().length === 0);
-    const onBoard =
-      document.activeElement === document.querySelector("[data-slot='board-columns']");
+    const onBoard = document.activeElement === boardEl();
     expect([selected().length, onBoard]).toEqual([0, true]);
     restore();
   });
