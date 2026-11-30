@@ -115,12 +115,14 @@ export function WebhooksSection(props: Readonly<{ store: AppStore }>) {
   const root = useRef<HTMLElement>(null);
   const noHostId = useId();
   const focusAfter = useRef<FocusPick | null>(null);
+  const saving = useBusy();
   useEffect(() => {
+    // The Edit buttons are off while a save is out: the focus waits for the answer to be in (#5306).
+    if (saving.busy) return;
     const pick = focusAfter.current;
     focusAfter.current = null;
     if (pick && root.current) pick(root.current)?.focus();
   });
-  const saving = useBusy();
   const testing = useBusy();
   const targets = store.webhooks.targets.list();
   const canPost = hosts.some(
@@ -324,6 +326,8 @@ export function WebhooksSection(props: Readonly<{ store: AppStore }>) {
                             size="sm"
                             aria-label={t("webhooks.edit", { name: target.name })}
                             data-action="edit"
+                            // While a save is out another form would take its refusal: the form's own busy button says why (#5306).
+                            disabled={saving.busy}
                             onClick={() => load(draftOf(target), firstField)}
                           >
                             {t("webhooks.edit", { name: "" }).trim()}

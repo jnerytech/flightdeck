@@ -480,6 +480,54 @@ describe("webhook-ui", () => {
     ]);
   });
 
+  // #5306: a refusal always belongs to the form that sent it, so no other form loads while a save is out.
+  test.each([
+    ["en", "Edit Ops", "Save changes", "Name"],
+    ["pt-BR", "Editar Ops", "Salvar alterações", "Nome"],
+  ] as const)(
+    "while a save is out the other rows' Edit is off, and the refusal lands on the form that sent it (%s, #5306)",
+    async (lang, editOps, saveChanges, nameLabel) => {
+      const { store } = await open(lang);
+      const t = store.i18n.t;
+      for (const name of ["Team", "Ops"]) {
+        await fill(nameLabel, name);
+        await fill(lang === "en" ? "Webhook URL" : "URL do webhook", `${SECRET}${name}`);
+        await act(async () => {
+          fireEvent.click(
+            screen.getByRole("checkbox", { name: lang === "en" ? "Needs you" : "Precisa de você" }),
+          );
+        });
+        await click(t("webhooks.save"));
+        await settle(() => store.webhooks.targets.list().length === (name === "Team" ? 1 : 2));
+      }
+      let refuse: (cause: unknown) => void = () => {};
+      store.webhooks.edit = () =>
+        new Promise((_resolve, reject) => {
+          refuse = reject;
+        }) as never;
+      const editTeam = document.querySelectorAll('[data-action="edit"]')[0] as Element;
+      await act(async () => {
+        fireEvent.click(editTeam);
+      });
+      await fill(lang === "en" ? "Webhook URL" : "URL do webhook", "http://example.com/h");
+      await click(saveChanges);
+      const other = screen.getByRole("button", { name: editOps }) as HTMLButtonElement;
+      await click(editOps);
+      expect([
+        other.disabled,
+        (screen.getByLabelText(nameLabel) as HTMLInputElement).value,
+      ]).toEqual([true, "Team"]);
+      await act(async () => {
+        refuse(new WebhookTargetError("not_https"));
+      });
+      await settle(() => screen.queryByText(t("webhooks.errors.not_https")) !== null);
+      expect([
+        (screen.getByLabelText(nameLabel) as HTMLInputElement).value,
+        (screen.getByRole("button", { name: editOps }) as HTMLButtonElement).disabled,
+      ]).toEqual(["Team", false]);
+    },
+  );
+
   test("saving an edit clears the last test result of that webhook", async () => {
     await open("en");
     await fill("Name", "Team");
