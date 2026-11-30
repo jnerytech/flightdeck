@@ -4,7 +4,13 @@ import { settle, settleMaybe } from "../wait.ts";
 import { act, fireEvent, screen, setup, within } from "./multi-setup.tsx";
 
 setDefaultTimeout(30_000);
-afterEach(cleanup);
+/** Puts the real ResizeObserver back, even when a row failed before it did. */
+let restoreObserver: (() => void) | null = null;
+afterEach(() => {
+  cleanup();
+  restoreObserver?.();
+  restoreObserver = null;
+});
 
 /** A ResizeObserver whose callbacks the test fires with the width it wants (as fit-ui.test.tsx does). */
 function fakeResizeObserver() {
@@ -20,14 +26,14 @@ function fakeResizeObserver() {
     unobserve() {}
     disconnect() {}
   } as unknown as typeof ResizeObserver;
+  restoreObserver = () => {
+    globalThis.ResizeObserver = saved;
+  };
   return {
     resize: (width: number) =>
       act(async () => {
         for (const fire of observers) fire(width);
       }),
-    restore: () => {
-      globalThis.ResizeObserver = saved;
-    },
   };
 }
 
@@ -129,7 +135,6 @@ describe("board-switcher-filter-ui: the narrow board's column buttons say what a
       await typeFilter(filter, "zzz");
       await settleMaybe(() => switcher(columns).counts[0] === "0/3");
       expect(switcher(columns)).toEqual(filtered);
-      ro.restore();
     });
 
     test(`with no filter the buttons count the cards as before (${language})`, async () => {
@@ -139,7 +144,6 @@ describe("board-switcher-filter-ui: the narrow board's column buttons say what a
       await ro.resize(360);
       await settleMaybe(() => switcher(columns).names.length === 5);
       expect(switcher(columns)).toEqual(plain);
-      ro.restore();
     });
 
     test(`clearing the filter takes the buttons back to the plain count (${language})`, async () => {
@@ -153,7 +157,6 @@ describe("board-switcher-filter-ui: the narrow board's column buttons say what a
       await typeFilter(filter, "");
       await settleMaybe(() => switcher(columns).counts[0] === "3");
       expect(switcher(columns)).toEqual(plain);
-      ro.restore();
     });
   }
 });
