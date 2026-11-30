@@ -163,7 +163,7 @@ describe("Load earlier hands the focus to the transcript when it goes away (#510
       expect(await settleMaybe(() => button(t("reader.loadPrevious")) === null)).toBe(true);
       const log = screen.queryByRole("log", { name: t("reader.transcript") });
       expect(
-        log !== null && log.contains(document.activeElement),
+        log?.contains(document.activeElement) ?? false,
         `the focus is on ${document.activeElement?.tagName}`,
       ).toBe(true);
     });
