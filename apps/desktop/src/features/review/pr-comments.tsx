@@ -123,7 +123,7 @@ export function PrComments(
                   />
                   <div className="flex min-w-0 flex-1 flex-col gap-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-xs">{where}</span>
+                      <span className="min-w-0 wrap-anywhere font-mono text-xs">{where}</span>
                       <span className="font-medium">{comment.author}</span>
                       {comment.authorIdentity && (
                         <span className="text-muted-foreground text-xs">{`(${comment.authorIdentity})`}</span>

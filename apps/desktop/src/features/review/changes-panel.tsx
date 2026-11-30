@@ -19,7 +19,7 @@ import { refusalText } from "@/i18n/errors";
 import { useStoreSlice } from "@/lib/use-store";
 import { cn } from "@/lib/utils";
 import { ActionButton, ConfirmDialog, InlineNotice } from "@/shared/feedback/index.ts";
-import { useBreakpoint } from "@/shared/hooks/index.ts";
+import { useBreakpoint, useRetryFocus } from "@/shared/hooks/index.ts";
 import { Inline, LoadingState, Stack } from "@/shared/layout/index.ts";
 import { formatBytes } from "@/shared/lib/index.ts";
 import type { AppStore } from "../../lib/app-store.ts";
@@ -149,6 +149,8 @@ export function ChangesPanel(
     setUndo(null);
   }, []);
   const [editing, setEditing] = useState<string | null>(null);
+  /** Try again on a refused first read: the diff replaces its button, so the focus goes into the tab (#5083). */
+  const retryFocus = useRetryFocus();
 
   const loadComments = useCallback(async () => {
     const result = await store.hostCommand(hostId, "review.list", { target });
@@ -302,7 +304,7 @@ export function ChangesPanel(
   const blank = body.trim() === "";
   const composer = selection && (
     <form aria-label={t("changes.composer")} className="flex flex-col gap-2 rounded-md border p-3">
-      <p className="font-mono text-xs">{where}</p>
+      <p className="min-w-0 wrap-anywhere font-mono text-xs">{where}</p>
       <Textarea
         ref={commentBox}
         aria-label={t("changes.commentLabel")}
@@ -402,18 +404,24 @@ export function ChangesPanel(
 
   if (unavailable !== null && changes === null) {
     return (
-      <section aria-label={t("changes.region")}>
-        <Stack gap={2}>
-          <InlineNotice tone="error">
-            {t("changes.unavailable", { reason: unavailable })}
-          </InlineNotice>
-          <div>
-            <ActionButton variant="outline" size="sm" onClick={() => refresh()}>
-              {t("changes.retry")}
-            </ActionButton>
-          </div>
-        </Stack>
-      </section>
+      <div
+        ref={retryFocus.holder}
+        tabIndex={-1}
+        className="focus-visible:outline-2 focus-visible:outline-ring"
+      >
+        <section aria-label={t("changes.region")}>
+          <Stack gap={2}>
+            <InlineNotice tone="error">
+              {t("changes.unavailable", { reason: unavailable })}
+            </InlineNotice>
+            <div>
+              <ActionButton variant="outline" size="sm" onClick={() => retryFocus.retry(refresh)}>
+                {t("changes.retry")}
+              </ActionButton>
+            </div>
+          </Stack>
+        </section>
+      </div>
     );
   }
   if (changes === null) {
@@ -427,148 +435,154 @@ export function ChangesPanel(
       }
     : {};
   return (
-    <section
-      ref={panel}
-      aria-label={t("changes.region")}
+    <div
+      ref={retryFocus.holder}
       tabIndex={-1}
-      className="relative flex flex-col gap-4 focus-visible:outline-2 focus-visible:outline-ring"
+      className="focus-visible:outline-2 focus-visible:outline-ring"
     >
-      {unavailable !== null && (
-        <InlineNotice tone="error">
-          {t("changes.refreshFailed", { reason: unavailable })} {t("changes.staleHint")}
-        </InlineNotice>
-      )}
-      {offlineHost && (
-        <InlineNotice>{t("changes.hostOffline", { host: offlineHost.name })}</InlineNotice>
-      )}
-      {props.extra?.(changes, refresh, goToDrafts)}
-      <div className="flex flex-wrap items-center gap-2">
-        <ActionButton variant="outline" size="sm" onClick={() => refresh()}>
-          {t("changes.refresh")}
-        </ActionButton>
-        <Button
-          variant="outline"
-          size="sm"
-          aria-pressed={mode === "unified"}
-          className="aria-pressed:bg-accent aria-pressed:font-semibold"
-          onClick={() => setChosen("unified")}
-        >
-          {mode === "unified" && <Check aria-hidden="true" className="size-4" />}
-          {t("diff.unified")}
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          aria-pressed={mode === "split"}
-          aria-describedby={compact ? splitOffId : undefined}
-          className="aria-pressed:bg-accent aria-pressed:font-semibold"
-          disabled={compact}
-          onClick={() => setChosen("split")}
-        >
-          {mode === "split" && <Check aria-hidden="true" className="size-4" />}
-          {t("diff.split")}
-        </Button>
-        {/* In the flow, not hung under the button: at 390 px a hanging line has no room to the right. */}
-        {compact && (
-          <p id={splitOffId} className="w-full text-muted-foreground text-xs">
-            {t("diff.splitOff")}
-          </p>
-        )}
-      </div>
-      {/* The words sit in a status line that is in the page before they arrive; the button stays out of it. */}
-      <div
-        ref={undoRegion}
-        className={cn("flex items-center gap-2 text-sm", undo === null && "sr-only")}
+      <section
+        ref={panel}
+        aria-label={t("changes.region")}
+        tabIndex={-1}
+        className="relative flex flex-col gap-4 focus-visible:outline-2 focus-visible:outline-ring"
       >
-        <output>
-          {undo &&
-            `${t("changes.reverted", { path: undo.path })} ${t("changes.undoFor", { n: undo.seconds })}`}
-        </output>
-        {undo && (
-          <ActionButton
-            ref={undoButton}
+        {unavailable !== null && (
+          <InlineNotice tone="error">
+            {t("changes.refreshFailed", { reason: unavailable })} {t("changes.staleHint")}
+          </InlineNotice>
+        )}
+        {offlineHost && (
+          <InlineNotice>{t("changes.hostOffline", { host: offlineHost.name })}</InlineNotice>
+        )}
+        {props.extra?.(changes, refresh, goToDrafts)}
+        <div className="flex flex-wrap items-center gap-2">
+          <ActionButton variant="outline" size="sm" onClick={() => refresh()}>
+            {t("changes.refresh")}
+          </ActionButton>
+          <Button
             variant="outline"
             size="sm"
-            onClick={() => undoRevert(undo.path)}
+            aria-pressed={mode === "unified"}
+            className="aria-pressed:bg-accent aria-pressed:font-semibold"
+            onClick={() => setChosen("unified")}
           >
-            {t("changes.undo")}
-          </ActionButton>
+            {mode === "unified" && <Check aria-hidden="true" className="size-4" />}
+            {t("diff.unified")}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            aria-pressed={mode === "split"}
+            aria-describedby={compact ? splitOffId : undefined}
+            className="aria-pressed:bg-accent aria-pressed:font-semibold"
+            disabled={compact}
+            onClick={() => setChosen("split")}
+          >
+            {mode === "split" && <Check aria-hidden="true" className="size-4" />}
+            {t("diff.split")}
+          </Button>
+          {/* In the flow, not hung under the button: at 390 px a hanging line has no room to the right. */}
+          {compact && (
+            <p id={splitOffId} className="w-full text-muted-foreground text-xs">
+              {t("diff.splitOff")}
+            </p>
+          )}
+        </div>
+        {/* The words sit in a status line that is in the page before they arrive; the button stays out of it. */}
+        <div
+          ref={undoRegion}
+          className={cn("flex items-center gap-2 text-sm", undo === null && "sr-only")}
+        >
+          <output className="min-w-0 wrap-anywhere">
+            {undo &&
+              `${t("changes.reverted", { path: undo.path })} ${t("changes.undoFor", { n: undo.seconds })}`}
+          </output>
+          {undo && (
+            <ActionButton
+              ref={undoButton}
+              variant="outline"
+              size="sm"
+              onClick={() => undoRevert(undo.path)}
+            >
+              {t("changes.undo")}
+            </ActionButton>
+          )}
+        </div>
+        {changes.files.length === 0 ? (
+          <p className="text-muted-foreground text-sm">{t("changes.empty")}</p>
+        ) : (
+          <>
+            <ul aria-label={t("diff.changedFiles")} className="flex flex-col gap-1 text-sm">
+              {changes.files.map((file, index) => fileRow(file, changes.root, index))}
+            </ul>
+            <DiffView
+              files={changes.files}
+              mode={mode}
+              selection={selection}
+              onPick={onPick}
+              composer={composer}
+              anchor={diffAnchor}
+              prComments={prCommentsByPath(props.prComments ?? [])}
+              {...folder}
+            />
+          </>
         )}
-      </div>
-      {changes.files.length === 0 ? (
-        <p className="text-muted-foreground text-sm">{t("changes.empty")}</p>
-      ) : (
-        <>
-          <ul aria-label={t("diff.changedFiles")} className="flex flex-col gap-1 text-sm">
-            {changes.files.map((file, index) => fileRow(file, changes.root, index))}
-          </ul>
-          <DiffView
-            files={changes.files}
-            mode={mode}
-            selection={selection}
-            onPick={onPick}
-            composer={composer}
-            anchor={diffAnchor}
-            prComments={prCommentsByPath(props.prComments ?? [])}
-            {...folder}
-          />
-        </>
-      )}
-      {/* Always in the page, so a screen reader is already listening when the words arrive. */}
-      <output className={cn("text-muted-foreground text-sm", notice === null && "sr-only")}>
-        {notice?.text}
-      </output>
-      {comments.length > 0 && (
-        <ReviewList
-          comments={comments}
-          onUpdate={updateComment}
-          onRemove={removeComment}
-          onSend={send}
-          {...(props.onCompose
-            ? {
-                onCompose: () =>
-                  props.onCompose?.(
-                    reviewMessage(
-                      comments.filter((c) => c.state === "draft"),
-                      t.lang,
+        {/* Always in the page, so a screen reader is already listening when the words arrive. */}
+        <output className={cn("text-muted-foreground text-sm", notice === null && "sr-only")}>
+          {notice?.text}
+        </output>
+        {comments.length > 0 && (
+          <ReviewList
+            comments={comments}
+            onUpdate={updateComment}
+            onRemove={removeComment}
+            onSend={send}
+            {...(props.onCompose
+              ? {
+                  onCompose: () =>
+                    props.onCompose?.(
+                      reviewMessage(
+                        comments.filter((c) => c.state === "draft"),
+                        t.lang,
+                      ),
                     ),
-                  ),
-              }
-            : {})}
-        />
-      )}
-      {reverting && (
-        <ConfirmDialog
-          message={`${t("changes.revertTitle", { path: reverting })} ${
-            changes.base
-              ? t("changes.revertMessageBase", { base: changes.base })
-              : t("changes.revertMessageHead")
-          }`}
-          confirmLabel={t("changes.revertConfirm")}
-          destructive
-          // The row that opened the dialog goes with a revert: keep the focus where it is until the
-          // offer to undo takes it; a cancel or a refusal puts it back on the button.
-          onRestoreFocus={() => {
-            // The offer to undo may hold the focus already: the row this came from is going away.
-            if (undoRegion.current?.contains(document.activeElement)) return;
-            (opener.current?.isConnected ? opener.current : panel.current)?.focus();
-          }}
-          onConfirm={() => void revert(reverting)}
-          onCancel={() => setReverting(null)}
-        />
-      )}
-      {editing && (
-        <Suspense fallback={null}>
-          <FileEditor
-            store={store}
-            hostId={hostId}
-            target={target}
-            path={editing}
-            onSaved={() => void refresh()}
-            onClose={() => setEditing(null)}
+                }
+              : {})}
           />
-        </Suspense>
-      )}
-    </section>
+        )}
+        {reverting && (
+          <ConfirmDialog
+            message={`${t("changes.revertTitle", { path: reverting })} ${
+              changes.base
+                ? t("changes.revertMessageBase", { base: changes.base })
+                : t("changes.revertMessageHead")
+            }`}
+            confirmLabel={t("changes.revertConfirm")}
+            destructive
+            // The row that opened the dialog goes with a revert: keep the focus where it is until the
+            // offer to undo takes it; a cancel or a refusal puts it back on the button.
+            onRestoreFocus={() => {
+              // The offer to undo may hold the focus already: the row this came from is going away.
+              if (undoRegion.current?.contains(document.activeElement)) return;
+              (opener.current?.isConnected ? opener.current : panel.current)?.focus();
+            }}
+            onConfirm={() => void revert(reverting)}
+            onCancel={() => setReverting(null)}
+          />
+        )}
+        {editing && (
+          <Suspense fallback={null}>
+            <FileEditor
+              store={store}
+              hostId={hostId}
+              target={target}
+              path={editing}
+              onSaved={() => void refresh()}
+              onClose={() => setEditing(null)}
+            />
+          </Suspense>
+        )}
+      </section>
+    </div>
   );
 }
