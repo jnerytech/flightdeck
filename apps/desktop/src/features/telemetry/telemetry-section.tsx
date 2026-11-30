@@ -8,6 +8,7 @@ import { useRetryFocus } from "@/shared/hooks/index.ts";
 import { ErrorState, Inline, Panel, Stack } from "@/shared/layout/index.ts";
 import type { Key } from "../../i18n/index.ts";
 import type { AppStore } from "../../lib/app-store.ts";
+import type { HostResult } from "../../lib/kernel.ts";
 import { optinActions } from "./domain/optin-actions.ts";
 
 const LABELS: Record<TelemetryOptInStatus["status"], Key> = {
@@ -28,7 +29,8 @@ export function TelemetrySection(props: Readonly<{ store: AppStore; hostId: stri
   const reasonId = useId();
   const [info, setInfo] = useState<TelemetryOptInStatus | null>(null);
   // Why the host refused the status read: the row says so itself, with its own Try again (#5225).
-  const [failed, setFailed] = useState<string | null>(null);
+  // Kept as the refusal and written at render, so a language change rewrites it.
+  const [failed, setFailed] = useState<Extract<HostResult<unknown>, { ok: false }> | null>(null);
   const [confirming, setConfirming] = useState<"install" | "uninstall" | null>(null);
   // The write that is out, if any: the row says so and no second one starts (#5029).
   const [working, setWorking] = useState<"install" | "uninstall" | null>(null);
@@ -43,8 +45,8 @@ export function TelemetrySection(props: Readonly<{ store: AppStore; hostId: stri
     const result = await store.hostRequest(hostId, "telemetry.status", {});
     if (mine !== latest.current) return;
     setInfo(result.ok ? result.data : null);
-    setFailed(result.ok ? null : refusalText(result.code, result.message, t, result));
-  }, [store, hostId, t]);
+    setFailed(result.ok ? null : result);
+  }, [store, hostId]);
   useEffect(() => {
     setInfo(null);
     setFailed(null);
@@ -112,7 +114,7 @@ export function TelemetrySection(props: Readonly<{ store: AppStore; hostId: stri
           <output className="text-sm">{failed === null ? t(statusKey) : ""}</output>
           {failed !== null && (
             <ErrorState
-              message={`${t("telemetry.optinFailed")} ${failed}`}
+              message={`${t("telemetry.optinFailed")} ${refusalText(failed.code, failed.message, t, failed)}`}
               retryLabel={t("telemetry.retry")}
               onRetry={() => void retryFocus.retry(load)}
             />
