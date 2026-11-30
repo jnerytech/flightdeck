@@ -76,7 +76,7 @@ export function HarnessShare(props: Readonly<HarnessShareProps>) {
         tabIndex={-1}
         className="rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
       >
-        {outcome && !outcome.refused && <p className="text-sm">{outcome.text}</p>}
+        {outcome && !outcome.refused && <p className="wrap-anywhere text-sm">{outcome.text}</p>}
       </div>
       <div
         role="alert"
@@ -84,7 +84,7 @@ export function HarnessShare(props: Readonly<HarnessShareProps>) {
         tabIndex={-1}
         className="rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
       >
-        {outcome?.refused && <p className="text-sm">{outcome.text}</p>}
+        {outcome?.refused && <p className="wrap-anywhere text-sm">{outcome.text}</p>}
       </div>
       {asking && (
         <ConfirmDialog
