@@ -214,7 +214,7 @@ export function CardTile(
         </DropdownMenu>
       </div>
       {meta && (
-        <p data-slot="card-meta" className="truncate text-muted-foreground text-xs">
+        <p data-slot="card-meta" className="wrap-anywhere text-muted-foreground text-xs">
           {meta}
         </p>
       )}
