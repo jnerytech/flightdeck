@@ -374,7 +374,7 @@ export const BoardView = memo(function BoardView(props: {
                   onStart={bulkRun.askStart}
                   onStop={bulkRun.askStop}
                   updateCount={split.update.length}
-                  onUpdate={() => void updateSelected()}
+                  onUpdate={(from) => void updateSelected(from)}
                   updating={updating}
                   otherColumns={
                     switcher ? actingCards.filter((card) => card.column !== showing).length : 0

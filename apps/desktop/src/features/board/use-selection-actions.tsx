@@ -55,7 +55,7 @@ export function useSelectionActions(options: {
   ): Promise<void>;
   /** `from`: what to give the focus back to, when what has it now will be gone (a menu item). */
   askDiscard(from?: HTMLElement | null): void;
-  updateSelected(): Promise<void>;
+  updateSelected(from?: HTMLElement | null): Promise<void>;
   updating: { done: number; total: number } | null;
   dialog: ReactNode;
 } {
@@ -158,10 +158,10 @@ export function useSelectionActions(options: {
    * #1406: updates the selection's idle cards with a branch from their base, one at a time. A card
    * already on its base is not rebased; a conflicted or refused one stays selected, named.
    */
-  const updateSelected = async () => {
+  const updateSelected = async (from?: HTMLElement | null) => {
     if (busy || split.update.length === 0) return;
     const cards = split.update;
-    opener.remember();
+    opener.remember(from);
     setBusy(true);
     setNotice(null);
     setUpdating({ done: 0, total: cards.length });

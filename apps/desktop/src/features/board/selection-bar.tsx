@@ -42,7 +42,8 @@ export function SelectionBar(
     onStop(): void;
     /** #1406: how many selected cards Update from the base takes, and its run's progress. */
     updateCount: number;
-    onUpdate(): void;
+    /** `from`: the button a menu item came from, which is where the focus returns. */
+    onUpdate(from?: HTMLElement | null): void;
     updating: { done: number; total: number } | null;
     /** Selected cards in columns a narrow board does not show (the column switcher). */
     otherColumns: number;
@@ -105,7 +106,12 @@ export function SelectionBar(
         )}
         {/* #1406: only while a selected card has a branch to update; under ⋯ on a narrow bar. */}
         {props.updateCount > 0 && !props.compact && (
-          <Button size="sm" variant="outline" disabled={props.busy} onClick={props.onUpdate}>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={props.busy}
+            onClick={() => props.onUpdate()}
+          >
             {t("board.updateSelected", { n: props.updateCount })}
           </Button>
         )}
@@ -145,7 +151,7 @@ export function SelectionBar(
             ))}
             {props.compact && <DropdownMenuSeparator />}
             {props.compact && props.updateCount > 0 && (
-              <DropdownMenuItem onSelect={props.onUpdate}>
+              <DropdownMenuItem onSelect={() => props.onUpdate(moreButton.current)}>
                 {t("board.updateSelected", { n: props.updateCount })}
               </DropdownMenuItem>
             )}
