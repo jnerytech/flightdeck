@@ -19,7 +19,7 @@ import type { AppStore } from "../../lib/app-store.ts";
 type Phase =
   | { name: "opening" }
   /** The file could not be opened as text: the host says why. */
-  | { name: "refused"; message: string }
+  | { name: "refused"; message: string; tries: number }
   /** `error`: the host refused a save or a re-read of the open file; the text in the editor stays. */
   | { name: "ready"; hash: string; conflict: boolean; error: string | null };
 
@@ -87,7 +87,7 @@ export function FileEditor(
     void read().then(({ file, message }) => {
       if (!alive) return;
       if (!file) {
-        setPhase({ name: "refused", message });
+        setPhase({ name: "refused", message, tries: 0 });
         return;
       }
       // Set before the phase: the effect that mounts the editor reads it.
@@ -98,6 +98,25 @@ export function FileEditor(
       alive = false;
     };
   }, [read]);
+
+  /**
+   * Try again on a refused first read (#5156). The button stays on the page while the host answers
+   * and after a new refusal, so the focus is never lost; a read that works mounts the editor, which
+   * takes the focus.
+   */
+  const readAgain = async () => {
+    const { file, message } = await read();
+    if (!file) {
+      // `tries` remounts the notice: a refusal worded like the last one is announced again.
+      return setPhase((now) => ({
+        name: "refused",
+        message,
+        tries: now.name === "refused" ? now.tries + 1 : 0,
+      }));
+    }
+    initial.current = file.text;
+    setPhase({ name: "ready", hash: file.hash, conflict: false, error: null });
+  };
 
   const ready = phase.name === "ready";
   useEffect(() => {
@@ -174,7 +193,18 @@ export function FileEditor(
           </DialogTitle>
         </DialogHeader>
         {phase.name === "opening" && <LoadingState label={t("changes.editorOpening")} />}
-        {phase.name === "refused" && <InlineNotice tone="error">{phase.message}</InlineNotice>}
+        {phase.name === "refused" && (
+          <>
+            <InlineNotice key={phase.tries} tone="error">
+              {phase.message}
+            </InlineNotice>
+            <div>
+              <ActionButton variant="outline" size="sm" onClick={readAgain}>
+                {t("changes.retry")}
+              </ActionButton>
+            </div>
+          </>
+        )}
         {phase.name === "ready" && (
           <>
             {phase.error && <InlineNotice tone="error">{phase.error}</InlineNotice>}
