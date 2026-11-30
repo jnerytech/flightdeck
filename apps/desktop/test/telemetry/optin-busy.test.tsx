@@ -46,8 +46,8 @@ function mount(lang: "en" | "pt-BR") {
   const writes: string[] = [];
   const release: { done: (value: TelemetryOptInStatus) => void } = { done: () => {} };
   const store = {
+    hostRequest: async () => ({ ok: true, data: info("outdated") }),
     hostCommand: async (_host: string, type: string) => {
-      if (type === "telemetry.status") return info("outdated");
       writes.push(type);
       return new Promise<TelemetryOptInStatus>((resolve) => {
         release.done = resolve;
