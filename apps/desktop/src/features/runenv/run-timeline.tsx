@@ -182,7 +182,7 @@ export function RunTimeline(
     shown.current = { id: run.id, status: run.status };
   }, [run.id, run.status]);
   return (
-    <section aria-label={t("runUi.run")} className="flex flex-col gap-3">
+    <section aria-label={t("runUi.run")} className="relative flex flex-col gap-3">
       <h3
         data-run-title
         // Where the focus lands once the gate it was on is answered: from code, never the Tab key.
