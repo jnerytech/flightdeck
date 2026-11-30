@@ -1,11 +1,9 @@
 import type { UsageOrigin } from "@flightdeck/protocol";
 import type { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
-import type { CardCliArgs } from "../board/index.ts";
 import { loadConfig, userHome } from "../config.ts";
 import type { CostsCliArgs } from "../costs/index.ts";
 import type { CliResult, RemoteTarget } from "../daemon-client/index.ts";
 import { type Logger, type OnProcessEvent, settled } from "../kernel/index.ts";
-import type { PersonaCliArgs } from "../personas/index.ts";
 import type { ResolveDeps } from "../remote-hosts/index.ts";
 import type { TeamCliArgs } from "../teams/index.ts";
 import { answerRun } from "./answer-run.ts";
@@ -17,6 +15,7 @@ import { type CliArgs, USAGE } from "./domain/args.ts";
 import { automationCliArgs } from "./domain/automation-args.ts";
 import { bgCliArgs } from "./domain/bg-args.ts";
 import { boardsyncCliArgs } from "./domain/boardsync-args.ts";
+import { cardCliArgs } from "./domain/card-args.ts";
 import { changesCliArgs } from "./domain/changes-args.ts";
 import { checkpointsCliArgs, traceCliArgs } from "./domain/checkpoints-args.ts";
 import { exitWhenClosed } from "./domain/exit.ts";
@@ -26,9 +25,11 @@ import { knowledgeCliArgs } from "./domain/knowledge-args.ts";
 import { mcpCliArgs } from "./domain/mcp-args.ts";
 import { memoryCliArgs } from "./domain/memory-args.ts";
 import { messageAdminCliArgs } from "./domain/message-args.ts";
+import { personaCliArgs } from "./domain/persona-args.ts";
 import { pluginsCliArgs } from "./domain/plugins-args.ts";
 import { projectCliArgs } from "./domain/project-args.ts";
 import { reviewCliArgs } from "./domain/review-args.ts";
+import { rulesCliArgs } from "./domain/rules-args.ts";
 import { runenvCliArgs } from "./domain/runenv-args.ts";
 import { snippetCliArgs } from "./domain/snippet-args.ts";
 import { sshCliArgs } from "./domain/ssh-args.ts";
@@ -192,78 +193,7 @@ async function rulesCli(
 ): Promise<number> {
   const { runRulesCli } = await import("../permissions/index.ts");
   const config = await localConfig(args);
-  return reported(
-    deps,
-    await runRulesCli(
-      {
-        noun,
-        action: args.action === "remove" || args.action === "resume" ? args.action : "list",
-        ...(args.rule === undefined ? {} : { rule: args.rule }),
-        ...(args.confirm ? { confirm: true } : {}),
-        ...(args.project === undefined ? {} : { project: args.project }),
-        ...(args.session === undefined ? {} : { session: args.session }),
-        ...(args.limit === undefined ? {} : { limit: args.limit }),
-        ...(args.json ? { json: true } : {}),
-      },
-      config,
-    ),
-    args.json,
-  );
-}
-
-/** The persona verb of the command line as the persona CLI takes it: each flag given, nothing else. */
-function personaCliArgs(args: CliArgs): PersonaCliArgs {
-  const typed: Record<string, unknown> = {
-    id: args.personaId,
-    name: args.personaName,
-    description: args.description,
-    body: args.body,
-    bodyFile: args.bodyFile,
-    model: args.model,
-    effort: args.effort,
-    tools: args.tools,
-    permissionMode: args.permissionMode,
-    icon: args.icon,
-    hash: args.hash,
-    confirm: args.confirm || undefined,
-    scope: args.scope,
-    projectPath: args.projectPath,
-    language: args.language,
-    json: args.json || undefined,
-  };
-  const present = Object.entries(typed).filter(([, value]) => value !== undefined);
-  return { action: args.action, ...Object.fromEntries(present) } as PersonaCliArgs;
-}
-
-/** What the person typed for `card`, as `runCardCli` takes it: what they left out stays out. */
-function cardCliArgs(args: CliArgs): CardCliArgs {
-  const typed: Record<string, unknown> = {
-    project: args.project,
-    id: args.cardId,
-    title: args.cardTitle,
-    description: args.description,
-    workflow: args.workflow,
-    column: args.column,
-    position: args.position,
-    force: args.force || undefined,
-    confirm: args.confirm || undefined,
-    squash: args.squash || undefined,
-    variants: args.variants,
-    variant: args.variant,
-    loop: args.loop,
-    rounds: args.rounds,
-    message: args.answerMessage,
-    estimate: args.estimate,
-    validationNote: args.validationNote,
-    specPath: args.specPath,
-    blockedBy: args.blockedBy,
-    text: args.text,
-    commentIds: args.commentIds,
-    language: args.language,
-    json: args.json || undefined,
-  };
-  const present = Object.entries(typed).filter(([, value]) => value !== undefined);
-  return { action: args.action, ...Object.fromEntries(present) } as CardCliArgs;
+  return reported(deps, await runRulesCli(rulesCliArgs(noun, args), config), args.json);
 }
 
 /** `snapshots` and `rewind` are two nouns of one domain: the checkpoints of a session's turns (#3701). */

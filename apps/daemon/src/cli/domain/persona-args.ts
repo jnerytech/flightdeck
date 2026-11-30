@@ -1,7 +1,34 @@
 /**
  * Issue #3456: what the `persona` verbs of the CLI take and need, checked before anything is sent. The
- * parser in `args.ts` adds the usage text to the problem this names.
+ * parser in `args.ts` adds the usage text to the problem this names. `personaCliArgs` hands the parsed
+ * arguments to the persona CLI.
  */
+import type { PersonaCliArgs } from "../../personas/index.ts";
+import type { CliArgs } from "./cli-args.ts";
+
+/** The persona verb of the command line as the persona CLI takes it: each flag given, nothing else. */
+export function personaCliArgs(args: CliArgs): PersonaCliArgs {
+  const typed: Record<string, unknown> = {
+    id: args.personaId,
+    name: args.personaName,
+    description: args.description,
+    body: args.body,
+    bodyFile: args.bodyFile,
+    model: args.model,
+    effort: args.effort,
+    tools: args.tools,
+    permissionMode: args.permissionMode,
+    icon: args.icon,
+    hash: args.hash,
+    confirm: args.confirm || undefined,
+    scope: args.scope,
+    projectPath: args.projectPath,
+    language: args.language,
+    json: args.json || undefined,
+  };
+  const present = Object.entries(typed).filter(([, value]) => value !== undefined);
+  return { action: args.action, ...Object.fromEntries(present) } as PersonaCliArgs;
+}
 
 export const EFFORTS = ["low", "medium", "high", "xhigh", "max"];
 export const PERMISSION_MODES = [

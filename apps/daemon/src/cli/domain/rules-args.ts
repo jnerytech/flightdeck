@@ -2,7 +2,27 @@
  * Issue #3457: what the `rules` and `autoapprove` verbs of the CLI take and need, checked before anything
  * is sent. The parser in `args.ts` adds the usage text to the problem this names. A removal and a resume
  * are the app's confirmed changes: `--confirm` is required here, as the daemon requires it too.
+ * `rulesCliArgs` hands the parsed arguments to the rules CLI.
  */
+import type { runRulesCli } from "../../permissions/index.ts";
+import type { CliArgs } from "./cli-args.ts";
+
+/** What the permissions CLI takes for `rules` and `autoapprove`: each flag given, nothing else (#3457). */
+export function rulesCliArgs(
+  noun: "rules" | "autoapprove",
+  args: CliArgs,
+): Parameters<typeof runRulesCli>[0] {
+  return {
+    noun,
+    action: args.action === "remove" || args.action === "resume" ? args.action : "list",
+    ...(args.rule === undefined ? {} : { rule: args.rule }),
+    ...(args.confirm ? { confirm: true } : {}),
+    ...(args.project === undefined ? {} : { project: args.project }),
+    ...(args.session === undefined ? {} : { session: args.session }),
+    ...(args.limit === undefined ? {} : { limit: args.limit }),
+    ...(args.json ? { json: true } : {}),
+  };
+}
 
 /** The parsed arguments this check reads: `CliArgs` fits it. */
 export interface RulesArgs {
