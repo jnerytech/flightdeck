@@ -230,6 +230,7 @@ export const costs = {
       removed: "Budget removed: {label}",
     },
     projectsFailed: "Could not list the projects: {reason}",
+    projectsRetry: "Try again",
   },
   costsUi: {
     setBudget: "Set a budget",

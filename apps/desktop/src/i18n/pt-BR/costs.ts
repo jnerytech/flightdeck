@@ -231,6 +231,7 @@ export const costs = {
       removed: "Orçamento removido: {label}",
     },
     projectsFailed: "Não foi possível listar os projetos: {reason}",
+    projectsRetry: "Tentar de novo",
   },
   costsUi: {
     setBudget: "Definir um orçamento",
