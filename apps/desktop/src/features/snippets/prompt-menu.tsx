@@ -49,7 +49,12 @@ export function PromptMenu(
   const optionId = (index: number) => `${id}-option-${index}`;
 
   const fill = (item: MenuItem | undefined) => {
-    if (item) void props.prompts?.fill(item.key).then(props.onFill);
+    if (!item) return;
+    void props.prompts?.fill(item.key).then((text) => {
+      props.onFill(text);
+      // A mouse pick focused the option, which leaves the page with the menu: the box takes the focus back.
+      props.input?.current?.focus();
+    });
   };
   // The latest state for the key handler, which is attached to the box once per open menu.
   const latest = useRef({ open, flat, at, fill });
