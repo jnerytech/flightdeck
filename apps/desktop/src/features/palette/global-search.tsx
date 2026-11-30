@@ -365,6 +365,8 @@ export function GlobalSearch(
 
   /** The online hosts whose projects or boards the palette's read could not get (#4604); empty until the read is done. */
   const [unread, setUnread] = useState<string[]>([]);
+  /** The hosts that cannot be read at all (#5179): the lists below hold only the online ones. */
+  const notConnected = hosts.filter((h) => h.status !== "online");
   useEffect(() => {
     let current = true;
     void store.palette.loadAndReport().then((result) => {
@@ -552,6 +554,11 @@ export function GlobalSearch(
               .map((h) => h.name)
               .join(", "),
           })}
+        </output>
+      )}
+      {notConnected.length > 0 && query.trim() !== "" && actionsOf === null && (
+        <output className="wrap-anywhere text-muted-foreground text-xs">
+          {t("searchUi.notConnected", { hosts: notConnected.map((h) => h.name).join(", ") })}
         </output>
       )}
       <PaletteScopeChips

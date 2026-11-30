@@ -110,6 +110,8 @@ export const shortcuts = {
     allRefused: "Every host refused the history search for “{query}”.",
     historyPartial: "Nothing in the history of the hosts that answered matches “{query}”.",
     unread: "Could not read the projects and cards of {hosts}: they may be missing from this list.",
+    notConnected:
+      "Not connected: {hosts}. Their sessions, cards and projects may be missing from this list.",
     found: { one: "{n} result", other: "{n} results" },
   },
   folderPicker: {
