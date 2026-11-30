@@ -29,7 +29,7 @@ export function CardSpec(props: Readonly<{ store: AppStore; hostId: string; card
   }
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <output className="text-muted-foreground text-sm" aria-live="polite">
+      <output className="min-w-0 wrap-anywhere text-muted-foreground text-sm" aria-live="polite">
         {said}
       </output>
       <ActionButton
