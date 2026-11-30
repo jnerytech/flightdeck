@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { T } from "@/i18n/index.ts";
 import { InlineNotice } from "@/shared/feedback/index.ts";
+import { focusLost } from "@/shared/hooks/index.ts";
 import { Field, Form, FormActions, Panel } from "@/shared/layout/index.ts";
 import { validateShortcut } from "../shortcuts/index.ts";
 import type { Settings as SettingsState } from "./index.ts";
@@ -32,6 +33,7 @@ export function ShortcutSection(
   // A save is a change of the saved key while the block is open: said once, and a first render says nothing (#4512).
   const [saved, setSaved] = useState("");
   const seen = useRef(settings.globalShortcut);
+  const box = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (seen.current === settings.globalShortcut) return;
     seen.current = settings.globalShortcut;
@@ -39,6 +41,10 @@ export function ShortcutSection(
     const typed = validateShortcut(shortcut, t);
     if (typed.ok && typed.value === settings.globalShortcut) props.onDraft(settings.globalShortcut);
     setSaved(t("prefs.shortcutSaved", { accelerator: settings.globalShortcut }));
+    // The save turns Save off (the field matches the saved key) while it holds the focus: the key field takes it (#5162).
+    const active = document.activeElement;
+    if (focusLost() || (active instanceof HTMLButtonElement && active.disabled))
+      box.current?.focus();
   }, [settings.globalShortcut, shortcut, t, props.onDraft]);
   return (
     <Panel title={t("prefs.shortcut")}>
@@ -54,6 +60,7 @@ export function ShortcutSection(
           {(control) => (
             <Input
               {...control}
+              ref={box}
               className="w-56"
               value={shortcut}
               disabled={shortcutOff}
