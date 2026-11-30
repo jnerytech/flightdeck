@@ -20,7 +20,14 @@ setDefaultTimeout(30_000);
 afterEach(cleanup);
 
 function open(
-  options: { google?: boolean; language?: string; forged?: boolean; noBrowser?: boolean } = {},
+  options: {
+    google?: boolean;
+    language?: string;
+    forged?: boolean;
+    noBrowser?: boolean;
+    /** The vault refuses to forget the token (a locked vault), so a sign-out fails. */
+    failDelete?: boolean;
+  } = {},
 ) {
   const { platform } = memoryPlatform(false, options.language ?? "en");
   const google = fakeGoogle();
@@ -31,6 +38,7 @@ function open(
     keyring.set(id, value);
   };
   platform.vault.delete = async (id: string) => {
+    if (options.failDelete) throw new Error("vault locked");
     keyring.delete(id);
   };
   platform.openExternal = async (url: string) => {
@@ -129,6 +137,26 @@ describe("backup-drive-ui: Google Drive in Settings > Backup schedule (#1444)", 
     await click("Sign in with Google");
     await waitFor(() => shown("did not accept the sign-in"));
     expect([shown("Not signed in to Google"), keyring.size]).toEqual([true, 0]);
+  });
+
+  // #5079: a sign-out the vault refuses must say so, and a later sign-out that works clears the note.
+  test.each([
+    ["en", "Google Drive", "Sign out", "Could not sign out of Google. Try again."],
+    ["pt-BR", "Google Drive", "Sair", "Não foi possível sair do Google. Tente de novo."],
+  ] as const)("a failed sign-out says so (%s)", async (language, target, signOut, message) => {
+    const { keyring } = open({ language, failDelete: true });
+    await waitFor(() => radio(target) !== null);
+    await click(target);
+    await click(language === "en" ? "Sign in with Google" : "Entrar com o Google");
+    await waitFor(() => screen.queryByRole("button", { name: signOut }) !== null);
+    await click(signOut);
+    await settleMaybe(() => screen.queryByRole("alert") !== null);
+    expect(screen.queryByRole("alert")?.textContent).toBe(message);
+    // The token is still there, so the button is still the sign-out.
+    expect([keyring.size, screen.queryByRole("button", { name: signOut }) !== null]).toEqual([
+      1,
+      true,
+    ]);
   });
 
   test("the same screen in Portuguese", async () => {

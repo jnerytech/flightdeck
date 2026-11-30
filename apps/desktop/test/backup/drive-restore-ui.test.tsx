@@ -249,6 +249,23 @@ describe("backup-drive-restore-ui: restore from Google Drive (#1462)", () => {
     expect(shown("No backups on Google Drive yet.")).toBe(true);
   });
 
+  // #5080: the none-found sentence mounts after the press, so only a live region is read out.
+  test.each([
+    ["en", "Google Drive", "Look in Google Drive", "No backups on Google Drive yet."],
+    ["pt-BR", "Google Drive", "Procurar no Google Drive", "Ainda não há backups no Google Drive."],
+  ] as const)(
+    "an empty Drive is announced as a status (%s)",
+    async (language, target, look, none) => {
+      await open({ files: [], language });
+      await waitFor(() => control(target) !== null);
+      await click(target);
+      await click(look);
+      await waitFor(() => shown(none));
+      const said = [...document.querySelectorAll('[role="status"]')].map((el) => el.textContent);
+      expect(said.includes(none)).toBe(true);
+    },
+  );
+
   test("not signed in to Google: it says to sign in first and offers no lookup", async () => {
     await open({ signedIn: false });
     await waitFor(() => control("Google Drive") !== null);

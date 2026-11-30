@@ -21,7 +21,7 @@ function validKeep(text: string): number | null {
 type Scheduler = AppStore["backupScheduler"];
 type Busy = ReturnType<typeof useBusy>;
 /** What went wrong on the last press of a target's button, shown next to it until the next press. */
-type Trouble = "folder" | "drive" | null;
+type Trouble = "folder" | "drive" | "driveOut" | null;
 
 /** Where the backup goes when the target is Drive: the sign-in state and its button. */
 function DriveTarget(
@@ -40,7 +40,13 @@ function DriveTarget(
   const toggleSignIn = async () => {
     if (scheduler.driveSignedIn) {
       setRefused(false);
-      await scheduler.signOutDrive();
+      setTrouble(null);
+      try {
+        await scheduler.signOutDrive();
+      } catch {
+        // #5079: a locked vault or a vault error keeps the token and the sign-in: say so, never stay silent.
+        setTrouble("driveOut");
+      }
       return;
     }
     setTrouble(null);
@@ -63,6 +69,9 @@ function DriveTarget(
       {refused && <InlineNotice tone="warn">{t("backupSchedule.driveRefused")}</InlineNotice>}
       {trouble === "drive" && (
         <InlineNotice tone="error">{t("backupSchedule.driveFailed")}</InlineNotice>
+      )}
+      {trouble === "driveOut" && (
+        <InlineNotice tone="error">{t("backupSchedule.driveSignOutFailed")}</InlineNotice>
       )}
       <div>
         <Button
