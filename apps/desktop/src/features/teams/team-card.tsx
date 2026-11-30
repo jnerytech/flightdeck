@@ -250,9 +250,15 @@ export function Team(
           </Form>
         </div>
       )}
-      {notice && (
-        <InlineNotice tone={notice.refused ? "error" : "info"}>{notice.text}</InlineNotice>
-      )}
+      {/* In the card empty, so a result that fills it in is announced; a refusal is an alert of its own (#5449). */}
+      <output data-slot="team-result" className="empty:sr-only">
+        {notice && !notice.refused && (
+          <InlineNotice tone="info" live={false}>
+            {notice.text}
+          </InlineNotice>
+        )}
+      </output>
+      {notice?.refused && <InlineNotice tone="error">{notice.text}</InlineNotice>}
       {bypassing && (
         <ConfirmDialog
           message={t("teamsUi.bypassMessage", { host: modes.name })}
