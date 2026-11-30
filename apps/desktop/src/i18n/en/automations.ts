@@ -108,6 +108,8 @@ export const automations = {
     edit: "Edit",
     remove: "Delete",
     removeMessage: "Delete the automation {name}? Its recorded firings go too.",
+    saved: "Saved {name}. It is off until you turn it on.",
+    removed: "Removed {name}",
     trigger: {
       cron: "Schedule: {expr} ({tz})",
       pr_comment: "A new comment on a card's PR",
