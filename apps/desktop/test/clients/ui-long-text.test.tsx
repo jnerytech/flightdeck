@@ -99,5 +99,20 @@ for (const language of ["en", "pt-BR"] as const) {
         pinned: true,
       });
     });
+
+    test("the button that carries a long owner's name wraps its label (#5308)", async () => {
+      const store = await open(language);
+      const t = store.i18n.t;
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: t("clients.suggestButton") }));
+      });
+      await settle(
+        () => screen.queryByRole("list", { name: t("clients.suggestionsList") }) !== null,
+      );
+      const button = screen
+        .getByRole("list", { name: t("clients.suggestionsList") })
+        .querySelector("button");
+      expect(/\bwrap-button\b/.test(button?.getAttribute("class") ?? "")).toBe(true);
+    });
   });
 }
