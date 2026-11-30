@@ -193,13 +193,15 @@ export function RoiSettingsPanel(props: Readonly<{ store: AppStore }>) {
         <ul className="flex flex-col gap-1 text-sm">
           {settings.people.map((p) => (
             <li key={p.id} className="flex items-center gap-2">
-              <span>{p.name}</span>
+              {/* A name is free text and may be one long word: it breaks in its row and the button stays short (#5115). */}
+              <span className="min-w-0 wrap-anywhere">{p.name}</span>
               <Button
                 size="sm"
                 variant="ghost"
+                aria-label={t("roiUi.settingsPanel.removePerson", { name: p.name })}
                 onClick={() => setRemoving({ id: p.id, name: p.name })}
               >
-                {t("roiUi.settingsPanel.removePerson", { name: p.name })}
+                {t("roiUi.settingsPanel.remove")}
               </Button>
             </li>
           ))}

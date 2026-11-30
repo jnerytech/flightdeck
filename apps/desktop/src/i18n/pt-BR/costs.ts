@@ -39,6 +39,7 @@ export const costs = {
       tokenLimit: "Limite mensal de tokens",
       costLimit: "Limite mensal de custo (US$)",
       addPerson: "Adicionar pessoa",
+      remove: "Remover",
       removePerson: "Remover {name}",
       removeAsk:
         "Remover {name}? O agrupamento de hosts e os limites se perdem; os hosts continuam. Isso não pode ser desfeito.",
