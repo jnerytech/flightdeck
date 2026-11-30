@@ -25,6 +25,8 @@ const WORDS = {
     partial: "Nothing in the history of the hosts that answered matches “zzzz”.",
     results: "Search results",
     unread: "Could not read the projects and cards of beta: they may be missing from this list.",
+    notConnected:
+      "Not connected: beta. Their sessions, cards and projects may be missing from this list.",
     needsYou: "needs you",
     running: "running",
     silentLine: (host: string) => `${host}: no answer`,
@@ -43,6 +45,8 @@ const WORDS = {
     partial: "Nada no histórico dos hosts que responderam corresponde a “zzzz”.",
     results: "Resultados da busca",
     unread: "Não foi possível ler os projetos e cards de beta: podem faltar nesta lista.",
+    notConnected:
+      "Sem conexão: beta. As sessões, os cards e os projetos deles podem faltar nesta lista.",
     needsYou: "precisa de você",
     running: "rodando",
     silentLine: (host: string) => `${host}: sem resposta`,
@@ -64,8 +68,9 @@ const NO_HIT: Search = { query: "x", hits: [], waiting: [], silent: [] };
 type Options = {
   /** The statuses of the sessions of host alfa; one idle session `api` when absent. */
   sessions?: string[];
-  /** A second online host, beta, with no session. */
+  /** A second host, beta, with no session: online, or with the status given in `betaStatus`. */
   beta?: boolean;
+  betaStatus?: string;
   /** What the palette's read of the hosts' projects and boards reports as not read; `"pending"` while it is on its way. */
   unread?: string[] | "pending";
 };
@@ -80,12 +85,12 @@ function open(lang: "en" | "pt-BR", history?: Search, options: Options = {}) {
       : { unread: options.unread ?? [] }) as never;
   store.palette.recents = () => [];
   const base = store.getState();
-  const host = (id: string, name: string, sessions: unknown[]) => ({
+  const host = (id: string, name: string, sessions: unknown[], status = "online") => ({
     id,
     name,
     url: "ws://x",
     token: "",
-    status: "online",
+    status,
     info: null,
     hostInfo: { daemonVersion: "x", features: ["issues"] },
     incompatibility: null,
@@ -102,7 +107,10 @@ function open(lang: "en" | "pt-BR", history?: Search, options: Options = {}) {
   }));
   const state = {
     ...base,
-    hosts: [host("h1", "alfa", sessions), ...(options.beta ? [host("h2", "beta", [])] : [])],
+    hosts: [
+      host("h1", "alfa", sessions),
+      ...(options.beta ? [host("h2", "beta", [], options.betaStatus)] : []),
+    ],
     projects: {},
     search: history ?? base.search,
   } as never as ReturnType<typeof store.getState>;
@@ -378,6 +386,22 @@ describe.each(["en", "pt-BR"] as const)("palette status (%s)", (lang) => {
       cleanup();
     }
     expect(seen).toEqual({ unread: true, answered: false, pending: false, untyped: false });
+  });
+
+  test("a host that is not connected is named once the person has typed, and an online one is not (#5179)", async () => {
+    const seen: Record<string, boolean> = {};
+    for (const [label, betaStatus, typed] of [
+      ["offline", "offline", true],
+      ["connecting", "connecting", true],
+      ["online", "online", true],
+      ["untyped", "offline", false],
+    ] as const) {
+      open(lang, undefined, { beta: true, betaStatus });
+      if (typed) await type(lang, "zzzz");
+      seen[label] = screen.queryByText(WORDS[lang].notConnected) !== null;
+      cleanup();
+    }
+    expect(seen).toEqual({ offline: true, connecting: true, online: false, untyped: false });
   });
 
   test("rows that match locally do not hide that no host answered the search (#4527)", async () => {
