@@ -42,8 +42,8 @@ for (const [lang, t] of [
         </TContext.Provider>,
       );
       const button = screen.queryByRole("button", { name: t.welcome.openReleases });
-      const step = button?.closest("li");
-      expect(step?.textContent?.includes(t.welcome.step1) ?? false).toBe(true);
+      const steps = [...document.querySelectorAll("ol > li")];
+      expect(steps.map((li) => li.contains(button))).toEqual([true, false, false, false]);
     });
   });
 }
