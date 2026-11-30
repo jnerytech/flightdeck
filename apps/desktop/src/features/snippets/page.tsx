@@ -233,10 +233,10 @@ export const SnippetsPage = memo(function SnippetsPage(props: {
       action: <Button onClick={() => setEditing("new")}>{t("snippets.emptyAction")}</Button>,
     };
   };
-  /** What a screen reader hears once a read ends: how many snippets, or why there is none. A refusal speaks through its own alert (#5426). */
+  /** What a screen reader hears once a read ends: how many snippets, or that none was found: the visible empty state keeps the reason. A refusal speaks through its own alert (#5426). */
   const outcome = (): string => {
     if (loading || failed || !cards) return "";
-    return cards.length > 0 ? t("snippets.found", { n: cards.length }) : emptyStateFor().title;
+    return cards.length > 0 ? t("snippets.found", { n: cards.length }) : t("snippets.foundNone");
   };
   return (
     <Page

@@ -16,6 +16,7 @@ export const snippets = {
     list: "Snippets",
     /** Said by the status line once a read of the list ends (#5426). */
     found: { one: "{n} snippet", other: "{n} snippets" },
+    foundNone: "Nenhum snippet encontrado",
     project: "Projeto",
     hostOnly: "Só do host",
     globals: "Globais (deste app)",
