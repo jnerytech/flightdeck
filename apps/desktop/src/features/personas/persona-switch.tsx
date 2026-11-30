@@ -60,7 +60,10 @@ export function PersonaSwitch(
     if (!done) return;
     setAnswered({ persona: null, delivery: done.delivery });
     // Back to normal leaves the screen with the answer: the focus goes to the picker for the next persona (#5108).
-    picker.current?.querySelector("select")?.focus();
+    // Only when the focus is still on the button that went (or on nothing): a person who moved on keeps it.
+    const at = document.activeElement;
+    if (at === null || at === document.body || picker.current?.contains(at))
+      picker.current?.querySelector("select")?.focus();
   };
   return (
     <div className="flex flex-col gap-1 text-sm">
