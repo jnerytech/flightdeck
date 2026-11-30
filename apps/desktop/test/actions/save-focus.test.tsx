@@ -63,4 +63,32 @@ describe.each(["en", "pt-BR"] as const)("the action form: focus after Save (%s)"
     await settleMaybe(landed, 1500);
     expect(landed()).toBe(true);
   });
+
+  test("Save after Edit leaves the focus on the Edit button that opened the form", async () => {
+    const host = await fakeHostStore(
+      {
+        "actions.list": () => ({ actions: [saved], errors: [] }),
+        "actions.save": () => saved,
+      },
+      { hostId: "h1", language, fallback: {} },
+    );
+    host.store.i18n.start();
+    const t = translator(language);
+    render(<ActionsPage store={host.store} hostId="h1" projectId="p1" projectName="api" />);
+    const edit = () =>
+      screen.queryByRole("button", { name: t("actionsUi.edit", { name: "deploy" }) });
+    await settleMaybe(() => edit() !== null, 3000);
+    edit()?.focus();
+    await act(async () => {
+      fireEvent.click(edit() as HTMLElement);
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: t("actionsUi.form.save") }));
+    });
+    await settleMaybe(
+      () => screen.queryByRole("button", { name: t("actionsUi.form.save") }) === null,
+      1500,
+    );
+    expect(document.activeElement === edit()).toBe(true);
+  });
 });
