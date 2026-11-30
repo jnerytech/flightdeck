@@ -1,11 +1,13 @@
 import type { SnippetHistoryCandidate } from "@flightdeck/protocol";
-import { useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n/context";
+import { refusalText } from "@/i18n/errors";
 import { secretKindsText } from "@/i18n/secret-kinds";
 import type { AppStore } from "@/lib/app-store";
 import { ActionButton } from "@/shared/feedback/index.ts";
-import { FieldRow } from "@/shared/layout/index.ts";
+import { useRetryFocus } from "@/shared/hooks/index.ts";
+import { ErrorState, FieldRow } from "@/shared/layout/index.ts";
 
 const SELECT = "h-9 rounded-md border bg-transparent px-2";
 // The daemon's tag for imported lines (data, not text on screen), so both tag the same way.
@@ -75,25 +77,35 @@ export function HistoryImport(
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [target, setTarget] = useState<"host" | "global">("host");
   const [message, setMessage] = useState<string | null>(null);
+  /** Why the host would not read its history, until a read answers. */
+  const [refused, setRefused] = useState<string | null>(null);
+  const retryFocus = useRetryFocus();
+  /** The read that is current: a new one (Reveal, Try again) drops the answer of an older one. */
+  const current = useRef(0);
 
+  const read = useCallback(async () => {
+    current.current += 1;
+    const mine = current.current;
+    // Read quietly: a refusal raised as a banner would carry a Retry whose answer this panel never sees (#5193).
+    const result = await store.hostRequest(hostId, "snippets.importHistory", { reveal });
+    const values = await store.scan.vaultValues();
+    if (current.current !== mine) return;
+    if (!result.ok) return setRefused(refusalText(result.code, result.message, t, result));
+    setRefused(null);
+    setLines(
+      result.data.candidates.map((c: SnippetHistoryCandidate): Line => {
+        const inVault = c.command !== null && values.some((v) => c.command?.includes(v));
+        const kinds = inVault ? [...c.flagged, VAULT_KIND] : c.flagged;
+        return { id: c.id, command: inVault ? null : c.command, count: c.count, kinds };
+      }),
+    );
+  }, [store, hostId, reveal, t]);
   useEffect(() => {
-    let alive = true;
-    void (async () => {
-      const preview = await store.hostCommand(hostId, "snippets.importHistory", { reveal });
-      const values = await store.scan.vaultValues();
-      if (!alive || !preview) return;
-      setLines(
-        preview.candidates.map((c: SnippetHistoryCandidate): Line => {
-          const inVault = c.command !== null && values.some((v) => c.command?.includes(v));
-          const kinds = inVault ? [...c.flagged, VAULT_KIND] : c.flagged;
-          return { id: c.id, command: inVault ? null : c.command, count: c.count, kinds };
-        }),
-      );
-    })();
+    void read();
     return () => {
-      alive = false;
+      current.current += 1;
     };
-  }, [store, hostId, reveal]);
+  }, [read]);
 
   const toggle = (lineId: string, on: boolean) =>
     setPicked((current) => {
@@ -128,7 +140,21 @@ export function HistoryImport(
   };
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border p-4 text-sm">
+    <div
+      ref={retryFocus.holder}
+      tabIndex={-1}
+      className="flex flex-col gap-3 rounded-lg border p-4 text-sm"
+    >
+      {refused !== null && (
+        <ErrorState
+          message={refused}
+          retryLabel={t("snippets.retry")}
+          onRetry={() => {
+            // The pressed button leaves with the refusal: the focus goes to the new one, or into the list (#5193).
+            void retryFocus.retry(read);
+          }}
+        />
+      )}
       {lines === null ? null : (
         <ul aria-label={t("snippets.history.list")} className="flex flex-col gap-3">
           {lines.map((line) => (

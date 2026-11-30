@@ -110,12 +110,16 @@ describe.each(["en", "pt-BR"] as const)("prompt library long text (%s)", (lang) 
 
   test("the history import lets a long command break, ticked or locked", async () => {
     const store = makeStore(lang);
-    store.hostCommand = (async () => ({
-      candidates: [
-        { id: "1", command: LONG, count: 2, flagged: [] },
-        { id: "2", command: LONG, count: 1, flagged: ["aws_access_key"] },
-      ],
-      created: [],
+    // The panel reads the history quietly, through the request that returns the host's answer (#5193).
+    store.hostRequest = (async () => ({
+      ok: true,
+      data: {
+        candidates: [
+          { id: "1", command: LONG, count: 2, flagged: [] },
+          { id: "2", command: LONG, count: 1, flagged: ["aws_access_key"] },
+        ],
+        created: [],
+      },
     })) as never;
     render(withT(store, <HistoryImport store={store} hostId="h1" onImported={() => {}} />));
     await settle(() => document.querySelectorAll("li").length === 2);
