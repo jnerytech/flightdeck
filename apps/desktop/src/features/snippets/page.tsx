@@ -377,7 +377,7 @@ export const SnippetsPage = memo(function SnippetsPage(props: {
                     </span>
                   ))}
                 </div>
-                <p className="break-all font-mono text-muted-foreground text-sm">
+                <p className="line-clamp-3 whitespace-pre-line wrap-anywhere font-mono text-muted-foreground text-sm">
                   {snippet.run ?? snippet.text}
                 </p>
                 <div className="flex gap-2">
