@@ -28,6 +28,17 @@ export function PersonaSwitch(
   const picker = useRef<HTMLDivElement>(null);
   // One command at a time: Apply and Back to normal would send opposite instructions if both ran.
   const command = useBusy();
+  /** The command that waits: only its button shows the wait, the other is off (#5112). */
+  const [running, setRunning] = useState<"apply" | "clear" | null>(null);
+  const go = (which: "apply" | "clear", work: () => Promise<void>) =>
+    command.run(async () => {
+      setRunning(which);
+      try {
+        await work();
+      } finally {
+        setRunning(null);
+      }
+    });
   // What an apply or a clear answered (a terminal session has no events to follow); else the
   // persona the session is known to be in.
   const [answered, setAnswered] = useState<{
@@ -76,9 +87,9 @@ export function PersonaSwitch(
             <ActionButton
               size="sm"
               variant="outline"
-              disabled={!value}
-              pending={command.busy}
-              onClick={() => command.run(apply)}
+              disabled={!value || command.busy}
+              pending={running === "apply"}
+              onClick={() => go("apply", apply)}
             >
               {t("personas.apply.apply")}
             </ActionButton>
@@ -86,8 +97,9 @@ export function PersonaSwitch(
               <ActionButton
                 size="sm"
                 variant="outline"
-                pending={command.busy}
-                onClick={() => command.run(clear)}
+                disabled={command.busy}
+                pending={running === "clear"}
+                onClick={() => go("clear", clear)}
               >
                 {t("personas.apply.clear")}
               </ActionButton>
