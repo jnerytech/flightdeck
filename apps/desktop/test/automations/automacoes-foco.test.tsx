@@ -348,4 +348,29 @@ describe.each(["en", "pt-BR"] as const)("the Automations page, the keyboard focu
     await settleMaybe(() => said(w.removed("nightly")), 1500);
     expect(said(w.removed("nightly")), "a removal went and said nothing").toBe(true);
   });
+
+  test("the next request takes the old message away, so it never describes a switch that changed (#5228)", async () => {
+    const other = { ...AUTOMATION, id: "a2", name: "weekly" };
+    const runs = pending<unknown>();
+    await page(lang, (type) => {
+      if (type === "automation.remove") return { automations: [other] };
+      if (type === "automation.runs") return runs.answer;
+      return type === "automation.list" ? { automations: [AUTOMATION, other] } : lists(type);
+    });
+    await settle(() => buttonOf(w.remove("nightly")) !== null);
+    await act(async () => {
+      fireEvent.click(buttonOf(w.remove("nightly")) as HTMLElement);
+    });
+    await act(async () => {
+      fireEvent.click(buttonOf(w.confirmRemove) as HTMLElement);
+    });
+    await settleMaybe(() => said(w.removed("nightly")), 1500);
+    await act(async () => {
+      fireEvent.click(buttonOf(w.history("weekly")) as HTMLElement);
+    });
+    expect(said(w.removed("nightly")), "a request went out and the old answer stayed").toBe(false);
+    await act(async () => {
+      runs.release({ runs: [] });
+    });
+  });
 });
