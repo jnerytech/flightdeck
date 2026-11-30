@@ -19,49 +19,64 @@ export const UpdateBanner = memo(function UpdateBanner(props: { store: AppStore 
   // Issue #280: updating by itself, the banner waits until the new version is downloaded; once it
   // is, the corner card says so (issue #490), so the banner is left with the manual offer.
   const auto = state.settings.autoUpdate;
-  if ((!offer || auto) && !error) return null;
+  const offered = offer !== null && !auto;
   const daemonsBehind = state.hosts.some((h) => h.hostInfo?.update?.available);
+  // Issue #5442: a version the background check finds puts the banner on the page with no sound. The status is
+  // always mounted, so its text arriving later is spoken; the focus stays where it was.
   return (
-    <section
-      aria-label={t("update.label")}
-      className="flex flex-col gap-2 border-b bg-secondary px-4 py-2 text-sm"
-    >
-      {offer && !auto && (
-        <>
-          <strong>{t("update.available", { version: offer.version })}</strong>
-          {offer.notes && <p>{offer.notes}</p>}
-          {daemonsBehind && <p className="text-muted-foreground text-xs">{t("update.first")}</p>}
-          <Inline gap={2}>
-            <ActionButton size="sm" onClick={() => store.appUpdates.install()}>
-              {t("update.install")}
-            </ActionButton>
-            <Button variant="outline" size="sm" onClick={() => store.appUpdates.dismiss()}>
-              {t("update.later")}
-            </Button>
-          </Inline>
-        </>
+    <>
+      <output className="sr-only">
+        {offered ? t("update.available", { version: offer.version }) : ""}
+      </output>
+      {(offered || error) && (
+        <section
+          aria-label={t("update.label")}
+          className="flex flex-col gap-2 border-b bg-secondary px-4 py-2 text-sm"
+        >
+          {offered && (
+            <>
+              <strong>{t("update.available", { version: offer.version })}</strong>
+              {offer.notes && <p>{offer.notes}</p>}
+              {daemonsBehind && (
+                <p className="text-muted-foreground text-xs">{t("update.first")}</p>
+              )}
+              <Inline gap={2}>
+                <ActionButton size="sm" onClick={() => store.appUpdates.install()}>
+                  {t("update.install")}
+                </ActionButton>
+                <Button variant="outline" size="sm" onClick={() => store.appUpdates.dismiss()}>
+                  {t("update.later")}
+                </Button>
+              </Inline>
+            </>
+          )}
+          {error && (
+            <div>
+              <Stack gap={2}>
+                <p role="alert" className="text-status-needs-you">
+                  {error}
+                </p>
+                <Inline gap={2}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => store.router.push({ name: "settings", section: "updates" })}
+                  >
+                    {t("update.openSettings")}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => store.appUpdates.dismissError()}
+                  >
+                    {t("update.dismissError")}
+                  </Button>
+                </Inline>
+              </Stack>
+            </div>
+          )}
+        </section>
       )}
-      {error && (
-        <div>
-          <Stack gap={2}>
-            <p role="alert" className="text-status-needs-you">
-              {error}
-            </p>
-            <Inline gap={2}>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => store.router.push({ name: "settings", section: "updates" })}
-              >
-                {t("update.openSettings")}
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => store.appUpdates.dismissError()}>
-                {t("update.dismissError")}
-              </Button>
-            </Inline>
-          </Stack>
-        </div>
-      )}
-    </section>
+    </>
   );
 });
