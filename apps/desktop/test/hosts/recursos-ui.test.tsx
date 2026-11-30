@@ -4,7 +4,7 @@ import { RequestError } from "../../src/features/hosts/host-connection.ts";
 import { formatBytes } from "../../src/i18n/format.ts";
 import { liveScreen, registerDom } from "../dom.ts";
 import { memoryPlatform } from "../fixtures.ts";
-import { settle } from "../wait.ts";
+import { settle, uiIdle } from "../wait.ts";
 
 registerDom();
 const { act, cleanup, fireEvent, render, within } = await import("@testing-library/react");
@@ -252,6 +252,28 @@ describe("recursos-ui: the Resources panel of a host (issue #154)", () => {
     expect(w.asked.filter(([t]) => t === "resources.endOrphan")).toEqual([
       ["resources.endOrphan", { pid: 4242, startTicks: 777 }],
     ]);
+  });
+
+  test("ending the process that is gone from the list leaves the focus inside the panel, not on the page", async () => {
+    const w = setup();
+    render(w.view());
+    await settle(() => document.querySelector("[data-slot='resources-orphan']") !== null);
+    const end = within(
+      document.querySelector("[data-slot='resources-orphan']") as HTMLElement,
+    ).getByRole("button", { name: "End" });
+    await act(async () => {
+      end.focus();
+      fireEvent.click(end);
+    });
+    w.set(snapshot({ orphans: [] }));
+    await act(async () => {
+      fireEvent.click(
+        within(screen.getByRole("alertdialog")).getByRole("button", { name: "End process" }),
+      );
+    });
+    await settle(() => document.querySelector("[data-slot='resources-orphan']") === null);
+    await uiIdle();
+    expect(panel().contains(document.activeElement)).toBe(true);
   });
 
   test("cancelling the confirmation ends nothing", async () => {
