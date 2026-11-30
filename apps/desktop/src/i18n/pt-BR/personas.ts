@@ -110,6 +110,7 @@ export const personas = {
       "Gravar {name} como .claude/agents/persona-{id}.md no projeto? Assim ela vale também para o claude puro.",
     published: "{name} publicada em {path}",
     actionFailed: "Não foi possível fazer isso com {name}: {reason}",
+    storeFailed: "o armazenamento do app está cheio ou indisponível.",
   },
   teamsUi: {
     notifyTitle: "Time {name}",

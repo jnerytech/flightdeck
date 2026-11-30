@@ -161,14 +161,22 @@ export function PersonaEditor(
     if (place === "app") {
       try {
         store.personas.global.save(input);
-        return saved();
       } catch (error_) {
-        if (!(error_ instanceof PersonaModelError)) throw error_;
+        // Not a refusal of ours: the app's storage would not take the write (full or blocked).
+        if (!(error_ instanceof PersonaModelError)) {
+          return setError(
+            t("personas.actionFailed", {
+              name: input.name,
+              reason: t("personas.storeFailed"),
+            }),
+          );
+        }
         return refused(error_.code, error_.message, {
           reason: error_.reason,
           ...(error_.params ? { params: error_.params } : {}),
         });
       }
+      return saved();
     }
     const result = await store.hostRequest(hostId, "personas.save", {
       scope: place === "project" ? "project" : "host",

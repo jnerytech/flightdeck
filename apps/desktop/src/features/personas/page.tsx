@@ -81,6 +81,10 @@ export const PersonasPage = memo(function PersonasPage(props: {
   const keyOf = (p: AppPersona | "new") => (p === "new" ? "new" : `${p.scope}:${p.id}`);
   /** The Edit button of a persona, or `new` for New persona: the controls that stay on while an action runs. */
   const editButton = (id: string) => document.querySelector<HTMLElement>(`[data-edit="${id}"]`);
+  const pageTitle = () => document.querySelector<HTMLElement>("[data-slot=page-title]");
+  /** The button that opened a question (Remove, Restore original, Publish): where Cancel puts the focus back. The scope is in the key: a host and a project persona may share an id. */
+  const actionButton = (p: AppPersona, action: string) =>
+    document.querySelector<HTMLElement>(`[data-act="${action}:${keyOf(p)}"]`);
   const scroller = () =>
     list.current?.closest<HTMLElement>("[data-slot='scroll-area-viewport']") ?? null;
   const openEditor = (p: AppPersona | "new") => {
@@ -190,7 +194,15 @@ export const PersonasPage = memo(function PersonasPage(props: {
     setRemoving(null);
     if (p.scope === "app") {
       setNotice(null);
-      store.personas.global.remove(p.id);
+      try {
+        store.personas.global.remove(p.id);
+      } catch {
+        // The app's storage would not take the write (full or blocked): the card stays, and the page says why.
+        return setNotice({
+          tone: "error",
+          text: t("personas.actionFailed", { name: p.name, reason: t("personas.storeFailed") }),
+        });
+      }
       return reload();
     }
     const { scope } = p;
@@ -391,6 +403,7 @@ export const PersonasPage = memo(function PersonasPage(props: {
                           size="sm"
                           variant="outline"
                           aria-label={t("personas.resetFor", { name: p.name })}
+                          data-act={`reset:${keyOf(p)}`}
                           pending={busy(p, "reset")}
                           disabled={pending !== null}
                           onClick={() => setResetting(p)}
@@ -403,6 +416,7 @@ export const PersonasPage = memo(function PersonasPage(props: {
                           size="sm"
                           variant="outline"
                           aria-label={t("personas.publishFor", { name: p.name })}
+                          data-act={`publish:${keyOf(p)}`}
                           pending={busy(p, "publish")}
                           disabled={pending !== null}
                           onClick={() => setPublishing(p)}
@@ -415,6 +429,7 @@ export const PersonasPage = memo(function PersonasPage(props: {
                           size="sm"
                           variant="outline"
                           aria-label={t("personas.removeFor", { name: p.name })}
+                          data-act={`remove:${keyOf(p)}`}
                           pending={busy(p, "remove")}
                           disabled={pending !== null}
                           onClick={() => setRemoving(p)}
@@ -437,8 +452,14 @@ export const PersonasPage = memo(function PersonasPage(props: {
           destructive
           onConfirm={() => void remove(removing)}
           onCancel={() => setRemoving(null)}
-          // The removed card is gone after the host answers: the focus goes to a control that stays.
-          onRestoreFocus={() => editButton("new")?.focus()}
+          // The removed card is gone after the host answers: the focus goes to a control that stays. New persona is
+          // hidden while an editor is open, so the page's title takes it then. A Cancel gives it back to Remove.
+          onRestoreFocus={(confirmed) =>
+            (confirmed
+              ? (editButton("new") ?? pageTitle())
+              : actionButton(removing, "remove")
+            )?.focus()
+          }
         />
       )}
       {resetting && (
@@ -451,7 +472,9 @@ export const PersonasPage = memo(function PersonasPage(props: {
             void reset(resetting);
           }}
           onCancel={() => setResetting(null)}
-          onRestoreFocus={() => editButton(resetting.id)?.focus()}
+          onRestoreFocus={(confirmed) =>
+            (confirmed ? editButton(resetting.id) : actionButton(resetting, "reset"))?.focus()
+          }
         />
       )}
       {publishing && (
@@ -460,7 +483,9 @@ export const PersonasPage = memo(function PersonasPage(props: {
           confirmLabel={t("personas.publish")}
           onConfirm={() => void publish(publishing)}
           onCancel={() => setPublishing(null)}
-          onRestoreFocus={() => editButton(publishing.id)?.focus()}
+          onRestoreFocus={(confirmed) =>
+            (confirmed ? editButton(publishing.id) : actionButton(publishing, "publish"))?.focus()
+          }
         />
       )}
     </Page>
