@@ -57,3 +57,19 @@
   padding: 0.125rem;
   margin: -0.125rem;
 }
+
+/*
+ * A host's button in the quota note (issue #5155): a host name with no spaces breaks inside the note, and
+ * the button grows with its lines. The selector is more specific than the button's own fixed height
+ * and no-wrap classes, so it wins whatever the order of the sheet.
+ */
+@utility quota-host {
+  &:is(button) {
+    height: auto;
+    min-height: 2rem;
+    padding-block: 0.25rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: left;
+  }
+}

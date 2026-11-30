@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { seedDemoHosts } from "../../src/demo/boot.ts";
 import { projectLabels } from "../../src/features/costs/domain/costs.ts";
 import { DATA_SCOPE_KEY } from "../../src/features/costs/domain/data-scope.ts";
@@ -198,8 +200,15 @@ describe("costs-scope: the Costs screen reads the data scope", () => {
     await settle(() => total() === "US$ 7,00");
     const alfa = screen.queryByRole("button", { name: "alfa" });
     expect(alfa).not.toBeNull();
-    expect(alfa?.className.split(" ").includes("wrap-anywhere")).toBe(true);
-    expect(alfa?.className.split(" ").includes("whitespace-normal")).toBe(true);
+    // happy-dom has no layout: the button carries the utility, and the stylesheet says what it does.
+    expect(alfa?.classList.contains("quota-host")).toBe(true);
+    const sheet = readFileSync(join(import.meta.dir, "../../src/styles/costs.css"), "utf8");
+    const rule = /@utility quota-host \{[\s\S]*?\n\}/.exec(sheet)?.[0] ?? "";
+    expect(
+      ["height: auto;", "white-space: normal;", "overflow-wrap: anywhere;"].every((d) =>
+        rule.includes(d),
+      ),
+    ).toBe(true);
   });
 });
 

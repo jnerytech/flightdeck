@@ -315,6 +315,8 @@ export const CostsPage = memo(function CostsPage(props: {
                     key={h.id}
                     variant="outline"
                     size="sm"
+                    // A host name with no spaces breaks inside the note instead of running out of it (#5155).
+                    className="quota-host"
                     onClick={() => {
                       // The notice goes with the scope, and the button with it (#4948).
                       focusPageTitle();
