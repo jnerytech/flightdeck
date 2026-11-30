@@ -168,6 +168,21 @@ describe("a second press before the host answers sends nothing (#4770)", () => {
       await host.answer();
     });
 
+    test(`${lang}: Ctrl+Enter and Esc that belong to an input-method composition add and close nothing (#5278)`, async () => {
+      const host = opened(lang, false);
+      const box = await typed(lang);
+      await act(async () => {
+        for (const flag of [{ isComposing: true }, { keyCode: 229 }]) {
+          fireEvent.keyDown(box, { key: "Enter", ctrlKey: true, ...flag });
+          fireEvent.keyDown(box, { key: "Escape", ...flag });
+        }
+      });
+      expect({
+        added: host.count("review.add"),
+        open: screen.queryByRole("textbox", { name: w.box }) !== null,
+      }).toEqual({ added: 0, open: true });
+    });
+
     test(`${lang}: Send review pressed twice sends the review once, and the button is busy`, async () => {
       const host = opened(lang, true);
       expect(await settleMaybe(() => screen.queryByRole("button", { name: w.send }) !== null)).toBe(

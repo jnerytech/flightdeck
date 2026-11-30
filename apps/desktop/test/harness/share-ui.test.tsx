@@ -147,6 +147,22 @@ describe("harness-share-ui: the setup card shares the project's Markdown as a ho
     expect(focused).toBe(true);
   });
 
+  test("an Enter that belongs to an input-method composition shares nothing (#5278)", async () => {
+    const { view, sent } = setup();
+    render(view);
+    await open("Share as template");
+    await type("Template name", "Shop setup");
+    const field = nameField("Template name");
+    if (field) {
+      await act(async () => {
+        fireEvent.keyDown(field, { key: "Enter", isComposing: true });
+        fireEvent.keyDown(field, { key: "Enter", keyCode: 229 });
+      });
+    }
+    await uiIdle();
+    expect(sent).toHaveLength(0);
+  });
+
   test("Enter does nothing while the name has no letter or digit", async () => {
     const { view, sent } = setup();
     render(view);

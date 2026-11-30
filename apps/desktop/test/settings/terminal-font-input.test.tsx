@@ -69,6 +69,19 @@ describe("terminal font size box (#2594)", () => {
     expect(box.value).toBe("24");
   });
 
+  test("an Enter that belongs to an input-method composition does not commit the draft (#5278)", async () => {
+    const { store, box } = await openSettings("pt-BR", LABEL);
+    type(box, "99");
+    fireEvent.keyDown(box, { key: "Enter", isComposing: true });
+    fireEvent.keyDown(box, { key: "Enter", keyCode: 229 });
+    expect({ stored: store.terminalFont.value, shown: box.value }).toEqual({
+      stored: 13,
+      shown: "99",
+    });
+    fireEvent.keyDown(box, { key: "Enter" });
+    expect(box.value).toBe("24");
+  });
+
   test("5 and leaving the box stores the smallest size and shows it", async () => {
     const { store, box } = await openSettings("pt-BR", LABEL);
     type(box, "5");
