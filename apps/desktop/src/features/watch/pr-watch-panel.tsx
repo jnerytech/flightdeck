@@ -53,13 +53,19 @@ export function PrWatchPanel(props: Readonly<{ store: AppStore; hostId: string; 
           />
           {t("watchUi.switch")}
         </label>
-        {on && watch?.status === "watching" && (
-          <p className="text-muted-foreground">{t("watchUi.watching")}</p>
-        )}
-        {watch?.status === "needs_you" && (
-          <p className="text-status-needs-you">
-            {t("watchUi.needsYou", { reason: watch.reason ?? "" })}
-          </p>
+        {/* One status region for both states, so the change from one to the other is announced (#5301). */}
+        {((on && watch?.status === "watching") || watch?.status === "needs_you") && (
+          <output
+            className={
+              watch?.status === "needs_you"
+                ? "break-words text-status-needs-you"
+                : "text-muted-foreground"
+            }
+          >
+            {watch?.status === "needs_you"
+              ? t("watchUi.needsYou", { reason: watch.reason ?? "" })
+              : t("watchUi.watching")}
+          </output>
         )}
         {watch?.roundsUsed !== undefined && watch.maxRounds !== undefined && (
           <p className="text-muted-foreground">
@@ -80,12 +86,14 @@ export function PrWatchPanel(props: Readonly<{ store: AppStore; hostId: string; 
                       })}
                     </span>
                     {round.summary && (
-                      <span className="text-muted-foreground text-xs">{round.summary}</span>
+                      <span className="break-words text-muted-foreground text-xs">
+                        {round.summary}
+                      </span>
                     )}
                     {round.status === "held" && round.drift && (
                       <>
                         {round.drift.outside.length > 0 && (
-                          <span className="text-xs">
+                          <span className="break-words text-xs">
                             {t("watchUi.outside", { files: round.drift.outside.join(", ") })}
                           </span>
                         )}
