@@ -83,7 +83,7 @@ describe("the Costs page says what a read found (#5444)", () => {
       const total = (amount: number) => t("costsUi.live", { total: usd(amount, lang) });
       await settle(() => said() === total(1.5));
       await act(async () => {
-        fireEvent.click(screen.getByRole("button", { name: t("costsUi.period30") }));
+        fireEvent.click(screen.getByRole("button", { name: t("periods.30d") }));
       });
       await settle(() => said() === total(5.5));
       expect(live() !== null).toBe(true);
