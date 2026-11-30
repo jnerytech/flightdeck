@@ -157,7 +157,7 @@ export function ActivityCardView(
             </ActionButton>
           </div>
           {props.failure && (
-            <p role="alert" className="text-destructive text-xs">
+            <p role="alert" className="wrap-anywhere text-destructive text-xs">
               {props.failure}
             </p>
           )}

@@ -397,6 +397,29 @@ describe("activity-ui: the Activity board (issue #151)", () => {
     expect(alerts()).toEqual(["Não foi possível enviar a resposta: the host is not reachable"]);
   });
 
+  for (const language of ["en", "pt-BR"] as const) {
+    test(`a long word in the failure reason breaks inside the card (${language}, #5167)`, async () => {
+      const w = setup(SPECS, { language });
+      w.answers.next = {
+        ok: false,
+        reason: `/home/ubuntu/${"a-very-long-folder-name/".repeat(6)}`,
+      };
+      render(w.view(SPECS));
+      const approve = control(
+        column(language === "en" ? "Needs you" : "Precisa de você"),
+        language === "en" ? "Approve Fix login" : "Aprovar Fix login",
+      );
+      await act(async () => {
+        fireEvent.click(approve);
+      });
+      expect(await settleMaybe(() => alerts().length === 1)).toBe(true);
+      const line = screen.queryByRole("alert");
+      expect(line).not.toBeNull();
+      const wraps = line?.classList.contains("wrap-anywhere") === true;
+      expect(wraps).toBe(true);
+    });
+  }
+
   test("a card that moved column after the answer still gets the focus back on its title (#2675)", async () => {
     const w = setup(SPECS);
     const view = render(w.view(SPECS));
