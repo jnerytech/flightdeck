@@ -1,12 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import {
-  type CountEntry,
-  layoutFindings,
-  type Ratchet,
-  RESPONSIVE,
-  RESPONSIVE_RULES,
-  ratchetScreen,
-} from "../../lib/styles/layout-guards.ts";
+import { layoutFindings } from "../../lib/styles/layout-guards.ts";
+import { RESPONSIVE, RESPONSIVE_RULES } from "../../lib/styles/layout-measures.ts";
+import { type CountEntry, type Ratchet, ratchetScreen } from "../../lib/styles/layout-ratchet.ts";
 import { installLayoutStubs, page, rules, spacing } from "./layout-guards-setup.ts";
 
 installLayoutStubs();

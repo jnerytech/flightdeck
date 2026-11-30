@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { GAPS, judge, layoutFindings, SPACING_RULES } from "../../lib/styles/layout-guards.ts";
+import { layoutFindings } from "../../lib/styles/layout-guards.ts";
+import { GAPS, SPACING_RULES } from "../../lib/styles/layout-measures.ts";
+import { judge } from "../../lib/styles/layout-ratchet.ts";
 import { installLayoutStubs, page, rules, spacing } from "./layout-guards-setup.ts";
 
 installLayoutStubs();

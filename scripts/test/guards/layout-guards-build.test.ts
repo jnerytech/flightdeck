@@ -1,30 +1,29 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { type Finding, layoutFindings } from "../../lib/styles/layout-guards.ts";
 import {
-  type CountEntry,
-  compareToBaseline,
-  confirmGaps,
-  type Finding,
-  findingKey,
   GAP_BOXES,
   GAPS,
-  judge,
   KEY_REGIONS,
-  layoutFindings,
-  loadBaseline,
-  loadCounts,
   PAGE_AREA,
-  pinnedProblem,
-  type Ratchet,
   RESPONSIVE,
   RESPONSIVE_RULES,
-  ratchetScreen,
   SINGLE_SCROLL,
   SPACING,
   SPACING_RULES,
-  waitForStable,
-} from "../../lib/styles/layout-guards.ts";
+} from "../../lib/styles/layout-measures.ts";
+import {
+  type CountEntry,
+  compareToBaseline,
+  findingKey,
+  judge,
+  loadBaseline,
+  loadCounts,
+  type Ratchet,
+  ratchetScreen,
+} from "../../lib/styles/layout-ratchet.ts";
+import { confirmGaps, pinnedProblem, waitForStable } from "../../lib/styles/layout-settle.ts";
 import { readStyles } from "../../lib/styles/styles-source.ts";
 import { installLayoutStubs, page } from "./layout-guards-setup.ts";
 

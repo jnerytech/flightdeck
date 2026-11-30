@@ -152,6 +152,6 @@ should rely on them.
 | Contrast | `scripts/test/demo/theme-contrast.test.ts` | The token pair and theme under its ratio. Also any field that draws a border without `border-input`. |
 | Test anchors | `apps/desktop/test/layout/test-anchors.test.tsx` | A `data-testid` with no `testid:` comment, or more of them than `testid-baseline.json` allows. |
 | axe | `bun run demo:shots` | Serious and critical violations, `target-size` included, per print. |
-| Layout guards | `scripts/lib/styles/layout-guards.ts` (#192), in the e2e journeys | Each finding is a rule, a `data-slot` path and a detail, judged against a baseline that only goes down. |
+| Layout guards | `scripts/lib/styles/layout-guards.ts` (#192; its tables, baseline verdict and settle wait are in `layout-measures.ts`, `layout-ratchet.ts` and `layout-settle.ts`, #5299), in the e2e journeys | Each finding is a rule, a `data-slot` path and a detail, judged against a baseline that only goes down. |
 | e2e layout checks | `scripts/e2e/journeys.ts`, `layout()` | Sideways scroll, the end of a list, the summary over the conversation, a split area's tab bar taller than 40 px, the waiting session not at its end, a Needs you line wider than its row. |
 | Prints | `bun run demo:shots` | Both themes and both languages, under `apps/desktop/screenshots/`. Read them; they show what the guards cannot. |

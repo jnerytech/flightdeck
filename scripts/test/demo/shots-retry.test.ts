@@ -7,7 +7,7 @@ import {
   retryTimedOut,
   tooManyRetried,
 } from "../../lib/shots/retry.ts";
-import type { Ratchet } from "../../lib/styles/layout-guards.ts";
+import type { Ratchet } from "../../lib/styles/layout-ratchet.ts";
 
 /** What Playwright throws when a wait runs out: its `name` is `TimeoutError`. */
 function timeout(message = "click: Timeout 30000ms exceeded."): Error {
