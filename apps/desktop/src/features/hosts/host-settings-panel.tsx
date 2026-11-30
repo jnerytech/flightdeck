@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { ApprovalDevicesPanel } from "@/features/approval/ui.ts";
 import { HarnessTemplatesSection } from "@/features/harness/ui.ts";
 import { useT } from "@/i18n/context";
-import { ConfirmDialog } from "@/shared/feedback/index.ts";
+import { ActionButton, ConfirmDialog } from "@/shared/feedback/index.ts";
 import { Panel, Stack } from "@/shared/layout/index.ts";
 import type { AppStore, HostView } from "../../lib/app-store.ts";
 import { hasFeature } from "../../lib/version.ts";
@@ -41,7 +41,8 @@ export function HostSettingsPanel(
     store: AppStore;
     host: HostView;
     hooksSection: ReactNode;
-    onReconnect(): void;
+    /** Resolves when the host has been asked to connect again: the button is busy until then (#5366). */
+    onReconnect(): void | Promise<void>;
     onRemove(): void;
     onOpenAutoApprovals(): void;
   }>,
@@ -61,9 +62,9 @@ export function HostSettingsPanel(
         <SettingsGroup name="connection" shown={has("connection")}>
           <Panel title={t("hostPage.host")}>
             <div className="flex gap-2">
-              <Button variant="outline" onClick={props.onReconnect}>
+              <ActionButton variant="outline" onClick={props.onReconnect}>
                 {t("hostPage.reconnect")}
-              </Button>
+              </ActionButton>
               <Button variant="destructive" onClick={() => setRemoving(true)}>
                 {t("hostPage.remove")}
               </Button>

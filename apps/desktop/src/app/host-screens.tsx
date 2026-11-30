@@ -82,7 +82,7 @@ export function hostScreen(props: ScreenProps, host: HostInfo): ReactNode {
           }
         : {})}
       onRename={(name) => store.roster.rename(host.id, name)}
-      onReconnect={() => void store.roster.reconnect(host.id)}
+      onReconnect={() => store.roster.reconnect(host.id)}
       onPairAgain={(input) => store.roster.pairAgain(host.id, input)}
       onOpenAutoApprovals={() => go({ name: "auto-approvals", host: host.id })}
       onOpenHistory={(f) => go({ name: "history", host: host.id, ...f })}
