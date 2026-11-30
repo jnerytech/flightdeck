@@ -281,6 +281,7 @@ export function HostHealth(
           disabled={unreachable}
           disabledReason={t("hostHealth.checkOffline")}
           onClick={() => {
+            setRefused(null);
             ask(null);
             return props.onCheck();
           }}
