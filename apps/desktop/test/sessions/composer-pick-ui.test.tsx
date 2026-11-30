@@ -42,12 +42,16 @@ const actions = {
   respond: async () => {},
 };
 
-function open(lang: Lang) {
+function open(
+  lang: Lang,
+  prompts?: { list(): Promise<never[]>; fill(key: string): Promise<string> },
+) {
   const words = WORDS[lang];
   render(
     <TContext.Provider value={translator(lang)}>
       <SessionView
         title="s"
+        prompts={prompts as never}
         session={{ ...emptySession(), status: "idle", slashCommands: ["compact", "review"] }}
         actions={actions}
         images
@@ -80,6 +84,34 @@ describe.each(["en", "pt-BR"] as const)("composer picks and drops (%s)", (lang) 
     expect(box().value).toBe("/compact ");
     await settleMaybe(() => document.activeElement === box(), 300);
     expect(document.activeElement === box()).toBe(true);
+  });
+
+  test("a snippet that is still loading does not pull the focus back from where the person went", async () => {
+    let release: (text: string) => void = () => {};
+    const gate = new Promise<string>((resolve) => {
+      release = resolve;
+    });
+    const prompts = {
+      list: async () => [{ key: "host:r", name: "revisar" }] as never[],
+      fill: () => gate,
+    };
+    const { words, box, type } = open(lang, prompts);
+    await type("/rev");
+    await act(async () => {});
+    const option = screen.queryByRole("option", { name: "revisar" }) as HTMLElement;
+    expect(option).not.toBeNull();
+    option.focus();
+    await act(async () => void fireEvent.click(option));
+    // While the host renders the snippet, the person goes to the attach button.
+    const attach = screen.queryByRole("button", {
+      name: lang === "en" ? "Attach image" : "Anexar imagem",
+    });
+    expect(attach).not.toBeNull();
+    (attach as HTMLElement).focus();
+    await act(async () => release("texto do snippet"));
+    expect(box().value).toBe("texto do snippet");
+    expect(document.activeElement === attach).toBe(true);
+    expect(words.box).not.toBe("");
   });
 
   test("the Enter pick keeps the focus in the message box", async () => {
