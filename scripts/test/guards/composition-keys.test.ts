@@ -53,6 +53,25 @@ describe("composition keys: a handler that reads Enter or Escape asks composing(
     expect(sites(source)).toEqual([]);
   });
 
+  test("a guard that comes after the key's own statement does not cover it", () => {
+    const source = [
+      "const a = (e) => {",
+      '  if (e.key === "Enter") submit();',
+      "  if (composing(e.nativeEvent)) return;",
+      "};",
+    ].join("\n");
+    expect(sites(source)).toEqual(['.key === "Enter"']);
+  });
+
+  test("the code of a key, a template string and a list of keys are found", () => {
+    const source = [
+      'const a = (e) => e.code === "NumpadEnter" && go();',
+      "const b = (e) => e.key === `Escape` && go();",
+      'const c = (e) => ["Enter", "Escape"].includes(e.key) && go();',
+    ].join("\n");
+    expect(unguardedKeyHandlers(source)).toHaveLength(3);
+  });
+
   test("a guard in another function does not cover this one", () => {
     const source = [
       "const a = (e) => {",

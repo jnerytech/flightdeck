@@ -294,6 +294,14 @@ describe("board-multi-ui: selecting with the keys and the checks (#1354)", () =>
     expect(selected()).toEqual(["B"]);
   });
 
+  test("a letter key still acts on a card when the browser reports keyCode 229 on it (#5304)", async () => {
+    setup();
+    await ready();
+    titleOf("B")?.focus();
+    await press("x", { keyCode: 229 });
+    expect(selected()).toEqual(["B"]);
+  });
+
   // PR B of #1354: with a selection, s asks to start the selection; it never starts the focused
   // card alone, even one outside the selection. m opens the bar's Move to….
   test("with a selection, s asks to start the selection, not the focused card, and m opens the bar's Move to…", async () => {
