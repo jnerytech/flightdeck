@@ -54,6 +54,7 @@ const OTHER = "__other__";
 type AfterFocus =
   | { kind: "form" }
   | { kind: "edit"; id: string }
+  | { kind: "remove"; id: string }
   | { kind: "gone"; id: string; next: string | null };
 
 /** The element the focus goes to, or null while the list has not caught up with the change. */
@@ -64,12 +65,14 @@ function focusTarget(
 ): HTMLElement | null {
   if (!root) return null;
   const firstField = () => root.querySelector<HTMLElement>("form select, form input");
-  const editOf = (id: string) =>
+  const actionOf = (id: string, action: "edit" | "remove") =>
     Array.from(root.querySelectorAll<HTMLElement>("[data-budget]"))
       .find((row) => row.dataset.budget === id)
-      ?.querySelector<HTMLElement>('[data-action="edit"]') ?? null;
+      ?.querySelector<HTMLElement>(`[data-action="${action}"]`) ?? null;
+  const editOf = (id: string) => actionOf(id, "edit");
   if (focus.kind === "form") return firstField();
   if (focus.kind === "edit") return editOf(focus.id);
+  if (focus.kind === "remove") return actionOf(focus.id, "remove");
   // A removed budget's row is gone once the host's answer is in the list.
   if (budgets.some((b) => b.id === focus.id)) return null;
   return (focus.next ? editOf(focus.next) : null) ?? firstField();
@@ -108,6 +111,8 @@ export function BudgetsSection(
   const rootRef = useRef<HTMLElement>(null);
   /** What the last change did: a polite line on the section, not silence (#3613). */
   const [done, setDone] = useState<string | null>(null);
+  /** What the host said when it refused a change: beside the form for a save, above the list for a remove (#5417). */
+  const [refused, setRefused] = useState<{ at: "form" | "list"; text: string } | null>(null);
   const [focus, setFocus] = useState<AfterFocus | null>(null);
   /** Why the host's projects could not be listed; null while they could, or before the answer. */
   const [lookupFailed, setLookupFailed] = useState<Extract<
@@ -198,6 +203,7 @@ export function BudgetsSection(
   // A change to the form starts something new: the line about the last change goes (#3913).
   const set = (patch: Partial<Draft>) => {
     setDone(null);
+    setRefused(null);
     setDraft({ ...draft, ...patch });
   };
   const save = async () => {
@@ -207,7 +213,8 @@ export function BudgetsSection(
       ...(draft.scope === "project" ? { projectKey: draft.projectKey } : {}),
       action: draft.action,
     };
-    const took =
+    setRefused(null);
+    const why =
       draft.unit === "usd"
         ? await store.budgets.set(hostId, {
             ...common,
@@ -219,8 +226,11 @@ export function BudgetsSection(
             window: draft.unit,
             limitPct: Number(draft.limitPct) / 100,
           });
-    // A refusal keeps the form as it was: the toast says why.
-    if (!took) return;
+    // A refusal keeps the form as it was, with the focus where it is: the form says why (#5417).
+    if (why !== null) {
+      setRefused({ at: "form", text: refusalText(why.code, why.message, t, why) });
+      return;
+    }
     const label = budgetLabel(
       {
         scope: draft.scope,
@@ -277,6 +287,7 @@ export function BudgetsSection(
                   </InlineNotice>
                 )}
               </output>
+              {refused?.at === "list" && <InlineNotice tone="error">{refused.text}</InlineNotice>}
               {lookupFailed && (
                 <ErrorState
                   message={t("budgetsUi.projectsFailed", {
@@ -327,6 +338,7 @@ export function BudgetsSection(
                                 data-action="edit"
                                 onClick={() => {
                                   setDone(null);
+                                  setRefused(null);
                                   setDraft(draftOf(budget));
                                   setFocus({ kind: "form" });
                                 }}
@@ -337,6 +349,7 @@ export function BudgetsSection(
                                 variant="ghost"
                                 size="sm"
                                 aria-label={t("budgetsUi.remove", { label: rowName(budget) })}
+                                data-action="remove"
                                 onClick={() => setRemoving(budget)}
                               >
                                 {t("budgetsUi.removeShort")}
@@ -509,6 +522,9 @@ export function BudgetsSection(
                       )}
                     </Field>
                   </Grid>
+                  {refused?.at === "form" && (
+                    <InlineNotice tone="error">{refused.text}</InlineNotice>
+                  )}
                   <FormActions
                     submit={t(editing ? "budgetsUi.save" : "budgetsUi.create")}
                     busy={saving.busy}
@@ -519,6 +535,7 @@ export function BudgetsSection(
                           cancel: t("budgetsUi.cancelEdit"),
                           onCancel: () => {
                             setDone(null);
+                            setRefused(null);
                             // The Cancel button leaves with the edit: the focus goes to the row's Edit (#5390).
                             if (draft.id) setFocus({ kind: "edit", id: draft.id });
                             setDraft(EMPTY);
@@ -540,7 +557,14 @@ export function BudgetsSection(
           onConfirm={async () => {
             const gone = removing;
             setRemoving(null);
-            if (!(await store.budgets.remove(hostId, gone))) return;
+            setRefused(null);
+            const why = await store.budgets.remove(hostId, gone);
+            if (why !== null) {
+              // The row stays: its Remove takes the focus back from the closed dialog.
+              setRefused({ at: "list", text: refusalText(why.code, why.message, t, why) });
+              setFocus({ kind: "remove", id: gone.id });
+              return;
+            }
             const at = visible.findIndex((b) => b.id === gone.id);
             // A budget the list does not show (the client changed meanwhile) leaves the focus where it is.
             const next = at < 0 ? undefined : (visible[at + 1] ?? visible[at - 1]);

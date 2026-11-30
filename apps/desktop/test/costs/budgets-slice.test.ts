@@ -23,6 +23,8 @@ const budget = (id: string, createdAt: string, extra: Partial<Budget> = {}) =>
     ...extra,
   }) as Budget;
 
+const refusal = { ok: false as const, code: "invalid", message: "No" };
+
 /** A slice over a bare state, with a host that answers from the given budget (null: it refuses). */
 function slice(answer: Budget | null = null) {
   let state = initialBudgetsState();
@@ -33,9 +35,9 @@ function slice(answer: Budget | null = null) {
     update: (patch) => {
       state = { ...state, ...patch };
     },
-    set: async () => answer,
-    setQuota: async () => answer,
-    remove: async () => (answer ? undefined : null),
+    set: async () => (answer ? { ok: true as const, data: answer } : refusal),
+    setQuota: async () => (answer ? { ok: true as const, data: answer } : refusal),
+    remove: async () => (answer ? { ok: true as const, data: undefined } : refusal),
     hostName: (hostId) => (hostId === "h1" ? "Casa" : undefined),
     feed: (host, label, percent, limit) => fed.push(`${host.name}|${label}|${percent}|${limit}`),
     notify: (n, route) => notified.push({ ...n, host: route.host, projectKey: route.projectKey }),
@@ -62,9 +64,15 @@ describe("the budgets slice", () => {
 
   test("a host that refuses changes nothing; a removal drops the budget from the list", async () => {
     const refused = slice(null);
-    await refused.slice.setQuota("h1", {} as never);
-    await refused.slice.remove("h1", budget("b1", "2026-01-01"));
+    const said = [
+      await refused.slice.set("h1", {} as never),
+      await refused.slice.setQuota("h1", {} as never),
+      await refused.slice.remove("h1", budget("b1", "2026-01-01")),
+    ];
     expect(refused.state().budgets).toEqual({});
+    // Each refusal comes back as the host sent it, for the panel to word (#5417).
+    expect(said).toEqual([refusal, refusal, refusal]);
+    expect(await slice(budget("b9", "2026-01-01")).slice.set("h1", {} as never)).toBeNull();
     const s = slice(budget("b1", "2026-01-01"));
     s.slice.replace("h1", [budget("b1", "2026-01-01"), budget("b2", "2026-02-01")]);
     await s.slice.remove("h1", budget("b1", "2026-01-01"));

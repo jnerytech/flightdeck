@@ -13,9 +13,9 @@ export function wireBudgets(
   return new BudgetsSlice({
     state: () => kernel.state(),
     update: (patch) => kernel.update(patch),
-    set: (hostId, input) => kernel.hostCommand(hostId, "budget.set", input),
-    setQuota: (hostId, input) => kernel.hostCommand(hostId, "budget.setQuota", input),
-    remove: (hostId, id) => kernel.hostCommand(hostId, "budget.remove", { id }),
+    set: (hostId, input) => kernel.hostRequest(hostId, "budget.set", input),
+    setQuota: (hostId, input) => kernel.hostRequest(hostId, "budget.setQuota", input),
+    remove: (hostId, id) => kernel.hostRequest(hostId, "budget.remove", { id }),
     hostName: (hostId) => kernel.state().hosts.find((h) => h.id === hostId)?.name,
     feed: deps.feed,
     notify: deps.notify,
