@@ -62,20 +62,17 @@ describe("board-sync-long-text: a long word of the provider wraps inside the dia
   test("the last problem and the linked board's title wrap", async () => {
     const dialog = await openDialog(linked);
     await waitFor(() => expect(dialog.queryByText(/problem-x/)).not.toBeNull());
-    expect({
-      problem: wraps(dialog.getByText(/problem-x/)),
-      title: wraps(dialog.getByText(/title-x/)),
-    }).toEqual({ problem: true, title: true });
+    const problem = wraps(dialog.getByText(/problem-x/));
+    const title = wraps(dialog.getByText(/title-x/));
+    expect({ problem, title }).toEqual({ problem: true, title: true });
   });
 
   test("a status name wraps inside its box and the box does not shrink under the select", async () => {
     const dialog = await openDialog(linked);
     await waitFor(() => expect(dialog.queryByText(/^status-x/)).not.toBeNull());
     const name = dialog.getByText(/^status-x/);
-    expect({ wraps: wraps(name), keeps: name.className.includes("shrink-0") }).toEqual({
-      wraps: true,
-      keeps: true,
-    });
+    const found = { wraps: wraps(name), keeps: name.className.includes("shrink-0") };
+    expect(found).toEqual({ wraps: true, keeps: true });
   });
 
   test("a board's title and owner in the list to link wrap", async () => {
