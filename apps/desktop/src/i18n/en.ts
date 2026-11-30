@@ -429,6 +429,9 @@ export const en: Dictionary = {
     showAutomated: "Show them",
     automatedTag: "automated",
     list: "History sessions",
+    /** Said by the status line once a read of the list ends (#5378). */
+    found: { one: "{n} session", other: "{n} sessions" },
+    foundNone: "No sessions",
   },
   ...plugins,
   quotaCharts: {
