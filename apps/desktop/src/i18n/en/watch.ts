@@ -47,6 +47,9 @@ export const watch = {
       "Resume the automatic approval in {session}? It was suspended because: {reason}.",
   },
   watchSettingsUi: {
+    loading: "Loading the watch settings",
+    loadFailed: "Could not read this project's watch settings.",
+    retry: "Try again",
     title: "Watch and fix PRs · {host}",
     noProjects: "This host has no projects",
     enabled: "Watch PRs by default",

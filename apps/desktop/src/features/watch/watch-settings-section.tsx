@@ -3,7 +3,7 @@ import { useCallback, useEffect, useId, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { useT } from "@/i18n/context";
 import type { AppStore } from "@/lib/app-store";
-import { ActionButton } from "@/shared/feedback/index.ts";
+import { ActionButton, InlineNotice } from "@/shared/feedback/index.ts";
 import { Field, FieldRow, Grid, Inline, Panel, Stack } from "@/shared/layout/index.ts";
 import {
   loopProblemsOf,
@@ -30,9 +30,17 @@ function ProjectWatchSettings(
     setSaved(settings);
     setDraft(watchDraftOf(settings));
   }, []);
-  useEffect(() => {
-    void store.prWatch.settings(hostId, project.id).then(keep);
+  // The read of the settings: a refusal (null) is told apart from a read still out, and can be asked again (#5302).
+  const [failed, setFailed] = useState(false);
+  const read = useCallback(async () => {
+    setFailed(false);
+    const settings = await store.prWatch.settings(hostId, project.id);
+    keep(settings);
+    if (!settings) setFailed(true);
   }, [store, hostId, project.id, keep]);
+  useEffect(() => {
+    void read();
+  }, [read]);
   const set = (patch: Partial<typeof draft>) => setDraft({ ...draft, ...patch });
   const problem = validateWatchDraft(draft, t);
   const loopProblems = loopProblemsOf(draft, t);
@@ -42,7 +50,25 @@ function ProjectWatchSettings(
     keep(settings);
     if (settings) store.success(t("watchSettingsUi.saved"));
   };
-  if (saved === null) return <h4 className="font-medium text-sm">{project.name}</h4>;
+  if (saved === null) {
+    return (
+      <Stack gap={2}>
+        <h4 className="font-medium text-sm">{project.name}</h4>
+        {failed ? (
+          <>
+            <InlineNotice tone="error">{t("watchSettingsUi.loadFailed")}</InlineNotice>
+            <Inline>
+              <ActionButton variant="outline" size="sm" onClick={read}>
+                {t("watchSettingsUi.retry")}
+              </ActionButton>
+            </Inline>
+          </>
+        ) : (
+          <output className="text-muted-foreground text-sm">{t("watchSettingsUi.loading")}</output>
+        )}
+      </Stack>
+    );
+  }
   const changed = watchDraftChanged(draft, saved);
   return (
     // A group named by the project, so every control is read inside it (#3864).

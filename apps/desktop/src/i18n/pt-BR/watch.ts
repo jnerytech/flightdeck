@@ -46,6 +46,9 @@ export const watch = {
       "Reativar a aprovação automática em {session}? Ela foi suspensa porque: {reason}.",
   },
   watchSettingsUi: {
+    loading: "Carregando as configurações de vigília",
+    loadFailed: "Não foi possível ler as configurações de vigília deste projeto.",
+    retry: "Tentar de novo",
     title: "Vigiar e consertar PRs · {host}",
     noProjects: "Este host não tem projetos",
     enabled: "Vigiar PRs por padrão",
