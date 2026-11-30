@@ -197,7 +197,7 @@ export function BoardSyncControl(
                           checked={picked === candidate.id}
                           onChange={() => setPicked(candidate.id)}
                         />
-                        <span className="text-sm">
+                        <span className="min-w-0 wrap-anywhere text-sm">
                           {candidate.title} ({candidate.owner})
                         </span>
                       </label>
@@ -217,7 +217,7 @@ export function BoardSyncControl(
             {status?.linked && (
               <>
                 <section className="find-block">
-                  <p className="font-medium text-sm">
+                  <p className="wrap-anywhere font-medium text-sm">
                     {t("boardSyncUi.linked", { title: status.boardTitle ?? "" })}
                   </p>
                   <p className="text-muted-foreground text-xs">
@@ -235,7 +235,7 @@ export function BoardSyncControl(
                     </p>
                   )}
                   {status.lastError && (
-                    <p className="text-xs">
+                    <p className="wrap-anywhere text-xs">
                       {t("boardSyncUi.lastError", { error: status.lastError })}
                     </p>
                   )}
@@ -254,7 +254,7 @@ export function BoardSyncControl(
                   <p className="text-muted-foreground text-xs">{t("boardSyncUi.mapHint")}</p>
                   {(status.statusOptions ?? []).map((name) => (
                     <div key={name} className="flex items-center gap-2">
-                      <span className="w-32 text-sm">{name}</span>
+                      <span className="w-32 shrink-0 wrap-anywhere text-sm">{name}</span>
                       <NativeSelect
                         aria-label={name}
                         value={draft[name] ?? ""}
@@ -351,7 +351,7 @@ export function CardSyncLog(props: Readonly<{ store: AppStore; hostId: string; c
       )}
       <ul className="flex flex-col gap-1">
         {entries.map((entry, i) => (
-          <li key={keys[i]} className="text-xs">
+          <li key={keys[i]} className="wrap-anywhere text-xs">
             {logLine(entry, t)}
           </li>
         ))}
