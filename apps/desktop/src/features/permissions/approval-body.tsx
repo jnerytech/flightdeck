@@ -3,6 +3,7 @@ import type { ReactNode, RefObject } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { T } from "@/i18n/index";
+import { cn } from "@/lib/utils";
 import { ActionButton } from "@/shared/feedback/index.ts";
 import { uniqueKeys } from "@/shared/lib/index.ts";
 import { Markdown } from "@/shared/markdown/index.ts";
@@ -18,6 +19,27 @@ const LINE_TONE = {
   " ": "text-muted-foreground",
 } as const;
 
+/** A block of preformatted text that scrolls: a tab stop with a name, so the keyboard can read it to the end (#5053). */
+export function ScrollBlock(
+  props: Readonly<{ name: string; className: string; children: ReactNode }>,
+) {
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: the block keeps its <pre> (whitespace); a region is what lets it carry the name
+    <pre // NOSONAR: a native section element cannot hold the pre's whitespace; the region role is what lets it carry the name
+      role="region"
+      aria-label={props.name}
+      // biome-ignore lint/a11y/noNoninteractiveTabindex: a block that scrolls takes focus, so the keyboard reaches it
+      tabIndex={0} // NOSONAR: a region that scrolls must take focus, or the keyboard cannot scroll it (axe scrollable-region-focusable)
+      className={cn(
+        "rounded-md bg-muted font-mono text-xs focus-visible:outline-2 focus-visible:outline-ring",
+        props.className,
+      )}
+    >
+      {props.children}
+    </pre>
+  );
+}
+
 function Body({
   view,
   t,
@@ -30,9 +52,9 @@ function Body({
   if (view.kind === "bash") {
     return (
       <div className="flex flex-col gap-2">
-        <pre className="overflow-x-auto rounded-md bg-muted p-3 font-mono text-xs">
+        <ScrollBlock name={t("approval.commandBox")} className="overflow-x-auto p-3">
           <code>{view.command}</code>
-        </pre>
+        </ScrollBlock>
         {view.description && <p className="break-words text-sm">{view.description}</p>}
         {view.cwd && (
           <p className="flex items-center gap-1 text-muted-foreground text-xs">
@@ -63,12 +85,15 @@ function Body({
     return (
       <div className="flex flex-col gap-2">
         <p className="break-all font-mono text-sm">{view.path}</p>
-        <pre className="max-h-64 overflow-auto rounded-md bg-muted p-3 font-mono text-xs">
+        <ScrollBlock
+          name={t("approval.changeBox", { path: view.path })}
+          className="max-h-64 overflow-auto p-3"
+        >
           {keyed.map(({ id, line }) => (
             <div key={id} className={LINE_TONE[line.op]}>{`${line.op} ${line.text}`}</div>
           ))}
           {view.lines.length > MAX_LINES && <div className="text-muted-foreground">…</div>}
-        </pre>
+        </ScrollBlock>
       </div>
     );
   }
