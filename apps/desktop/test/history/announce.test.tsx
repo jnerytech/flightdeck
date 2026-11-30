@@ -1,11 +1,10 @@
 import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
-import { liveScreen, registerDom } from "../dom.ts";
+import { registerDom } from "../dom.ts";
 import { memoryPlatform } from "../fixtures.ts";
 import { settleMaybe, waiter } from "../wait.ts";
 
 registerDom();
-const { cleanup, render, within } = await import("@testing-library/react");
-const screen = liveScreen(within);
+const { cleanup, render } = await import("@testing-library/react");
 const { AppStore } = await import("../../src/lib/app-store.ts");
 const { HistoryList } = await import("../../src/features/history/history-list.tsx");
 const { TContext } = await import("../../src/i18n/context.tsx");
@@ -81,7 +80,7 @@ describe.each([
 
   test("a read that has not answered says nothing yet", async () => {
     await open(language, null);
-    await settle(() => screen.queryByRole("status") !== null);
+    await settle(() => document.querySelector('[aria-busy="true"]') !== null);
     expect(said()).toBe("");
   });
 });
