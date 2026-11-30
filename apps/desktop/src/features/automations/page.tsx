@@ -254,6 +254,8 @@ export function AutomationsPage(
             retryLabel={t("automationsUi.retry")}
             onRetry={() => {
               focusPageTitle();
+              // The alert goes while the host answers, so the page shows it is reading and a second press finds no button (#5199).
+              setFailed(null);
               void load();
             }}
           />
