@@ -77,6 +77,15 @@ test("a table's row head that holds a name wraps and stays inside a bounded cell
   }).toEqual({ wraps: true, breaks: true, bounded: true });
 });
 
+test("a name cell keeps a floor of at least 8rem, so an ordinary name wraps at its spaces and not inside a word (#5387)", () => {
+  const css = readFileSync(resolve(import.meta.dir, "../../src/styles/layout.css"), "utf8");
+  const rule = /th\[data-name-cell\]\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+  // `overflow-wrap: anywhere` drops the cell's minimum content width to one character, so without a floor the
+  // pinned column shrinks to the width of its header.
+  const floor = Number(/min-width:\s*([\d.]+)rem/.exec(rule)?.[1] ?? 0);
+  expect(floor >= 8).toBe(true);
+});
+
 for (const lang of ["en", "pt-BR"] as const) {
   const t = translator(lang);
   const wrap = (node: React.ReactNode) => (
