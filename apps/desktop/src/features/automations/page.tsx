@@ -131,6 +131,8 @@ export function AutomationsPage(
   const guarded = async (key: string, work: () => Promise<void>) => {
     if (inFlight.current.has(key)) return;
     inFlight.current.add(key);
+    // An old answer must not describe the page this request is about to change, and a repeat of it is announced again.
+    setSaid(null);
     if (!key.startsWith("remove:")) refocus.current.add(key);
     setBusy(new Set(inFlight.current));
     try {
