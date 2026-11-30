@@ -46,14 +46,27 @@ export function draftOf(budget: Budget): Draft {
   };
 }
 
-/** What stops the form from saving, or `null` when it can be saved. */
-export function missingOf(draft: Draft, t: T): string | null {
+/** Why the limit is not one the host takes, or `null` when it is. */
+function limitIssue(draft: Draft, t: T): string | null {
   const byShare = draft.unit !== "usd";
   const limit = Number(byShare ? draft.limitPct : draft.limitUsd);
   if (byShare && (draft.limitPct.trim() === "" || !(limit >= MIN_PCT && limit <= 100))) {
     return t("budgetsUi.pctNeeded");
   }
   if (Number.isNaN(limit) || limit <= 0) return t("budgetsUi.limitNeeded");
+  return null;
+}
+
+/** What is wrong with a limit the person has typed; an empty field is not accused (#5392). */
+export function limitErrorOf(draft: Draft, t: T): string | null {
+  const typed = draft.unit === "usd" ? draft.limitUsd : draft.limitPct;
+  return typed.trim() === "" ? null : limitIssue(draft, t);
+}
+
+/** What stops the form from saving, or `null` when it can be saved. */
+export function missingOf(draft: Draft, t: T): string | null {
+  const limit = limitIssue(draft, t);
+  if (limit) return limit;
   if (draft.scope === "project" && draft.projectKey.trim() === "") {
     return t("budgetsUi.projectNeeded");
   }
