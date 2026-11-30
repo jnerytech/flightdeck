@@ -19,6 +19,7 @@ export function ResumePanel(props: Readonly<{ store: AppStore; host: HostView }>
       <p className="text-muted-foreground text-xs">{t("resumeOffer.autoHint")}</p>
       <span className="inline-flex items-center gap-2 text-sm">
         <Switch
+          className="hit-switch"
           aria-label={t("resumeOffer.auto")}
           checked={store.sessions.autoResume(host.id)}
           onCheckedChange={(on) => store.sessions.setAutoResume(host.id, on)}
