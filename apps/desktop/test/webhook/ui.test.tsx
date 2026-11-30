@@ -361,8 +361,8 @@ describe("webhook-ui", () => {
     expect(screen.queryByText(refused)).toBeNull();
   });
 
-  // The refusal belongs to the form that was saved: loading another form (Cancel, or the Edit of
-  // another row) must not keep saying it, as the removal above already does.
+  // The refusal belongs to the form that was saved: loading another form (here Cancel; the Edit of
+  // another row goes through the same load) must not keep saying it, as the removal above does.
   test.each([
     ["en", "Cancel"],
     ["pt-BR", "Cancelar"],
