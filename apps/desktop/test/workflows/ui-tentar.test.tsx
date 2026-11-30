@@ -172,6 +172,29 @@ describe.each(["en", "pt-BR"] as const)("the Workflows page, a refused load (%s)
     expect(loads.every((a) => JSON.stringify(a.options) === '{"retry":false}')).toBe(true);
   });
 
+  test("Try again after a refused refresh shows the loading state while the list stays", async () => {
+    let answerRetry: (value: unknown) => void = () => {};
+    await page(lang, (type, nth) => {
+      if (type === "workflow.list") {
+        if (nth === 1) return { workflows: [WORKFLOW] };
+        if (nth === 2) return null;
+        return new Promise((resolve) => {
+          answerRetry = resolve;
+        });
+      }
+      return { ...WORKFLOW, trusted: true };
+    });
+    await settle(() => screen.queryByRole("listitem", { name: w.item }) !== null);
+    await click(w.trust);
+    await click(w.confirm);
+    await act(async () => {});
+    await click(w.retry);
+    expect(screen.queryByRole("status", { name: w.loading }) !== null).toBe(true);
+    expect(screen.queryByRole("button", { name: w.retry }) === null).toBe(true);
+    await act(async () => answerRetry({ workflows: [WORKFLOW] }));
+    expect(screen.queryByRole("status", { name: w.loading }) === null).toBe(true);
+  });
+
   test("a refused template list is an alert with Try again, which loads the templates", async () => {
     await page(lang, (type, nth) => {
       if (type === "workflow.list") return { workflows: [] };

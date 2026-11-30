@@ -139,6 +139,23 @@ describe.each(["en", "pt-BR"] as const)("the Automations page, a refused load (%
     expect(screen.queryByRole("button", { name: w.retry }) !== null).toBe(true);
   });
 
+  test("Try again after a refused workflow list shows the loading state while the automations stay", async () => {
+    let answerRetry: (value: unknown) => void = () => {};
+    await page(lang, (type, nth) => {
+      if (type === "automation.list") return { automations: [AUTOMATION] };
+      if (nth === 1) return null;
+      return new Promise((resolve) => {
+        answerRetry = resolve;
+      });
+    });
+    await click(w.retry);
+    expect(screen.queryByRole("status", { name: w.loading }) !== null).toBe(true);
+    expect(screen.queryByRole("listitem", { name: w.row }) !== null).toBe(true);
+    await act(async () => answerRetry({ workflows: [] }));
+    await settle(() => screen.queryByRole("status", { name: w.loading }) === null);
+    expect(screen.queryByRole("alert") === null).toBe(true);
+  });
+
   test("a refused workflow list is an alert that names the workflows, and the automations stay", async () => {
     await page(lang, (type) => (type === "automation.list" ? { automations: [AUTOMATION] } : null));
     await settle(() => screen.queryByRole("listitem", { name: w.row }) !== null);
