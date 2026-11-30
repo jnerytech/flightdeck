@@ -40,21 +40,28 @@
 }
 
 /*
- * A switch is a 24 px box whose padding is not painted, so its track keeps its 18 px look. It is
- * not in the base layer: the Switch's own utilities (`border`, `shadow-xs`) would win over it.
+ * A switch is a 24 px box whose transparent border is not painted, so its track keeps its look:
+ * the border above and below is what the track leaves of 24 px, the 1 px padding at the sides is
+ * the inset its thumb had from the old border. It is not in the base layer: the Switch's own
+ * utilities (`border`, `shadow-xs`) would win over it.
  */
 [data-slot="switch"] {
   min-height: 1.5rem;
-  border-block-width: 0;
-  box-shadow: none;
-  background-clip: content-box;
+  border-inline-width: 0;
+  padding-inline: 1px;
+  background-clip: padding-box;
 }
 
-/* The padding is what the track's own height (the default 1.15 rem, the small 0.875 rem) leaves of 1.5 rem. */
+/* The resting shadow goes with the padding; a focused switch keeps its ring, which is a shadow too. */
+[data-slot="switch"]:not(:focus-visible) {
+  box-shadow: none;
+}
+
+/* Whole px: a border is snapped to the pixel, a padding is not. The default track is 1.15 rem (about 18 px), the small one 0.875 rem. */
 [data-slot="switch"][data-size="default"] {
-  padding-block: 0.175rem;
+  border-block-width: 0.1875rem;
 }
 
 [data-slot="switch"][data-size="sm"] {
-  padding-block: 0.3125rem;
+  border-block-width: 0.3125rem;
 }
