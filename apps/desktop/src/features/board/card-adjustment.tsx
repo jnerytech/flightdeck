@@ -75,7 +75,7 @@ function runState(
   return run.startedAt ? "cardUi.runActive" : "cardUi.runQueued";
 }
 
-/** Every run of the card, oldest first: its number, when it was queued and where it stands. */
+/** Every run of the card, oldest first: its number, when it was queued and where it stands; a line when it never ran. */
 export function CardRuns(
   props: Readonly<{ runs: Card["runs"]; formatDateTime(iso: string): string }>,
 ) {
@@ -83,16 +83,20 @@ export function CardRuns(
   return (
     <section className="flex flex-col gap-2">
       <h3 className="font-semibold text-sm">{t("cardUi.runs")}</h3>
-      <ul
-        aria-label={t("cardUi.runs")}
-        className="flex flex-col gap-1 text-muted-foreground text-xs"
-      >
-        {props.runs.map((run, i) => (
-          <li key={run.queuedAt} className="tabular-nums">
-            {[`#${i + 1}`, props.formatDateTime(run.queuedAt), t(runState(run))].join(" · ")}
-          </li>
-        ))}
-      </ul>
+      {props.runs.length === 0 ? (
+        <p className="text-muted-foreground text-xs">{t("cardUi.noRuns")}</p>
+      ) : (
+        <ul
+          aria-label={t("cardUi.runs")}
+          className="flex flex-col gap-1 text-muted-foreground text-xs"
+        >
+          {props.runs.map((run, i) => (
+            <li key={run.queuedAt} className="tabular-nums">
+              {[`#${i + 1}`, props.formatDateTime(run.queuedAt), t(runState(run))].join(" · ")}
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }
