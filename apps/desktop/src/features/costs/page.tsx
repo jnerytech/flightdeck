@@ -18,7 +18,7 @@ import { CostsFilters } from "./costs-filters.tsx";
 import { CostsNotices } from "./costs-parts.tsx";
 import { CostsBreakdowns, CostsTopSessions, CostsTotals } from "./costs-report.tsx";
 import { DayChart } from "./day-chart.tsx";
-import { daysBetween, type Period, periodRange, projectLabel } from "./domain/costs.ts";
+import { daysBetween, type Period, periodRange, projectLabel, usd } from "./domain/costs.ts";
 import {
   costsHosts,
   hostsOffering,
@@ -248,6 +248,14 @@ export const CostsPage = memo(function CostsPage(props: {
         {refreshing && (
           <output className="text-muted-foreground text-xs">{t("costsUi.refreshing")}</output>
         )}
+        {/* Always in the page, so what a read found is announced when it lands (#5444). */}
+        <output data-slot="costs-live" className="sr-only">
+          {summary !== null && !pending && !unanswered
+            ? empty
+              ? t("costsUi.liveEmpty")
+              : t("costsUi.live", { total: usd(summary.totals.costUsd, t.lang) })
+            : ""}
+        </output>
         {empty && projectKey && (
           <InlineNotice tone="info">
             <span>{t("scope.projectEmpty", { project: projectName(projectKey) })} </span>
