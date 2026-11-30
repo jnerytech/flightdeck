@@ -295,4 +295,34 @@ describe.each(["en", "pt-BR"] as const)("the Maintenance panel (%s)", (lang) => 
     });
     await settle(() => clean()?.getAttribute("aria-busy") !== "true");
   });
+
+  test("a Simulate that answers while a real cleanup is out leaves Clean busy (#5359)", async () => {
+    const releases: Array<(counts: Record<string, number>) => void> = [];
+    const { asked } = await section(lang, (type) =>
+      type === "maintenance.status"
+        ? STATUS
+        : new Promise<Record<string, number>>((resolve) => {
+            releases.push(resolve);
+          }),
+    );
+    await click(w.clean);
+    await confirmClean(w.clean);
+    await settle(() => releases.length === 1);
+    await click(w.dry);
+    await settle(() => releases.length === 2);
+    const clean = () => screen.queryByRole("button", { name: w.clean });
+    // The first prune is the real cleanup, the second the simulation.
+    await act(async () => {
+      releases[1]?.({ events: 5 });
+    });
+    await settle(
+      () => screen.queryByRole("button", { name: w.dry })?.getAttribute("aria-busy") !== "true",
+    );
+    expect(clean()?.getAttribute("aria-busy")).toBe("true");
+    await act(async () => {
+      releases[0]?.({ events: 3 });
+    });
+    await settle(() => clean()?.getAttribute("aria-busy") !== "true");
+    expect(asked.filter((a) => a.type === "maintenance.prune")).toHaveLength(2);
+  });
 });

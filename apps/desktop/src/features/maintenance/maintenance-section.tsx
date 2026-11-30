@@ -73,7 +73,8 @@ export function MaintenanceSection(props: Readonly<{ store: AppStore; hostId: st
       counts = await store.hostCommand(hostId, "maintenance.prune", { dryRun }, { retry: false });
       await refresh();
     } finally {
-      setCleaning(false);
+      // Only the real cleanup set it: a simulation ending first must not free Clean up (#5359).
+      if (!dryRun) setCleaning(false);
     }
     if (counts) {
       setResult(
