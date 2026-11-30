@@ -39,7 +39,7 @@ export const inbox = {
     markedUnread: "Marcada como não lida: {title}",
     dismissed: "Descartada: {title}",
     unsaved:
-      "Não salvo: o navegador não quis guardar estas notificações; elas valem até fechar o app.",
+      "Não salvo: este dispositivo não guardou sua última alteração; ela vale só até fechar o app.",
     notDone: "Não feito: {reason}",
     asks: "Pergunta: {question}",
     keys: "A aprova · N nega",

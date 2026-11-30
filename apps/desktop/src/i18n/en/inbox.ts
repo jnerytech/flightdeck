@@ -40,7 +40,7 @@ export const inbox = {
     markedUnread: "Marked as unread: {title}",
     dismissed: "Dismissed: {title}",
     unsaved:
-      "Not saved: the browser would not keep these notifications, so they last until the app closes.",
+      "Not saved: this device would not keep your last change, so it lasts only until the app closes.",
     notDone: "Not done: {reason}",
     asks: "Asks: {question}",
     keys: "A approves · N denies",
