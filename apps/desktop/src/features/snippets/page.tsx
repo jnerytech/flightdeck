@@ -233,6 +233,11 @@ export const SnippetsPage = memo(function SnippetsPage(props: {
       action: <Button onClick={() => setEditing("new")}>{t("snippets.emptyAction")}</Button>,
     };
   };
+  /** What a screen reader hears once a read ends: how many snippets, or why there is none. A refusal speaks through its own alert (#5426). */
+  const outcome = (): string => {
+    if (loading || failed || !cards) return "";
+    return cards.length > 0 ? t("snippets.found", { n: cards.length }) : emptyStateFor().title;
+  };
   return (
     <Page
       title={t("snippets.title")}
@@ -348,6 +353,10 @@ export const SnippetsPage = memo(function SnippetsPage(props: {
           )}
         </div>
       )}
+      {/* Always in the page, so the text that comes after a read is announced (#5426). */}
+      <output data-slot="snippets-live" className="sr-only">
+        {outcome()}
+      </output>
       <div ref={retryFocus.holder}>
         {loading && <LoadingState label={t("snippets.loading")} />}
         {failed && (

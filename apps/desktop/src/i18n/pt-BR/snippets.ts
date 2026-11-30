@@ -14,6 +14,8 @@ export const snippets = {
     noMatch: "Nenhum snippet combina com a busca ou o tipo.",
     clearFilters: "Limpar filtros",
     list: "Snippets",
+    /** Said by the status line once a read of the list ends (#5426). */
+    found: { one: "{n} snippet", other: "{n} snippets" },
     project: "Projeto",
     hostOnly: "Só do host",
     globals: "Globais (deste app)",
