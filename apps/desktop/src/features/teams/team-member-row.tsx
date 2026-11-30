@@ -1,6 +1,6 @@
 import type { TeamMember } from "@flightdeck/protocol";
 import { Copy } from "lucide-react";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -72,6 +72,14 @@ export function TeamMemberRow(
       },
       t,
     ) ?? member.name;
+  // The state is plain text, so a change is said by an output that was in the row before it (#5451).
+  const seenState = useRef(member.sessionState);
+  const [changedTo, setChangedTo] = useState<string | null>(null);
+  useEffect(() => {
+    if (seenState.current === member.sessionState) return;
+    seenState.current = member.sessionState;
+    setChangedTo(member.sessionState);
+  }, [member.sessionState]);
   // A report time the app cannot read shows the report without an age.
   const parsedAt = props.report ? Date.parse(props.report.at) : Number.NaN;
   const reportedAt = Number.isNaN(parsedAt) ? null : parsedAt;
@@ -110,6 +118,13 @@ export function TeamMemberRow(
           )}
         </div>
         <div data-slot="member-end" className="member-end">
+          <output data-slot="member-state" className="sr-only">
+            {changedTo &&
+              t("teamsUi.memberState", {
+                name: label,
+                state: t(`teamsUi.sessionStates.${changedTo}`),
+              })}
+          </output>
           {member.sessionState ? (
             <span className="text-muted-foreground">
               {t(`teamsUi.sessionStates.${member.sessionState}`)}

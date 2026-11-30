@@ -180,6 +180,7 @@ export const personas = {
     states: { active: "Active", paused: "Paused", closed: "Closed" },
     pausedByQuota: "paused by the quota",
     sessionStates: { running: "Running", waiting: "Needs you", idle: "Idle", ended: "Ended" },
+    memberState: "{name}: {state}",
     noSessionYet: "Waiting for a session",
     coordinator: "coordinator",
     worker: "worker",
