@@ -409,17 +409,21 @@ describe.each(["en", "pt-BR"] as const)("palette status (%s)", (lang) => {
     const lines = () => [...document.querySelectorAll<HTMLElement>("output:not([data-slot])")];
     const before = lines();
     const emptyBefore = before.length === 2 && before.every((line) => line.textContent === "");
+    // Empty, they stay in the page for a screen reader but take no room; filled, they are in sight.
+    const unseenBefore =
+      before.length === 2 && before.every((l) => l.classList.contains("sr-only"));
     await type(lang, "zzzz");
     const after = lines();
     expect({
       emptyBefore,
-      takeNoRoom:
-        before.length === 2 && before.every((line) => line.classList.contains("empty:hidden")),
+      unseenBefore,
+      seenAfter: after.length === 2 && after.every((line) => !line.classList.contains("sr-only")),
       sameElements: after.length === 2 && after.every((line, i) => line === before[i]),
       texts: after.map((line) => line.textContent),
     }).toEqual({
       emptyBefore: true,
-      takeNoRoom: true,
+      unseenBefore: true,
+      seenAfter: true,
       sameElements: true,
       texts: [WORDS[lang].unread, WORDS[lang].notConnected],
     });
