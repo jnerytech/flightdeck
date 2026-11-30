@@ -34,7 +34,13 @@ export function AgentContext(
     const mine = ++asked.current;
     setFailed(false);
     setBudget(null);
-    const result = await store.hostCommand(hostId, "memory.budget", { projectId });
+    // The tab has its own Try again: a toast retry would ask again and drop the answer (#5212).
+    const result = await store.hostCommand(
+      hostId,
+      "memory.budget",
+      { projectId },
+      { retry: false },
+    );
     if (mine !== asked.current) return;
     if (result) setBudget(result);
     else setFailed(true);

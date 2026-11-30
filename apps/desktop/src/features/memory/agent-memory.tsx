@@ -72,7 +72,8 @@ export function AgentMemory(
   const retryFocus = useRetryFocus();
 
   const load = useCallback(async () => {
-    const listed = await store.hostCommand(hostId, "memory.list", { projectId });
+    // The list pane has its own Try again: a toast retry would ask again and drop the answer (#5211).
+    const listed = await store.hostCommand(hostId, "memory.list", { projectId }, { retry: false });
     if (listed) {
       setFiles(listed.files);
       setExists(listed.exists);

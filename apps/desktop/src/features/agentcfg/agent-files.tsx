@@ -421,7 +421,13 @@ export function AgentFiles(
   const retryFocus = useRetryFocus();
   const load = useCallback(async () => {
     setFailed(false);
-    const result = await store.hostCommand(hostId, "agentcfg.list", { projectId, kind });
+    // The panel has its own Try again: a toast retry would ask again and drop the answer (#5210).
+    const result = await store.hostCommand(
+      hostId,
+      "agentcfg.list",
+      { projectId, kind },
+      { retry: false },
+    );
     if (result) setItems(result.items);
     else setFailed(true);
   }, [store, hostId, projectId, kind]);
