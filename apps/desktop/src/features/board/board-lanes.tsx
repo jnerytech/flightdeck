@@ -6,12 +6,7 @@ import { ColumnLane } from "./board-column.tsx";
 import { CardTile } from "./card-tile.tsx";
 import { COLUMNS, startOffText } from "./domain/board.ts";
 import { dragNeeds } from "./domain/board-contracts.ts";
-import {
-  columnCount,
-  countLabel,
-  filteredColumnCount,
-  filteredCountLabel,
-} from "./domain/board-select.ts";
+import { columnCounts } from "./domain/board-select.ts";
 import { cardStartBlock } from "./domain/card-start-block.ts";
 import type { useCardDrag } from "./use-card-drag.ts";
 
@@ -85,13 +80,6 @@ export function BoardLanes(
     onRangeSelect,
     onFocusCard,
   } = props;
-  const counts = (inColumn: number, ofColumn: number) =>
-    filtering
-      ? {
-          count: filteredColumnCount(inColumn, ofColumn),
-          label: filteredCountLabel(t, inColumn, ofColumn),
-        }
-      : { count: columnCount(inColumn), label: countLabel(t, inColumn) };
   return (
     <>
       {COLUMNS.map(({ id }) => {
@@ -105,7 +93,9 @@ export function BoardLanes(
             hidden={switcher && id !== showing}
             asking={asking}
             over={drag.over === id}
-            {...counts(
+            {...columnCounts(
+              t,
+              filtering,
               shown.filter((card) => card.column === id).length,
               all.filter((card) => card.column === id).length,
             )}
