@@ -1,6 +1,7 @@
 import type { BoardColumn } from "@flightdeck/protocol";
 import { MoreHorizontal } from "lucide-react";
 import type * as React from "react";
+import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -23,7 +24,8 @@ export function SelectionBar(
     shown: number;
     hidden: number;
     onMove(column: BoardColumn): void;
-    onDiscard(): void;
+    /** `from`: the button a menu item came from, which is where the focus returns. */
+    onDiscard(from?: HTMLElement | null): void;
     onClear(): void;
     /** A batch is running: nothing else can start. */
     busy: boolean;
@@ -49,6 +51,7 @@ export function SelectionBar(
   }>,
 ) {
   const { t } = props;
+  const moreButton = useRef<HTMLButtonElement>(null);
   const leaveOnEscape = (e: React.KeyboardEvent) => {
     if (e.key !== "Escape" || e.defaultPrevented || composing(e.nativeEvent)) return;
     // It clears the selection: the Esc stops here, so a split view around the board stays open.
@@ -114,6 +117,7 @@ export function SelectionBar(
           <DropdownMenuTrigger asChild>
             {props.compact ? (
               <Button
+                ref={moreButton}
                 size="sm"
                 variant="outline"
                 aria-label={t("board.moreSelected")}
@@ -146,7 +150,7 @@ export function SelectionBar(
               </DropdownMenuItem>
             )}
             {props.compact && (
-              <DropdownMenuItem onSelect={props.onDiscard}>
+              <DropdownMenuItem onSelect={() => props.onDiscard(moreButton.current)}>
                 {t("board.discardSelected")}
               </DropdownMenuItem>
             )}
@@ -157,7 +161,7 @@ export function SelectionBar(
             size="sm"
             variant="outline"
             disabled={props.shown === 0 || props.busy}
-            onClick={props.onDiscard}
+            onClick={() => props.onDiscard()}
           >
             {t("board.discardSelected")}
           </Button>

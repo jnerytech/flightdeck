@@ -43,7 +43,7 @@ export function useSelectionActions(options: {
   setNotice: Dispatch<SetStateAction<string | null>>;
   nameRefusals(refused: BulkRefusal[]): string;
   /** What had the focus when a confirm opened, and where it goes when it closes (#1426). */
-  opener: { remember(): void; restore(): void };
+  opener: { remember(from?: HTMLElement | null): void; restore(): void };
   /** A run ended: the board takes the focus if it is lost, not from where the person went (#5143). */
   refocusBoard(): void;
 }): {
@@ -53,7 +53,8 @@ export function useSelectionActions(options: {
     only?: Card[],
     force?: boolean,
   ): Promise<void>;
-  askDiscard(): void;
+  /** `from`: what to give the focus back to, when what has it now will be gone (a menu item). */
+  askDiscard(from?: HTMLElement | null): void;
   updateSelected(): Promise<void>;
   updating: { done: number; total: number } | null;
   dialog: ReactNode;
@@ -192,8 +193,8 @@ export function useSelectionActions(options: {
     // it goes back once the render has turned the button on again.
     setUpdated((n) => n + 1);
   };
-  const askDiscard = () => {
-    opener.remember();
+  const askDiscard = (from?: HTMLElement | null) => {
+    opener.remember(from);
     setDiscardingMany(true);
   };
   const dialog = discardingMany && (
