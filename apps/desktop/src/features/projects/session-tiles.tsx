@@ -54,39 +54,31 @@ function TileRequest(
   const summary = inputSummary(pending.input);
   const box = useRef<HTMLFieldSetElement>(null);
   const { tile } = props;
-  /** The button of this box that held the focus as the answer left, until the answer is settled (#5139). */
+  /** The focus was on a button of this box as the answer left: the box may go with the answer (#5139). */
+  const hadFocus = useRef(false);
+  /** That button, until the answer is settled. */
   const pressed = useRef<HTMLElement | null>(null);
-  /** The host refused the answer, or it failed: the box stays and its buttons turn on again. */
-  const refused = useRef(false);
-  // Back from busy with the box still here: the answer was refused. A button that turned off lost the
-  // focus; it goes back to the one that was pressed, so Enter tries again. Approve may have taken it already.
+  // Back from busy with the box still here (refused, failed, declined, or the host's event not in yet):
+  // the buttons that turned off lost the focus, and it goes back to the one that was pressed, so Enter
+  // tries again. Approve may have taken it already.
   useEffect(() => {
-    if (busy || !refused.current) return;
+    if (busy) return;
     const button = pressed.current;
-    refused.current = false;
     pressed.current = null;
     if (button?.isConnected && focusLost()) button.focus();
   }, [busy]);
   // The answer was taken: the host resolves the request and the box leaves, and the focus with it.
   useEffect(
     () => () => {
-      if (pressed.current && focusLost()) tile.current?.focus();
+      if (hadFocus.current && focusLost()) tile.current?.focus();
     },
     [tile],
   );
   const answer = (decision: "allow" | "deny", extra: { held?: boolean } = {}) => {
     const active = document.activeElement;
-    pressed.current = box.current?.contains(active) ? (active as HTMLElement) : null;
-    run(async () => {
-      try {
-        const result = await store.respondTo(hostId, pending.requestId, decision, extra);
-        refused.current = result?.ok === false;
-        return result;
-      } catch (error) {
-        refused.current = true;
-        throw error;
-      }
-    });
+    hadFocus.current = Boolean(box.current?.contains(active));
+    pressed.current = hadFocus.current ? (active as HTMLElement) : null;
+    run(() => store.respondTo(hostId, pending.requestId, decision, extra));
   };
   return (
     <fieldset ref={box} aria-label={t("tiles.request")} className="session-tile-request">
