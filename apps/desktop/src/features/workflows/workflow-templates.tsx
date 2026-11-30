@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { useT } from "@/i18n/context";
 import { AppDialogContent, InlineNotice } from "@/shared/feedback/index.ts";
+import { useRetryFocus } from "@/shared/hooks/index.ts";
 import { ErrorState, Inline, LoadingState, Stack } from "@/shared/layout/index.ts";
 import type { AppStore } from "../../lib/app-store.ts";
 import { useStoreSlice } from "../../lib/use-store.ts";
@@ -50,6 +51,8 @@ export function WorkflowTemplates(
   const [adds, setAdds] = useState<Record<string, "busy" | WorkflowTemplateAdded>>({});
   const heading = useRef<HTMLHeadingElement>(null);
   const list = useRef<HTMLDivElement>(null);
+  // Try again removes its own button while the read runs: the focus goes to what the read left (#5215).
+  const retryFocus = useRetryFocus();
   const shown = templates?.find((template) => template.id === shownId) ?? null;
 
   useEffect(() => {
@@ -121,24 +124,36 @@ export function WorkflowTemplates(
             {t(canAdd ? "workflowsUi.templates.introAdd" : "workflowsUi.templates.intro")}
           </DialogDescription>
         </DialogHeader>
-        {failed && (
-          <ErrorState
-            message={t("workflowsUi.templates.failed")}
-            retryLabel={t("workflowsUi.retry")}
-            onRetry={() => void load()}
-          />
-        )}
-        {!failed && templates === null && (
-          <LoadingState label={t("workflowsUi.templates.loading")} />
-        )}
-        {templates?.length === 0 && (
-          <InlineNotice tone="info">{t("workflowsUi.templates.none")}</InlineNotice>
-        )}
-        {templates && templates.length > 0 && !shown && (
-          <div ref={list}>
-            <Stack as="ul" label={t("workflowsUi.templates.list")} gap={3}>
-              <ListedTemplates templates={templates} onShow={show} />
-            </Stack>
+        {!shown && (
+          <div
+            ref={retryFocus.holder}
+            tabIndex={-1}
+            className="min-w-0 outline-none focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            {failed && (
+              <ErrorState
+                message={t("workflowsUi.templates.failed")}
+                retryLabel={t("workflowsUi.retry")}
+                onRetry={() => {
+                  // The alert goes while the host answers, so a second press finds no button (#5215).
+                  setFailed(false);
+                  void retryFocus.retry(load);
+                }}
+              />
+            )}
+            {!failed && templates === null && (
+              <LoadingState label={t("workflowsUi.templates.loading")} />
+            )}
+            {templates?.length === 0 && (
+              <InlineNotice tone="info">{t("workflowsUi.templates.none")}</InlineNotice>
+            )}
+            {templates && templates.length > 0 && (
+              <div ref={list}>
+                <Stack as="ul" label={t("workflowsUi.templates.list")} gap={3}>
+                  <ListedTemplates templates={templates} onShow={show} />
+                </Stack>
+              </div>
+            )}
           </div>
         )}
         {shown && (
