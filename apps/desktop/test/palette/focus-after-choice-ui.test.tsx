@@ -114,6 +114,54 @@ describe.each(["en", "pt-BR"] as const)("leaving the palette without a choice (%
     }).toEqual({ closed: ["close"], onOpener: true });
   });
 
+  test.each([
+    ["isComposing", { isComposing: true }],
+    ["keyCode 229", { keyCode: 229 }],
+  ])(
+    "Escape during a composition (%s) goes to the composition: the palette stays open with its query (#5264)",
+    async (_name, composing) => {
+      const { closed } = mount(lang);
+      const field = screen.queryByLabelText(WORDS[lang].input) as HTMLInputElement;
+      await act(async () => {
+        fireEvent.change(field, { target: { value: "ca" } });
+      });
+      await act(async () => {
+        fireEvent.keyDown(field, { key: "Escape", ...composing });
+      });
+      expect({
+        closed,
+        open: screen.queryByLabelText(WORDS[lang].input) !== null,
+        query: (screen.queryByLabelText(WORDS[lang].input) as HTMLInputElement | null)?.value,
+      }).toEqual({ closed: [], open: true, query: "ca" });
+    },
+  );
+
+  test("the arrows and Enter during a composition choose nothing, and Escape closes after it ends (#5264)", async () => {
+    const { closed, went } = mount(lang);
+    const field = screen.queryByLabelText(WORDS[lang].input) as HTMLInputElement;
+    await act(async () => {
+      fireEvent.change(field, { target: { value: WORDS[lang].theme } });
+    });
+    await act(async () => {
+      fireEvent.keyDown(field, { key: "ArrowDown", isComposing: true });
+    });
+    const picked = () =>
+      screen.queryAllByRole("option").some((o) => o.getAttribute("aria-selected") === "true");
+    expect(picked()).toBe(false);
+    await act(async () => {
+      fireEvent.keyDown(field, { key: "ArrowDown" });
+    });
+    expect(picked()).toBe(true);
+    await act(async () => {
+      fireEvent.keyDown(field, { key: "Enter", isComposing: true });
+    });
+    expect({ went, closed }).toEqual({ went: [], closed: [] });
+    await act(async () => {
+      fireEvent.keyDown(field, { key: "Escape" });
+    });
+    expect(closed).toEqual(["close"]);
+  });
+
   test("a click on the page behind closes it and the focus goes back to what opened it", async () => {
     const { opener, closed } = mount(lang);
     await act(async () => {
