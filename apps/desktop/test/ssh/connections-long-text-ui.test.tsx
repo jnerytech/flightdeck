@@ -71,6 +71,32 @@ for (const lang of ["en", "pt-BR"] as const) {
       }).toEqual({ shown: [true, true, true], shrinks: [true, true, true] });
     });
 
+    test("the via host in a row's detail line breaks and shrinks (#5221)", async () => {
+      const words = WORDS[lang];
+      // A via host the roster does not know is shown by its id, which has no space either.
+      const d = sshDaemon(cleanups, {
+        targets: [sshTarget({ id: "t1", name: "vps", viaHost: LONG_NAME })],
+      });
+      const store = new AppStore(memoryPlatform(false, lang).platform, { baseDelayMs: 60_000 });
+      cleanups.push(() => store.dispose());
+      await store.roster.add({ name: "pc", url: d.url, token: TOKEN });
+      render(<App store={store} />);
+      await settle(() => screen.queryByRole("button", { name: words.nav }) !== null);
+      await act(async () => {
+        fireEvent.click(screen.queryByRole("button", { name: words.nav }) as HTMLElement);
+      });
+      await settle(() => d.commands.some((c) => c.type === "ssh.list"));
+      await uiIdle();
+      const row = screen.queryByRole("list", { name: words.list })?.querySelector("li") ?? null;
+      const via = Array.from(row?.querySelectorAll("li") ?? []).find((item) =>
+        item.textContent?.includes(LONG_NAME),
+      );
+      expect({ shown: via !== undefined, shrinks: shrinks(via) }).toEqual({
+        shown: true,
+        shrinks: true,
+      });
+    });
+
     test("an alias and its user@host break and shrink in the import list (#4718)", async () => {
       const t = translator(lang);
       render(
