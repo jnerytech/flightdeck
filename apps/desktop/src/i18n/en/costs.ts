@@ -158,6 +158,8 @@ export const costs = {
     cardHoursEmpty: "Type the hours to save them.",
     projectRate: "Hourly rate for this project",
     saveRate: "Save rate",
+    hoursSaved: "Hours saved",
+    rateSaved: "Rate saved",
     cardHours: "Estimated hours of this card",
     loading: "Reading the hosts…",
     noHost: "No online host reports this.",

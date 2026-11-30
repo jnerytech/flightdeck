@@ -70,6 +70,8 @@ export function RoiCard(props: Readonly<{ store: AppStore; hostId: string; proje
   );
   // A typed amount that is not a number is told, never dropped without a word.
   const [badNumber, setBadNumber] = useState(false);
+  // What the last Save said, for a screen reader (#5460); a new press clears it.
+  const [said, setSaid] = useState("");
   const hoursId = useId();
   const rateId = useId();
   const key = project.projectKey ?? project.path;
@@ -146,13 +148,15 @@ export function RoiCard(props: Readonly<{ store: AppStore; hostId: string; proje
   const maxWeek = Math.max(1, ...weekCards);
 
   const saveHours = async () => {
+    setSaid("");
     const parsed = hours.trim() === "" ? null : Number(hours);
     if (parsed !== null && !Number.isFinite(parsed)) return setBadNumber(true);
     setBadNumber(false);
-    await store.hostCommand(props.hostId, "project.update", {
+    const saved = await store.hostCommand(props.hostId, "project.update", {
       projectId: project.id,
       defaultHours: parsed,
     });
+    if (saved !== null) setSaid(t("roiUi.hoursSaved"));
     await load();
   };
   const setSignal = async (name: "commits" | "issues", value: boolean) => {
@@ -166,10 +170,12 @@ export function RoiCard(props: Readonly<{ store: AppStore; hostId: string; proje
     await load();
   };
   const saveRate = () => {
+    setSaid("");
     const parsed = rateText.trim() === "" ? null : Number(rateText);
     if (parsed !== null && !Number.isFinite(parsed)) return setBadNumber(true);
     setBadNumber(false);
     store.roi.setProjectRate(key, parsed);
+    setSaid(t("roiUi.rateSaved"));
   };
 
   const headlineText = t(line.key as Key, { ...line.vars, movedText });
@@ -330,6 +336,12 @@ export function RoiCard(props: Readonly<{ store: AppStore; hostId: string; proje
                 {t("roiUi.settingsPanel.error.number")}
               </p>
             )}
+            <output
+              data-slot="roi-card-said"
+              className="text-muted-foreground text-xs empty:sr-only"
+            >
+              {said}
+            </output>
             <div className="mt-2 flex flex-wrap items-end gap-4">
               <div className="flex flex-col gap-1 text-xs">
                 <label htmlFor={hoursId}>{t("roiUi.defaultHours")}</label>
