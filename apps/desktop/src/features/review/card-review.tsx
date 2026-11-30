@@ -59,26 +59,40 @@ export function CardReview(
     setRefusal(detail ? `${title} ${detail}` : title);
   };
 
-  const update = async () => {
-    setRefusal(null);
-    const result = await store.hostRequest(hostId, "card.updateFromBase", { cardId: card.id });
-    if (!result.ok) return refused(result);
-    store.success(t("cardReview.updated"));
-    await props.refresh();
+  /** A merge or an update is out: both buttons are busy and off until the host answers (#5252). */
+  const [working, setWorking] = useState(false);
+  const whileWorking = async (work: () => Promise<void>) => {
+    setWorking(true);
+    try {
+      await work();
+    } finally {
+      setWorking(false);
+    }
   };
 
-  const merge = async () => {
-    setMerging(false);
-    setRefusal(null);
-    const result = await store.hostRequest(hostId, "card.mergeLocal", {
-      cardId: card.id,
-      mode,
-      confirm: true,
-      ...(message.trim() ? { message: message.trim() } : {}),
+  const update = () =>
+    whileWorking(async () => {
+      setRefusal(null);
+      const result = await store.hostRequest(hostId, "card.updateFromBase", { cardId: card.id });
+      if (!result.ok) return refused(result);
+      store.success(t("cardReview.updated"));
+      await props.refresh();
     });
-    if (!result.ok) return refused(result);
-    store.success(t("cardReview.merged", { base }));
-    await props.refresh();
+
+  const merge = () => {
+    setMerging(false);
+    return whileWorking(async () => {
+      setRefusal(null);
+      const result = await store.hostRequest(hostId, "card.mergeLocal", {
+        cardId: card.id,
+        mode,
+        confirm: true,
+        ...(message.trim() ? { message: message.trim() } : {}),
+      });
+      if (!result.ok) return refused(result);
+      store.success(t("cardReview.merged", { base }));
+      await props.refresh();
+    });
   };
 
   return (
@@ -90,6 +104,7 @@ export function CardReview(
         <ActionButton
           variant="outline"
           size="sm"
+          pending={working}
           disabled={behind === 0}
           aria-describedby={behind === 0 ? upToDateId : undefined}
           onClick={() => update()}
@@ -100,6 +115,7 @@ export function CardReview(
           <ActionButton
             variant="outline"
             size="sm"
+            pending={working}
             disabled={ahead === 0}
             aria-describedby={ahead === 0 ? nothingId : undefined}
             onClick={() => setMerging(true)}
