@@ -4,11 +4,14 @@ import { join, relative } from "node:path";
 /** A key handler of the app that acts on Enter or Escape and never asks the composition helper. */
 export type UnguardedKeyHandler = Readonly<{ line: number; site: string }>;
 
+const KEYS = "Enter|NumpadEnter|Escape|Esc";
+const QUOTED = `["'\`](?:${KEYS})["'\`]`;
 const KEY_SITE = new RegExp(
   [
-    String.raw`(?:\.key|\bkey)\s*[!=]==?\s*["'](?:Enter|Escape|Esc)["']`,
-    String.raw`["'](?:Enter|Escape|Esc)["']\s*[!=]==?\s*\w+(?:\.\w+)*\.key\b`,
-    String.raw`\bcase\s+["'](?:Enter|Escape|Esc)["']\s*:`,
+    String.raw`(?:\.key|\.code|\bkey)\s*[!=]==?\s*${QUOTED}`,
+    String.raw`${QUOTED}\s*[!=]==?\s*\w+(?:\.\w+)*\.(?:key|code)\b`,
+    String.raw`\bcase\s+${QUOTED}\s*:`,
+    String.raw`\[[^\]]*["'](?:${KEYS})["'][^\]]*\]\.includes\(`,
   ].join("|"),
   "g",
 );
@@ -90,6 +93,21 @@ function expressionEnd(code: string, site: number): number {
 }
 
 /**
+ * Whether a guard covers the key read at `site`: `composing(` comes before it in the function, or in the same
+ * statement after it (`key === "Esc" && !composing(e)`), or the statement is an early `return` and the next
+ * statement asks.
+ */
+function asksComposing(code: string, start: number, site: number): boolean {
+  if (code.slice(start, site).includes("composing(")) return true;
+  const end = expressionEnd(code, site);
+  if (code.slice(site, end).includes("composing(")) return true;
+  const early = /^\)?\s*return\b[^;]*;/.exec(code.slice(end));
+  if (early === null) return false;
+  const next = /^[^;]*;/.exec(code.slice(end + early[0].length));
+  return next?.[0].includes("composing(") ?? false;
+}
+
+/**
  * Every place where a function reads the Enter or Escape key and does not ask `composing(` first (#5304): the key that commits an accent or an IME word is not for the
  * field's handler. Comments are blanked first, keeping the line numbers.
  */
@@ -100,7 +118,7 @@ export function unguardedKeyHandlers(source: string): UnguardedKeyHandler[] {
   for (const match of code.matchAll(KEY_SITE)) {
     const at = match.index ?? 0;
     const range = enclosingFunction(code, at) ?? { start: at, end: at };
-    if (code.slice(range.start, range.end).includes("composing(")) continue;
+    if (asksComposing(code, range.start, at)) continue;
     if (seen.has(range.start)) continue;
     seen.add(range.start);
     found.push({ line: code.slice(0, at).split("\n").length, site: match[0].trim() });

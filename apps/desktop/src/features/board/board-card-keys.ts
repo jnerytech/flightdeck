@@ -34,8 +34,8 @@ export function cardKey(
   cardId: string,
   e: KeyboardEvent<HTMLButtonElement>,
 ): BoardKeyAction {
-  // The keys of an input-method composition (an accent, an IME word) are the method's, not the board's.
-  if (composing(e.nativeEvent)) return null;
+  // An Esc of an input-method composition is the method's, not the board's.
+  if (e.key === "Escape" && composing(e.nativeEvent)) return null;
   const now = Date.now();
   const afterG = ctx.lastKey.current.key === "g" && now - ctx.lastKey.current.at < CHORD_TIMEOUT_MS;
   ctx.lastKey.current = { key: e.key, at: now };
