@@ -53,13 +53,18 @@ async function openTeams(language: "en" | "pt-BR") {
     { hostId: "h1", features: ["teams"], language, fallback: null },
   );
   host.store.i18n.start();
-  const real = host.store.hostCommand.bind(host.store);
-  host.store.hostCommand = ((hostId: string, type: string, payload: never, options?: never) => {
+  const real = host.store.hostCommand.bind(host.store) as (
+    hostId: string,
+    type: string,
+    payload: unknown,
+    options?: unknown,
+  ) => Promise<unknown>;
+  host.store.hostCommand = ((hostId: string, type: string, payload: unknown, options?: unknown) => {
     if (type === "teams.message" || type === "teams.create") {
       asked.push({ type, options: JSON.stringify(options) });
     }
     return real(hostId, type, payload, options);
-  }) as typeof host.store.hostCommand;
+  }) as never;
   render(
     <TooltipProvider>
       <TeamsPage store={host.store} go={() => {}} />
