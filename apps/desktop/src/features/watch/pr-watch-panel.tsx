@@ -29,17 +29,28 @@ export function PrWatchPanel(props: Readonly<{ store: AppStore; hostId: string; 
     files: string;
   } | null>(null);
   const [resolving, setResolving] = useState(false);
+  // What the host refused, said beside the controls and not only in the banner (#5327).
+  const [refused, setRefused] = useState<"read" | "change" | null>(null);
+  const change = async (run: Promise<boolean>) => {
+    setRefused((await run) ? null : "change");
+  };
   const resolve = async (roundId: string, action: "push" | "drop") => {
     setAsking(null);
     setResolving(true);
     try {
-      await store.prWatch.resolveHeld(hostId, cardId, roundId, action);
+      await change(store.prWatch.resolveHeld(hostId, cardId, roundId, action));
     } finally {
       setResolving(false);
     }
   };
   useEffect(() => {
-    void store.prWatch.load(hostId, cardId);
+    let current = true;
+    void store.prWatch.load(hostId, cardId).then((ok) => {
+      if (current) setRefused(ok ? null : "read");
+    });
+    return () => {
+      current = false;
+    };
   }, [store, hostId, cardId]);
   const on = watch?.enabled === true;
   const needsYou = watch?.status === "needs_you";
@@ -50,7 +61,7 @@ export function PrWatchPanel(props: Readonly<{ store: AppStore; hostId: string; 
           <input
             type="checkbox"
             checked={on}
-            onChange={(e) => void store.prWatch.set(hostId, cardId, e.target.checked)}
+            onChange={(e) => void change(store.prWatch.set(hostId, cardId, e.target.checked))}
           />
           {t("watchUi.switch")}
         </label>
@@ -64,6 +75,10 @@ export function PrWatchPanel(props: Readonly<{ store: AppStore; hostId: string; 
         >
           {needsYou && t("watchUi.needsYou", { reason: watch?.reason ?? "" })}
           {!needsYou && on && watch?.status === "watching" && t("watchUi.watching")}
+        </output>
+        {/* Always mounted too, so the text of a refusal is announced when it comes (#5327). */}
+        <output className="break-words text-status-error empty:hidden">
+          {refused && t(refused === "read" ? "watchUi.readFailed" : "watchUi.changeFailed")}
         </output>
         {watch?.roundsUsed !== undefined && watch.maxRounds !== undefined && (
           <p className="text-muted-foreground">
@@ -146,7 +161,7 @@ export function PrWatchPanel(props: Readonly<{ store: AppStore; hostId: string; 
             variant="outline"
             size="sm"
             className="self-start"
-            onClick={() => store.prWatch.extend(hostId, cardId, MORE_ROUNDS)}
+            onClick={() => void change(store.prWatch.extend(hostId, cardId, MORE_ROUNDS))}
           >
             {t("watchUi.extend", { n: MORE_ROUNDS })}
           </ActionButton>
@@ -156,7 +171,7 @@ export function PrWatchPanel(props: Readonly<{ store: AppStore; hostId: string; 
             variant="outline"
             size="sm"
             className="self-start"
-            onClick={() => store.prWatch.set(hostId, cardId, true)}
+            onClick={() => void change(store.prWatch.set(hostId, cardId, true))}
           >
             {t("watchUi.resume")}
           </ActionButton>

@@ -95,7 +95,7 @@ describe.each([
     screen
       .queryAllByRole("status")
       .map((n) => n.textContent)
-      .join(" ");
+      .join("");
 
   test("a change from watching to needing you reaches the status region (#5301)", async () => {
     const panel = open(lang, base);
