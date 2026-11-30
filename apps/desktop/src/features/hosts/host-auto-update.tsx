@@ -33,6 +33,7 @@ export function HostAutoUpdate(props: Readonly<{ store: AppStore; host: HostView
       <label className="flex items-center gap-2 text-sm">
         <input
           type="checkbox"
+          className="hit-control"
           checked={status.enabled}
           disabled={sending}
           onChange={async (e) => {
