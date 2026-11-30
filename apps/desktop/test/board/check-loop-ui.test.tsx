@@ -243,3 +243,53 @@ describe("check-loop-ui: over a far connection (#1361)", () => {
     ]);
   });
 });
+
+describe.each(["en", "pt-BR"] as const)(
+  "check-loop-ui: a long name and the focus (%s)",
+  (language) => {
+    test("a long check command in the line and a long name in a refusal break inside the box (#5370)", async () => {
+      const command = `./node_modules/.bin/${"very-long-check-name-".repeat(6)}--flag=value`;
+      const ended = setup({
+        language,
+        checkLoop: loop({
+          on: true,
+          last: { state: "ended", reason: "rounds_spent", command, exitCode: 1, at: "t" },
+        }),
+      });
+      render(ended.view);
+      const wrapped = () =>
+        Array.from(document.querySelectorAll("p")).map((p) =>
+          (p.textContent ?? "").includes(command) ? p.classList.contains("wrap-anywhere") : null,
+        );
+      const lineWraps = wrapped().filter((value) => value !== null);
+      cleanup();
+      const refused = setup({
+        language,
+        answers: [{ ok: false, code: "invalid_state", message: command }],
+      });
+      render(refused.view);
+      await click(theSwitch());
+      await settleMaybe(() => wrapped().some((value) => value !== null), 3000);
+      expect([lineWraps, wrapped().filter((value) => value !== null)]).toEqual([[true], [true]]);
+    });
+
+    test("when the request ends the focus is back on the switch, also after the confirm dialog (#5371)", async () => {
+      const { store, view, sent } = setup({
+        language,
+        answers: [
+          { ok: false, code: "invalid_state", message: "x", reason: "check_loop_confirm" },
+          { ok: true, data: {} },
+        ],
+      });
+      render(view);
+      await click(theSwitch());
+      await settleMaybe(() => screen.queryByRole("alertdialog") !== null, 3000);
+      await click(
+        screen.queryByRole("button", { name: store.i18n.t("checkLoopUi.confirmAction") }),
+      );
+      await settleMaybe(() => sent.length === 2 && theSwitch()?.disabled === false, 3000);
+      const focused = await settleMaybe(() => document.activeElement === theSwitch(), 1500);
+      expect([sent.length, theSwitch()?.disabled, focused]).toEqual([2, false, true]);
+    });
+  },
+);
