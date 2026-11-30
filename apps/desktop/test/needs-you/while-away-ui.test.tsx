@@ -352,4 +352,39 @@ describe("while-away-ui: the summary at the top of Needs you (#1344)", () => {
       "Role para ver mais",
     );
   });
+
+  // A host with no news at all has no summary: one finished session gives it a line to sit beside.
+  const withQuota = (quota: object[]) =>
+    result({
+      quota,
+      sessions: list([{ id: "s1", name: "Fix login", cwd: "/work/web", at: at(2) }]),
+    });
+
+  // #5258: a window the CLI reports besides the two the panel shows has a name in the dictionaries.
+  test.each([
+    ["en", "7 days · Opus 82%", "7 days · Sonnet 50%"],
+    ["pt-BR", "7 dias · Opus 82%", "7 dias · Sonnet 50%"],
+  ] as const)(
+    "a quota line names the Opus and Sonnet windows, not their protocol word (%s, #5258)",
+    (lang, opus, sonnet) => {
+      const quota = [
+        { window: "seven_day_opus", utilization: 0.82 },
+        { window: "seven_day_sonnet", utilization: 0.5 },
+      ];
+      open({ lang, away: { hosts: [{ hostId: "h1", result: withQuota(quota) }] } });
+      const region = lang === "en" ? "While you were away" : "Enquanto você esteve fora";
+      const text = screen.queryByRole("region", { name: region })?.textContent ?? "";
+      expect({
+        opus: text.includes(opus),
+        sonnet: text.includes(sonnet),
+        raw: text.includes("seven_day"),
+      }).toEqual({ opus: true, sonnet: true, raw: false });
+    },
+  );
+
+  test("a window the app has no name for keeps the host's word (#5258)", () => {
+    const quota = [{ window: "weekly_mystery", utilization: 0.3 }];
+    open({ away: { hosts: [{ hostId: "h1", result: withQuota(quota) }] } });
+    expect(panel()?.textContent?.includes("weekly_mystery 30%")).toBe(true);
+  });
 });
