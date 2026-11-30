@@ -132,9 +132,14 @@ describe.each(["en", "pt-BR"] as const)(
         screen.queryByRole("list", { name: words.decisions })?.querySelector("li") ?? null;
       expect(cell).not.toBeNull();
       expect(decision).not.toBeNull();
-      expect({ cell: breaks(cell), decision: breaks(decision) }).toEqual({
+      const header =
+        screen.queryByRole("table", { name: words.table })?.querySelector("thead th") ?? null;
+      expect(header).not.toBeNull();
+      // The column titles keep their words whole: only the text a person or a host wrote breaks.
+      expect({ cell: breaks(cell), decision: breaks(decision), header: breaks(header) }).toEqual({
         cell: true,
         decision: true,
+        header: false,
       });
     });
 
