@@ -1,16 +1,17 @@
 /**
- * Issue #3622: what `message history|watch|rules` take, checked before anything is sent. The parser in
- * `args.ts` reads the verb and adds the usage text to the problem this names. `message list|send|idle|read|team`
+ * Issue #3622: what `message history|watch|rules` take, checked before anything is sent. `readMessage` below reads
+ * the verb, and the parser in `args.ts` adds the usage text to the problem this names. `message list|send|idle|read|team`
  * are the verbs of a managed session's tools (they need its identity) and take none of these flags.
  */
 import { MessageStatus } from "@flightdeck/protocol";
 import type { MessageAdminCliArgs } from "../../messaging/index.ts";
+import { operand, subAction } from "./arg-reader.ts";
 import type { CliArgs } from "./cli-args.ts";
 import type { Handler } from "./flag-handlers.ts";
 import { oneOf } from "./vault-args.ts";
 
 /** The verbs of `message` that ask the daemon as a person, not as a session. */
-export const MESSAGE_ADMIN_VERBS = ["history", "watch", "rules", "rules-set"] as const;
+const MESSAGE_ADMIN_VERBS = ["history", "watch", "rules", "rules-set"] as const;
 
 /** The flags of `message history` and `message rules-set`, for the parser's table of flags. */
 export const MESSAGE_FLAGS: Record<string, Handler> = {
@@ -107,3 +108,20 @@ export function messageAdminCliArgs(args: CliArgs): MessageAdminCliArgs | undefi
     ...(args.json ? { json: true } : {}),
   };
 }
+
+/** `message <verb>` and the operands its verb needs. */
+export const readMessage: Handler = (args, reader) => {
+  args.command = "message";
+  const action = subAction(
+    reader,
+    ["list", "send", "idle", "read", "team", ...MESSAGE_ADMIN_VERBS],
+    "invalid message action",
+  );
+  args.action = action as never;
+  if (action === "send") {
+    args.to = operand(reader, "the session address");
+    args.text = operand(reader, "the text");
+  }
+  if (action === "idle" || action === "read") args.session = operand(reader, "the session");
+  if (action === "team") args.team = operand(reader, "the team");
+};

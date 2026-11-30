@@ -4,7 +4,9 @@
  * arguments to the persona CLI.
  */
 import type { PersonaCliArgs } from "../../personas/index.ts";
+import { operand, subAction } from "./arg-reader.ts";
 import type { CliArgs } from "./cli-args.ts";
+import type { Handler } from "./flag-handlers.ts";
 
 /** The persona verb of the command line as the persona CLI takes it: each flag given, nothing else. */
 export function personaCliArgs(args: CliArgs): PersonaCliArgs {
@@ -149,3 +151,15 @@ export function personaProblem(args: PersonaArgs): string | undefined {
   if (args.action === "trust" && args.hash === undefined) return "missing --hash";
   return undefined;
 }
+
+/** `persona <verb>`; every verb but `list` and `subagents` names the persona. */
+export const readPersona: Handler = (args, reader) => {
+  args.command = "persona";
+  const action = subAction(
+    reader,
+    ["list", "show", "subagents", "save", "remove", "reset", "publish-agent", "trust"],
+    "invalid persona action",
+  );
+  args.action = action;
+  if (action !== "list" && action !== "subagents") args.personaId = operand(reader, "the persona");
+};

@@ -4,9 +4,10 @@
  * arguments to the card CLI.
  */
 import type { CardCliArgs } from "../../board/index.ts";
-import type { ArgReader } from "./arg-reader.ts";
+import { type ArgReader, operand, subAction } from "./arg-reader.ts";
 import type { CliArgs } from "./cli-args.ts";
 import { CONFIRM_OWNERS } from "./command-sets.ts";
+import { type Handler, setValue } from "./flag-handlers.ts";
 import { USAGE } from "./usage.ts";
 
 /** What the person typed for `card`, as `runCardCli` takes it: what they left out stays out. */
@@ -88,7 +89,7 @@ export function refuseCardFlags(args: CliArgs): void {
 }
 
 /** `card pr-comments-send <card> <comment id>...`: every word up to the first flag is a comment id, and at least one is needed. */
-export function readCommentIds(args: CliArgs, reader: ArgReader): void {
+function readCommentIds(args: CliArgs, reader: ArgReader): void {
   args.commentIds = [];
   while (reader.peek() !== undefined && !(reader.peek() ?? "").startsWith("--"))
     args.commentIds.push(reader.next() ?? "");
@@ -97,3 +98,87 @@ export function readCommentIds(args: CliArgs, reader: ArgReader): void {
       `card pr-comments-send: missing the id of a comment (see card pr-comments)\n${USAGE}`,
     );
 }
+
+/** `card <verb>` and the operands its verb needs. */
+export const readCard: Handler = (args, reader) => {
+  args.command = "card";
+  const action = subAction(
+    reader,
+    [
+      "list",
+      "show",
+      "new",
+      "start",
+      "move",
+      "update",
+      "stop",
+      "complete",
+      "delete",
+      "discard",
+      "diff",
+      "spec",
+      "review",
+      "message",
+      "templates",
+      "validation-template",
+      "pr-create",
+      "update-from-base",
+      "merge-local",
+      "arena",
+      "start-arena",
+      "choose-variant",
+      "check-loop",
+      "dismiss-unblocked",
+      "pr-comments",
+      "pr-comments-send",
+    ],
+    "invalid card action",
+  );
+  args.action = action;
+  // Every action but `list`, `new` and `templates` names the card it works on.
+  if (!["list", "new", "templates"].includes(action)) args.cardId = operand(reader, "the card");
+  if (action === "move") args.column = operand(reader, "the column");
+  if (action === "choose-variant") args.variant = operand(reader, "the variant");
+  if (action === "check-loop") {
+    const loop = operand(reader, "on or off");
+    if (loop !== "on" && loop !== "off")
+      throw new Error(`card check-loop: on or off, not "${loop}"\n${USAGE}`);
+    args.loop = loop;
+  }
+  if (action === "message") args.text = operand(reader, "the text");
+  if (action === "new") args.cardTitle = operand(reader, "the title");
+  if (action === "pr-comments-send") readCommentIds(args, reader);
+};
+
+/** The value flags `card` takes, for the parser's table of flags; `--title` and `--rounds` serve `changes` and `watch` too. */
+export const CARD_FLAGS: Record<string, Handler> = {
+  "--variant": setValue((args, v) => {
+    args.variants = [...(args.variants ?? []), v];
+  }),
+  "--max-parallel-runs": setValue((args, v) => {
+    if (!/^\d+$/.test(v) || !Number.isSafeInteger(Number(v)) || Number(v) < 1)
+      throw new Error(`--max-parallel-runs needs a whole number, 1 or more\n${USAGE}`);
+    args.maxParallelRuns = Number(v);
+  }),
+  "--rounds": setValue((args, v) => {
+    const rounds = Number(v);
+    if (!/^\d+$/.test(v) || rounds < 1 || rounds > 10)
+      throw new Error(`--rounds needs a whole number from 1 to 10\n${USAGE}`);
+    args.rounds = rounds;
+  }),
+  "--title": setValue((args, v) => {
+    args.titleFlag = v;
+  }),
+  "--estimate": setValue((args, v) => {
+    args.estimate = v;
+  }),
+  "--validation-note": setValue((args, v) => {
+    args.validationNote = v;
+  }),
+  "--spec-path": setValue((args, v) => {
+    args.specPath = v;
+  }),
+  "--blocked-by": setValue((args, v) => {
+    args.blockedBy = v;
+  }),
+};
