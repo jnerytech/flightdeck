@@ -14,6 +14,7 @@ import { refusalText } from "@/i18n/errors.ts";
 import type { T } from "@/i18n/index.ts";
 import { ActionButton, InlineNotice } from "@/shared/feedback/index.ts";
 import { Page, Stack } from "@/shared/layout/index.ts";
+import { composing } from "@/shared/lib/index.ts";
 import type { AppStore } from "../../lib/app-store.ts";
 import { useStoreState } from "../../lib/use-store.ts";
 import { LazyFileViewer } from "../files/ui.ts";
@@ -202,7 +203,7 @@ export function TerminalPage(
     // Esc closes the menu wherever the focus is. It is the menu's key: it goes no further (capture
     // phase), so it does not close the detail (#2591) or reach the shell as an ESC.
     const onEsc = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
+      if (e.key !== "Escape" || composing(e)) return;
       e.preventDefault();
       e.stopPropagation();
       setMenu(null);

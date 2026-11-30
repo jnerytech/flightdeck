@@ -11,6 +11,7 @@ import {
   visibleNodes,
 } from "@/features/shell/index.ts";
 import { cn } from "@/lib/utils";
+import { composing } from "@/shared/lib/index.ts";
 import { type StateTone, StatusDot } from "@/shared/status/index.ts";
 import type { Key, T } from "../../i18n/index.ts";
 import type { AppStore } from "../../lib/app-store.ts";
@@ -108,7 +109,7 @@ export function ProjectTree(
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Escape") setQuery("");
+            if (e.key === "Escape" && !composing(e.nativeEvent)) setQuery("");
           }}
         />
       )}

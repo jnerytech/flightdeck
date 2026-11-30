@@ -1,3 +1,4 @@
+import { composing } from "@/shared/lib/index.ts";
 import { cellColumns, type XtermBufferLine } from "./domain/cell-columns.ts";
 import { findPaths } from "./domain/terminal-paths.ts";
 import {
@@ -219,6 +220,8 @@ export function createXtermScreen(deps: XtermDeps, options: XtermScreenOptions):
     },
   });
   terminal.attachCustomKeyEventHandler((event) => {
+    // A key of an input-method composition belongs to xterm's own composition helper, not to a shortcut.
+    if (composing(event)) return true;
     const action = terminalKeyAction(event, {
       windows: options.windows === true,
       selected: current() !== "",

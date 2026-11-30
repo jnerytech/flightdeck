@@ -6,6 +6,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { HostDot } from "@/features/hosts/ui.ts";
 import type { T } from "@/i18n/index";
 import { cn } from "@/lib/utils";
+import { composing } from "@/shared/lib/index.ts";
 
 /** One tab as the list of all tabs shows it. */
 export interface TabRow {
@@ -96,6 +97,8 @@ function TabList(
   const idOf = (row: TabRow) => `${base}-${row.id}`;
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    // The arrows, Enter and Delete of an input-method composition are the method's own.
+    if (composing(event.nativeEvent)) return;
     const last = shown.length - 1;
     const field = event.currentTarget;
     const atEnd =

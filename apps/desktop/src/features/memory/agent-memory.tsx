@@ -20,6 +20,7 @@ import {
   Stack,
   TwoPane,
 } from "@/shared/layout/index.ts";
+import { composing } from "@/shared/lib/index.ts";
 import type { AppStore } from "../../lib/app-store.ts";
 import { nameProblem, newBaseName } from "./domain/memory-name.ts";
 
@@ -225,7 +226,7 @@ export function AgentMemory(
                     {...control}
                     ref={nameField}
                     onKeyDown={(event) => {
-                      if (event.key !== "Escape") return;
+                      if (event.key !== "Escape" || composing(event.nativeEvent)) return;
                       // The form closes alone: a screen around it must not also close on this key.
                       event.stopPropagation();
                       cancelCreate();
