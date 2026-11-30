@@ -1,7 +1,9 @@
-import { useEffect, useId } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useT } from "@/i18n/context";
 import type { AppStore } from "@/lib/app-store";
 import { useStoreSlice, useStoreState } from "@/lib/use-store";
+import { ActionButton } from "@/shared/feedback/action-button.tsx";
+import { InlineNotice } from "@/shared/feedback/inline-notice.tsx";
 
 const SELECT =
   "h-9 w-full rounded-md border border-input bg-background px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -40,9 +42,30 @@ export function PersonaPicker(
   const id = useId();
   const { store, hostId } = props;
   const state = useStoreState(store);
+  // The host refused its list: said beside the select, with a way to ask again (#5131).
+  // Kept with the host it came from, so another host's picker does not start refused.
+  const [refusedHost, setRefusedHost] = useState<string | null>(null);
+  const refused = refusedHost === hostId;
+  const select = useRef<HTMLSelectElement>(null);
   useEffect(() => {
-    void store.personas.load(hostId);
+    let current = true;
+    void store.personas.load(hostId).then((read) => {
+      if (current) setRefusedHost(read ? null : hostId);
+    });
+    return () => {
+      current = false;
+    };
   }, [store, hostId]);
+  const retry = async () => {
+    const pressed = document.activeElement;
+    const read = await store.personas.load(hostId);
+    setRefusedHost(read ? null : hostId);
+    // The button leaves with the notice: the picker takes the focus, unless the person moved it on.
+    const at = document.activeElement;
+    if (read && (at === null || at === document.body || at === pressed)) {
+      select.current?.focus();
+    }
+  };
   // The app's wait for the host's, so the list does not change under a choice.
   const hosts = state.personas[hostId];
   const apps = props.idsOnly || !hosts ? [] : store.personas.global.list();
@@ -57,6 +80,7 @@ export function PersonaPicker(
     <div className="flex flex-col gap-1 text-sm">
       <label htmlFor={`${id}-persona`}>{props.label}</label>
       <select
+        ref={select}
         id={`${id}-persona`}
         className={SELECT}
         value={props.value}
@@ -79,6 +103,14 @@ export function PersonaPicker(
           </option>
         )}
       </select>
+      {refused && !hosts && (
+        <>
+          <InlineNotice tone="error">{t("personas.loadFailed")}</InlineNotice>
+          <ActionButton variant="outline" size="sm" onClick={retry}>
+            {t("personas.retry")}
+          </ActionButton>
+        </>
+      )}
     </div>
   );
 }
