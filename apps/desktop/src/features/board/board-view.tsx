@@ -223,7 +223,10 @@ export const BoardView = memo(function BoardView(props: {
   const refocusBoard = () => {
     const active = document.activeElement;
     const onDisabled = active instanceof HTMLButtonElement && active.disabled;
-    if (freeForPage() || onDisabled || active === boardRef.current) boardRef.current?.focus();
+    // The selection bar goes with the selection a finished run spends: a focus on it has nowhere to stay.
+    const inBar = active?.closest("[data-slot='selection-bar']") != null;
+    if (freeForPage() || onDisabled || inBar || active === boardRef.current)
+      boardRef.current?.focus();
   };
   const bulkRun = useBulkRun({
     store,
