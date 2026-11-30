@@ -7,7 +7,8 @@ import {
 import { Check, ChevronRight, Copy, Minus, TriangleAlert, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { ActionButton, ConfirmDialog } from "@/shared/feedback/index.ts";
+import { refusalText } from "@/i18n/errors.ts";
+import { ActionButton, ConfirmDialog, InlineNotice } from "@/shared/feedback/index.ts";
 import { Panel, Stack } from "@/shared/layout/index.ts";
 import { formatAgo } from "../../i18n/format.ts";
 import type { Key } from "../../i18n/index.ts";
@@ -70,6 +71,9 @@ export function HostHealth(
   const { t } = store.i18n;
   const [confirming, setConfirming] = useState<Confirming | null>(null);
   const [serviceDone, setServiceDone] = useState<ServiceInstallResult | null>(null);
+  // The install is out (the row's action is off), and why the host refused the last one (#5321).
+  const [installing, setInstalling] = useState(false);
+  const [refused, setRefused] = useState<string | null>(null);
   // #1200: linger needs sudo, so the app only shows the line to copy; it never runs it.
   const lingerLine = serviceDone ? `sudo loginctl enable-linger ${serviceDone.user}` : "";
   const [showFine, setShowFine] = useState(false);
@@ -157,7 +161,12 @@ export function HostHealth(
               </Button>
             )}
             {row.action && (
-              <Button variant="outline" size="sm" onClick={row.action.run}>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={installing && row.key === "service"}
+                onClick={row.action.run}
+              >
                 {row.action.label}
               </Button>
             )}
@@ -197,6 +206,11 @@ export function HostHealth(
     setAsked((prev) => (prev?.answer === null ? { ...prev, answer: fresh } : prev));
     if (document.activeElement === document.body) headRef.current?.focus();
   }, [fresh]);
+  // The row's action was off while the install was out, and the focus left with it (#5321).
+  useEffect(() => {
+    if (!installing && refused !== null && document.activeElement === document.body)
+      headRef.current?.focus();
+  }, [installing, refused]);
   const result = offline ? null : (asked?.answer ?? fresh);
   const group = (which: "required" | "optional" | "checks") => {
     const problems = rows[which].filter(needsYou);
@@ -274,6 +288,7 @@ export function HostHealth(
           {t("hostDeps.check")}
         </ActionButton>
       </div>
+      {refused !== null && <InlineNotice tone="error">{refused}</InlineNotice>}
       {serviceDone && (
         <output aria-label={t("hostHealth.service.noteLabel")} className="block text-sm">
           <span className="block">
@@ -350,11 +365,20 @@ export function HostHealth(
           onCancel={() => setConfirming(null)}
           onConfirm={() => {
             setConfirming(null);
-            void store.hostCommand(host.id, "service.install", { confirm: true }).then((result) => {
-              if (result) setServiceDone(result);
-              ask("service");
-              return props.onCheck();
-            });
+            setInstalling(true);
+            setRefused(null);
+            void store
+              .hostRequest(host.id, "service.install", { confirm: true })
+              .then((result) => {
+                if (!result.ok) {
+                  setRefused(refusalText(result.code, result.message, t, result));
+                  return;
+                }
+                if (result.data) setServiceDone(result.data);
+                ask("service");
+                return props.onCheck();
+              })
+              .finally(() => setInstalling(false));
           }}
         />
       )}

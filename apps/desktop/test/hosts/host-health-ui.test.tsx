@@ -81,7 +81,6 @@ function setup(
   const calls: string[] = [];
   store.hostCommand = (async (_host: string, type: string) => {
     calls.push(type);
-    if (type === "service.install") return options.service ?? null;
     return { status: "installed", settingsPath: "~/.claude/settings.json" };
   }) as never;
   let release: () => void = () => {};
