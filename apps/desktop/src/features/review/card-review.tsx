@@ -1,5 +1,5 @@
 import type { Card, ChangesResult } from "@flightdeck/protocol";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -59,13 +59,21 @@ export function CardReview(
     setRefusal(detail ? `${title} ${detail}` : title);
   };
 
-  /** A merge or an update is out: both buttons are busy and off until the host answers (#5252). */
+  /**
+   * A merge or an update is out: both buttons are busy and off until the host answers and the
+   * view is read again (#5252). The ref is for the dialog's confirm button, which a second click
+   * can reach before React renders `working`.
+   */
   const [working, setWorking] = useState(false);
+  const started = useRef(false);
   const whileWorking = async (work: () => Promise<void>) => {
+    if (started.current) return;
+    started.current = true;
     setWorking(true);
     try {
       await work();
     } finally {
+      started.current = false;
       setWorking(false);
     }
   };
