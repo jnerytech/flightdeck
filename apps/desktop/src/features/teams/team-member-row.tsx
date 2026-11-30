@@ -161,7 +161,8 @@ export function TeamMemberRow(
         </div>
       </div>
       {props.report && (
-        <p className="text-muted-foreground">
+        // A report that quotes a link or a path breaks inside the box (#5095).
+        <p className="wrap-anywhere text-muted-foreground">
           {t("teamsUi.lastReport")}
           {reportedAt !== null && (
             <>
