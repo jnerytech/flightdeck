@@ -118,7 +118,10 @@ export function NewTeam(
     setAsking(false);
     inFlight.current = true;
     setCreating(true);
-    const team = await store.hostCommand(hostId, "teams.create", createPayload(form));
+    // The form stays open after a refusal, so Create is the retry: a toast Retry would create the team twice (#5243).
+    const team = await store.hostCommand(hostId, "teams.create", createPayload(form), {
+      retry: false,
+    });
     inFlight.current = false;
     setCreating(false);
     if (team) props.onCreated();

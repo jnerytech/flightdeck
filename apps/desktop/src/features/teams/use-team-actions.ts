@@ -74,7 +74,8 @@ export function useTeamActions(
     sending.current = true;
     setSendingNow(true);
     try {
-      const result = await store.hostCommand(hostId, "teams.message", { team: team.id, text });
+      const result = // The text stays in the field after a refusal, so the form's own button is the retry: a toast Retry would send it twice (#5243).
+        await store.hostCommand(hostId, "teams.message", { team: team.id, text }, { retry: false });
       if (!result) return false;
       setNotice({ text: t("teamsUi.sentAll", result), refused: result.delivered === 0 });
       if (result.delivered === 0) return false;
