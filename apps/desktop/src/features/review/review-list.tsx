@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useT } from "@/i18n/context";
 import { ActionButton } from "@/shared/feedback/index.ts";
+import { focusLost } from "@/shared/hooks/index.ts";
 import { Inline, Stack } from "@/shared/layout/index.ts";
 import { FindingSeverity } from "./finding-severity.tsx";
 
@@ -47,6 +48,14 @@ export function ReviewList(
       if (pencil.dataset.edit === id) pencil.focus();
     }
   }, [editingId]);
+  // Send review and its twin go with the last draft: once the host took the review, a focus that
+  // fell to the page goes to the list, where the sent comments are (#5247). A focus moved on stays.
+  const sentFocus = useRef(false);
+  useEffect(() => {
+    if (drafts > 0 || !sentFocus.current) return;
+    sentFocus.current = false;
+    if (focusLost()) list.current?.focus();
+  }, [drafts]);
   const endEdit = (id: string) => {
     back.current = id;
     setEditing(null);
@@ -184,7 +193,13 @@ export function ReviewList(
       </ul>
       {drafts > 0 && (
         <Inline gap={2}>
-          <ActionButton onClick={() => props.onSend()}>
+          <ActionButton
+            onClick={(event) => {
+              // Only when the button holds the focus: there is none to give back otherwise.
+              sentFocus.current = document.activeElement === event.currentTarget;
+              return props.onSend();
+            }}
+          >
             {t("changes.send", { n: drafts })}
           </ActionButton>
           {props.onCompose && (
