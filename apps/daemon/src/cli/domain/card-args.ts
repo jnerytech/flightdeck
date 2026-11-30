@@ -1,6 +1,7 @@
 /**
  * What the `card` flags take (#1589 split of `args.ts`): each flag with the actions that take it, refused on
- * any other. The parser in `args.ts` runs this after reading every option.
+ * any other. The parser in `args.ts` runs this after reading every option. `cardCliArgs` hands the parsed
+ * arguments to the card CLI.
  */
 import type { CardCliArgs } from "../../board/index.ts";
 import type { ArgReader } from "./arg-reader.ts";
