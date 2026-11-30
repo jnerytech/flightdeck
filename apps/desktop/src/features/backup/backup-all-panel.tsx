@@ -47,8 +47,11 @@ export function BackupAllPanel(props: Readonly<{ store: AppStore }>) {
   const looking = useBusy();
   // #5104: a lookup belongs to one Google sign-in; signing out or in again (maybe as another account) clears it.
   const signedIn = scheduler.driveSignedIn;
+  /** Counts the sign-in changes, so a lookup that answers after one says nothing. */
+  const signIns = useRef(0);
   // biome-ignore lint/correctness/useExhaustiveDependencies: the sign-in state is the trigger, not a value read
   useEffect(() => {
+    signIns.current++;
     setDriveNames(null);
     setDriveName("");
   }, [signedIn]);
@@ -95,7 +98,9 @@ export function BackupAllPanel(props: Readonly<{ store: AppStore }>) {
   const doLook = async () => {
     setImportNote(null);
     setPreview(null);
+    const asked = signIns.current;
     const outcome = await store.backup.driveList();
+    if (asked !== signIns.current) return;
     if (outcome.ok) {
       setDriveNames(outcome.names);
       setDriveName("");
