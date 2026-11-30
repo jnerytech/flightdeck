@@ -209,7 +209,7 @@ describe.each(["en", "pt-BR"] as const)(
         />
       );
       render(view());
-      return { store, view };
+      return { store, view, mem };
     }
     const line = () => screen.queryByText(said);
 
@@ -233,6 +233,33 @@ describe.each(["en", "pt-BR"] as const)(
         store.theme.setMode("dark");
       });
       expect(line()).toBeNull();
+    });
+
+    test("the line goes when the choice is kept again", async () => {
+      const { store, mem } = live(true);
+      await act(async () => {
+        store.theme.setMode("dark");
+      });
+      const showing = line() !== null;
+      mem.platform.storage.setItem = () => {};
+      await act(async () => {
+        store.theme.setMode("light");
+      });
+      expect({ showing, after: line() !== null }).toEqual({ showing: true, after: false });
+    });
+
+    test("the line stays in the page, empty, so a screen reader hears it when it comes", () => {
+      live(false);
+      const empty = document.querySelector("output.setting-note");
+      expect({
+        there: empty !== null,
+        text: empty?.textContent,
+        hidden: empty?.className.includes("empty:hidden"),
+      }).toEqual({
+        there: true,
+        text: "",
+        hidden: false,
+      });
     });
 
     test("the focus stays on the select that changed while the line comes up", async () => {
