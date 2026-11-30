@@ -51,7 +51,7 @@ function setup(
   const opened: string[] = [];
   mem.platform.openExternal = async (url) => void opened.push(url);
   const view = render(<AssistantSettings store={store} t={store.i18n.t} />);
-  return { store, fake, opened, view };
+  return { store, fake, opened, view, mem };
 }
 
 const click = (el: HTMLElement | null) =>
@@ -707,4 +707,59 @@ describe("settings: the AI button is named by what the person sees (issue #4167)
     expect(id).not.toBeNull();
     expect(document.getElementById(id as string)?.querySelector("table")).not.toBeNull();
   });
+});
+
+describe("assistant-settings-ui: a choice the storage refuses (#5373)", () => {
+  const cases = [
+    {
+      lang: "en" as const,
+      wand: "Show the AI button on text fields",
+      said: "The browser would not save your choices, so they last until the app closes.",
+    },
+    {
+      lang: "pt-BR" as const,
+      wand: "Mostrar o botão de IA nos campos de texto",
+      said: "O navegador não quis guardar suas escolhas; elas valem até fechar o app.",
+    },
+  ];
+
+  /** Settings drawn with a storage that refuses every write, as a full or blocked one does. */
+  function refusing(lang: "en" | "pt-BR") {
+    const view = setup({ lang });
+    view.mem.platform.storage.setItem = () => {
+      throw new Error("QuotaExceededError");
+    };
+    return view;
+  }
+  const wand = (name: string) => screen.getByRole("checkbox", { name }) as HTMLInputElement;
+  /** A choice that throws from its handler would end the test by an error: what the person sees is what counts. */
+  async function press(name: string) {
+    const ignore = () => {};
+    process.on("uncaughtException", ignore);
+    try {
+      await click(wand(name));
+    } finally {
+      process.off("uncaughtException", ignore);
+    }
+  }
+
+  for (const { lang, wand: name, said } of cases) {
+    test(`a refused write takes effect and says the choices last until the app closes (${lang})`, async () => {
+      refusing(lang);
+      const before = screen.queryByText(said) !== null;
+      const wasOn = wand(name).checked;
+      await press(name);
+      expect({
+        before,
+        switched: wand(name).checked !== wasOn,
+        said: screen.queryByText(said)?.tagName,
+      }).toEqual({ before: false, switched: true, said: "OUTPUT" });
+    });
+
+    test(`a storage that keeps the choice says nothing (${lang})`, async () => {
+      setup({ lang });
+      await press(name);
+      expect(screen.queryByText(said)).toBeNull();
+    });
+  }
 });
