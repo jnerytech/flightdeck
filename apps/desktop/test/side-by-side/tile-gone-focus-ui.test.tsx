@@ -99,6 +99,19 @@ describe("the focus when the tile that held it leaves the grid (#5158)", () => {
       expect(document.activeElement?.getAttribute("data-slot")).toBe("page-title");
     });
 
+    test(`${lang}: a person who left the tile for the page background keeps the page when it goes`, async () => {
+      const { store, hostId } = await open(lang, ["alfa", "beta"]);
+      const gone = tiles()[0] as HTMLElement;
+      const box = gone.querySelector("textarea") as HTMLTextAreaElement;
+      act(() => box.focus());
+      // A click on blank space: the focus falls to the body with no element to go to.
+      act(() => box.blur());
+      expect(document.activeElement === document.body).toBe(true);
+      await archive(store, hostId, gone.getAttribute("aria-label") as string);
+      await settle(() => tiles().length === 1);
+      expect(document.activeElement === document.body).toBe(true);
+    });
+
     test(`${lang}: a focus elsewhere on the page does not move`, async () => {
       const { store, hostId } = await open(lang, ["alfa", "beta"]);
       const other = document.querySelector("h1") as HTMLElement;
