@@ -81,7 +81,7 @@ export function UpdateDialog(
           <InlineNotice tone="error">{t("pluginsUi.noUpdatePreview")}</InlineNotice>
         )}
         {preview && (
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-3 wrap-anywhere">
             {preview.unchanged ? (
               <p className="text-sm">{t("pluginsUi.upToDate")}</p>
             ) : (

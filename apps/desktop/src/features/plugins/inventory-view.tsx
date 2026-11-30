@@ -12,7 +12,8 @@ export function InventoryView(props: Readonly<{ inventory: PluginInventory }>) {
       </p>
     );
   return (
-    <div className="flex flex-col gap-2">
+    // Hook and monitor commands, MCP targets and names come from the plugin's own files: they break inside the dialog (#5096).
+    <div className="flex flex-col gap-2 wrap-anywhere">
       {inventory.manifest?.description && (
         <p className="text-sm">{inventory.manifest.description}</p>
       )}
