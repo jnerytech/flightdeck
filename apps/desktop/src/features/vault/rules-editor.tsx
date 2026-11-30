@@ -1,5 +1,5 @@
 import type { RuleIssue } from "@flightdeck/protocol";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { generatedScopeRules, scopingClient } from "@/features/clients/index.ts";
@@ -8,6 +8,7 @@ import { refusalText, ruleIssueText } from "@/i18n/errors";
 import type { AppStore } from "@/lib/app-store";
 import { useStoreSlice } from "@/lib/use-store";
 import { ActionButton } from "@/shared/feedback/index.ts";
+import { focusLost } from "@/shared/hooks/index.ts";
 import { Note } from "@/shared/layout/index.ts";
 import {
   DAYS,
@@ -47,6 +48,8 @@ function aim(issue: RuleIssue): { rule: number; field: keyof RuleDraft | null } 
   if (index === undefined || index === "" || !/^\d+$/.test(index)) return null;
   return { rule: Number(index), field: FIELD_OF[rest.join(".")] ?? null };
 }
+
+type Act = "up" | "down" | "remove";
 
 const STATE_KEYS = ["vaultRulesRefused", "hosts"] as const;
 
@@ -91,8 +94,37 @@ export function RulesEditor(
     : 0;
   // A ref: the drop reads it in the same gesture that set it, before any render.
   const dragged = useRef<number | null>(null);
-  const edit = (i: number, patch: Partial<RuleDraft>) =>
+  const edit = (i: number, patch: Partial<RuleDraft>) => {
+    handoff.current = null;
     setDrafts(drafts.map((d, j) => (j === i ? { ...d, ...patch } : d)));
+  };
+
+  // A press that takes its own button away (Remove), turns it off (a move to an end of the list) or has React
+  // re-insert it (any move) leaves the focus on the page body (#5189): the press names the button that takes
+  // it, once the list is drawn. Safari does not focus a clicked button, so a focus already lost counts too.
+  const root = useRef<HTMLElement>(null);
+  const handoff = useRef<{ rule: number; act: Act } | "add" | null>(null);
+  const press = (
+    event: { currentTarget: HTMLElement },
+    next: NonNullable<typeof handoff.current>,
+    run: () => void,
+  ) => {
+    if (document.activeElement === event.currentTarget || focusLost()) handoff.current = next;
+    run();
+  };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs once per change of the list
+  useEffect(() => {
+    const next = handoff.current;
+    handoff.current = null;
+    if (next === null) return;
+    const target =
+      next === "add"
+        ? root.current?.querySelector<HTMLElement>("[data-act=add]")
+        : root.current?.querySelector<HTMLElement>(
+            `[data-rule="${next.rule}"] [data-act=${next.act}]`,
+          );
+    target?.focus();
+  }, [drafts]);
 
   const save = async () => {
     const result = await store.vaultRules.set(secret.id, drafts.map(ruleOf));
@@ -177,6 +209,7 @@ export function RulesEditor(
 
   return (
     <section
+      ref={root}
       aria-label={t("vaultRulesUi.title", { name: secret.name })}
       className="wrap-anywhere flex flex-col gap-3 rounded-lg border p-4 text-sm"
     >
@@ -198,6 +231,7 @@ export function RulesEditor(
         return (
           <fieldset
             key={draft.id}
+            data-rule={i}
             draggable
             onDragStart={() => {
               dragged.current = i;
@@ -277,8 +311,13 @@ export function RulesEditor(
                 type="button"
                 variant="ghost"
                 size="sm"
+                data-act="up"
                 disabled={i === 0}
-                onClick={() => setDrafts(move(drafts, i, i - 1))}
+                onClick={(event) =>
+                  press(event, { rule: i - 1, act: i === 1 ? "down" : "up" }, () =>
+                    setDrafts(move(drafts, i, i - 1)),
+                  )
+                }
               >
                 {t("vaultRulesUi.up", { n })}
               </Button>
@@ -286,8 +325,13 @@ export function RulesEditor(
                 type="button"
                 variant="ghost"
                 size="sm"
+                data-act="down"
                 disabled={i === drafts.length - 1}
-                onClick={() => setDrafts(move(drafts, i, i + 1))}
+                onClick={(event) =>
+                  press(event, { rule: i + 1, act: i === drafts.length - 2 ? "up" : "down" }, () =>
+                    setDrafts(move(drafts, i, i + 1)),
+                  )
+                }
               >
                 {t("vaultRulesUi.down", { n })}
               </Button>
@@ -295,7 +339,16 @@ export function RulesEditor(
                 type="button"
                 variant="ghost"
                 size="sm"
-                onClick={() => setDrafts(drafts.filter((_, j) => j !== i))}
+                data-act="remove"
+                onClick={(event) =>
+                  press(
+                    event,
+                    drafts.length === 1
+                      ? "add"
+                      : { rule: Math.min(i, drafts.length - 2), act: "remove" },
+                    () => setDrafts(drafts.filter((_, j) => j !== i)),
+                  )
+                }
               >
                 {t("vaultRulesUi.remove", { n })}
               </Button>
@@ -321,6 +374,7 @@ export function RulesEditor(
         <Button
           type="button"
           variant="outline"
+          data-act="add"
           onClick={() => setDrafts([...drafts, newDraft(drafts)])}
         >
           {t("vaultRulesUi.add")}

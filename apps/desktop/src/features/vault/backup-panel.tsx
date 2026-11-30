@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useT } from "@/i18n/context";
 import type { AppStore } from "@/lib/app-store";
 import { ConfirmDialog, InlineNotice } from "@/shared/feedback/index.ts";
-import { useBusy } from "@/shared/hooks/index.ts";
+import { focusGone, useBusy } from "@/shared/hooks/index.ts";
 import { Form, FormActions, PasswordField, Stack } from "@/shared/layout/index.ts";
 import { MIN_PASSPHRASE } from "./domain/backup-error.ts";
 import type { ConflictChoice, ImportPreview } from "./domain/vault-backup.ts";
@@ -25,6 +25,13 @@ export function BackupPanel(props: Readonly<{ store: AppStore }>) {
   const exporting = useBusy();
   const importing = useBusy();
   const applying = useBusy();
+  // Counts the saved exports: once the cleared fields are drawn, Export is off and its focus is gone, so the
+  // first field takes it, ready for the next one (#5188).
+  const [exported, setExported] = useState(0);
+  const exportField = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (exported > 0 && focusGone()) exportField.current?.focus();
+  }, [exported]);
   const importField = useRef<HTMLInputElement>(null);
   const previewBox = useRef<HTMLElement>(null);
 
@@ -34,6 +41,7 @@ export function BackupPanel(props: Readonly<{ store: AppStore }>) {
       setExportNote({ tone: "info", text: t("vault.backup.exported") });
       setPassphrase("");
       setConfirmation("");
+      setExported((n) => n + 1);
     } else if (outcome.code !== "cancelled") {
       setExportNote({ tone: "error", text: t(`vault.backup.error.${outcome.code}`) });
     } else {
@@ -92,6 +100,7 @@ export function BackupPanel(props: Readonly<{ store: AppStore }>) {
             <PasswordField
               label={t("vault.backup.passphrase")}
               help={t("vault.backup.passphraseHelp")}
+              inputRef={exportField}
               value={passphrase}
               onChange={(value) => {
                 setPassphrase(value);

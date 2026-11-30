@@ -9,6 +9,12 @@ export const focusLost = () => {
   return !active || active === document.body || !active.isConnected;
 };
 
+/** The focus is lost, or sits on a button that has turned itself off: Chrome drops that focus onto the body, happy-dom keeps it. */
+export const focusGone = () => {
+  const active = document.activeElement;
+  return focusLost() || (active instanceof HTMLButtonElement && active.disabled);
+};
+
 /** The focus is lost, or sits in an overlay that is closing to open the page: a panel's row, its Settings button (#4888). */
 export const freeForPage = () => {
   const active = document.activeElement;
