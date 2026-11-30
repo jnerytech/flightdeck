@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { liveScreen, registerDom } from "../dom.ts";
 import { memoryPlatform } from "../fixtures.ts";
-import { settleMaybe } from "../wait.ts";
+import { settle } from "../wait.ts";
 
 registerDom();
 const { act, cleanup, render, within } = await import("@testing-library/react");
@@ -47,18 +47,27 @@ const statuses = () =>
     .map((node) => node.textContent ?? "")
     .join("|");
 
+/** The status elements in the page. */
+const outputs = () => document.querySelectorAll("output");
+
 describe.each(["en", "pt-BR"] as const)("update banner announcement (%s)", (lang) => {
-  test("a version found while the banner is mounted is announced", async () => {
+  test("a version found while the banner is mounted is announced by the status that was already there", async () => {
     const store = await mount(lang, false);
+    expect(outputs().length).toBe(1);
     expect(statuses()).toBe("");
+    const before = outputs()[0];
     await act(async () => store.appUpdates.check());
-    await settleMaybe(() => screen.queryByRole("region") !== null, 3000);
+    await settle(() => statuses() === SAID[lang], 3000, "the status naming the version");
+    expect(outputs().length).toBe(1);
+    expect(outputs()[0] === before).toBe(true);
     expect(statuses()).toBe(SAID[lang]);
   });
 
-  test("automatic updates leave the banner silent", async () => {
+  test("automatic updates leave the banner silent although a version is on offer", async () => {
     const store = await mount(lang, true);
     await act(async () => store.appUpdates.check());
+    expect(store.getState().appUpdate.offer?.version).toBe("1.2.3");
+    expect(screen.queryByRole("region") === null).toBe(true);
     expect(statuses()).toBe("");
   });
 });
