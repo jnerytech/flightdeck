@@ -26,7 +26,7 @@ export function CardConflicts(props: Readonly<{ card: Card; onOpenCard(cardId: s
               <Stack gap={1}>
                 <Button
                   variant="link"
-                  className="h-auto min-h-6 justify-start whitespace-normal p-0 text-left font-medium text-sm"
+                  className="h-auto min-h-6 justify-start whitespace-normal p-0 text-left font-medium text-sm wrap-anywhere"
                   aria-describedby={headingId}
                   onClick={() => props.onOpenCard(other.cardId)}
                 >
