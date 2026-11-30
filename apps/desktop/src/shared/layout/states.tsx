@@ -69,7 +69,8 @@ export function ErrorState(
       role="alert"
       className="flex flex-col items-start gap-3 rounded-lg border border-destructive/40 p-4 text-destructive"
     >
-      <p>{props.message}</p>
+      {/* A refusal may name a path or a name with no break point: it breaks inside the word, as InlineNotice does (#5141). */}
+      <p className="wrap-anywhere">{props.message}</p>
       <Button variant="outline" className="text-foreground" onClick={props.onRetry}>
         {props.retryLabel}
       </Button>
