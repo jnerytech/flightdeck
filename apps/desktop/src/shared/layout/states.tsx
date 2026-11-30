@@ -13,13 +13,17 @@ export function EmptyState(
     action?: ReactNode;
     /** One line under the title on what the empty thing is for. */
     detail?: string;
+    /** An id on the title, for a heading that describes itself by it. */
+    titleId?: string;
   }>,
 ) {
   const Icon = props.icon;
   return (
     <div className="flex flex-col items-center gap-3 rounded-lg bg-muted/30 p-8 text-center">
       {Icon && <Icon aria-hidden="true" className="size-10 text-muted-foreground/40" />}
-      <p className="text-muted-foreground">{props.title}</p>
+      <p id={props.titleId} className="text-muted-foreground">
+        {props.title}
+      </p>
       {props.detail && <p className="max-w-prose text-muted-foreground text-sm">{props.detail}</p>}
       {props.action}
     </div>

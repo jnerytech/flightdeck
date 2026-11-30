@@ -1,5 +1,5 @@
 import { CheckCheck, MousePointerClick } from "lucide-react";
-import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { sessionProjectKeys } from "@/features/clients/index.ts";
 import { hubRows } from "@/features/sessions/index.ts";
@@ -46,6 +46,7 @@ export function NeedsYou(
   const [selected, setSelected] = useState<string | null>(null);
   /** The row the keyboard is on (-1: none yet). */
   const [cursor, setCursor] = useState(-1);
+  const emptyId = useId();
   const scope = store.clientScope.get();
   const projectOf = sessionProjectKeys(hubRows(state));
   const chipOf = (sessionId: string) => {
@@ -201,6 +202,8 @@ export function NeedsYou(
         <h1
           ref={titleRef}
           tabIndex={-1}
+          // The answer that emptied the queue leaves the focus here: the heading says why nothing follows (#5401).
+          aria-describedby={emptyId}
           className="rounded-sm font-semibold text-xl focus-visible:outline-2 focus-visible:outline-ring"
         >
           {t("needsYou.title")}
@@ -209,6 +212,7 @@ export function NeedsYou(
         <EmptyState
           icon={CheckCheck}
           title={t("needsYou.empty")}
+          titleId={emptyId}
           action={
             <Button variant="outline" onClick={() => go({ name: "hub" })}>
               {t("needsYou.seeSessions")}
