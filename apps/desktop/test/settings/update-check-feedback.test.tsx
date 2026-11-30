@@ -172,6 +172,17 @@ describe.each(["en", "pt-BR"] as const)(
       expect(screen.queryByText(w.upToDate) !== null, "the answer did not come back").toBe(true);
     });
 
+    test("the status region is on the page before the first answer, so its text is announced when it comes", async () => {
+      const check = gate();
+      setup({ upToDate: false, error: null }, () => check.done, {}, lang);
+      const region = screen
+        .getByRole("button", { name: w.check })
+        .parentElement?.querySelector("output");
+      expect(region != null, "no status region before the first answer").toBe(true);
+      // Hidden with display:none until it has text, a region would be mounted anew and may not be read.
+      expect(region?.classList.contains("empty:hidden") ?? true).toBe(false);
+    });
+
     test("the old failure goes while the check runs and comes back when it fails again", async () => {
       const check = gate();
       setup({ upToDate: false, error: "Failed: no network" }, () => check.done, {}, lang);

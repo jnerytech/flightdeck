@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { liveScreen, registerDom } from "../dom.ts";
 import { memoryPlatform } from "../fixtures.ts";
-import { settle, settleMaybe } from "../wait.ts";
+import { settle } from "../wait.ts";
 
 registerDom();
 const { act, cleanup, fireEvent, render, within } = await import("@testing-library/react");
@@ -68,9 +68,9 @@ describe("copy diagnostics: one answer per copy (#2595)", () => {
 });
 
 describe.each([
-  ["en", "Open logs folder"],
-  ["pt-BR", "Abrir a pasta de logs"],
-] as const)("open logs folder: a refused open is said (%s, #5238)", (lang, name) => {
+  ["en", "Open logs folder", "Could not open the logs folder"],
+  ["pt-BR", "Abrir a pasta de logs", "Não foi possível abrir a pasta de logs"],
+] as const)("open logs folder: a refused open is said (%s, #5238)", (lang, name, failed) => {
   const press = async (w: ReturnType<typeof setup>) => {
     render(
       <TContext.Provider value={w.store.i18n.t}>
@@ -80,14 +80,16 @@ describe.each([
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name }));
     });
-    await settleMaybe(() => w.store.getState().notices.length > 0, 1500);
+    // Let a toast, if one is coming, arrive before the notices are read.
+    await settle(() => true);
   };
 
   test("a folder that cannot be opened shows one error toast with the reason", async () => {
     const w = setup("works", { lang, folder: "refused" });
     await press(w);
     expect(kinds(w.store), "no toast said the folder did not open").toEqual(["error"]);
-    expect(w.store.getState().notices[0]?.text).toContain("no file manager");
+    const text = w.store.getState().notices[0]?.text ?? "";
+    expect([text.includes(failed), text.includes("no file manager")]).toEqual([true, true]);
   });
 
   test("a folder that opens shows no toast", async () => {
