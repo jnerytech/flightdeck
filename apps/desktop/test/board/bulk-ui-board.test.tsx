@@ -17,6 +17,7 @@ import {
   press,
   ready,
   screen,
+  selected,
   setup,
   titleOf,
   within,
@@ -183,6 +184,22 @@ const pressEscape = () =>
   act(async () => {
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
   });
+
+describe("board-bulk-ui: the bar's Esc and an input-method composition (#5304)", () => {
+  test("an Esc that belongs to a composition, on a control of the bar, keeps the selection", async () => {
+    const { restore } = setup();
+    await ready();
+    await ctrl("A", "B");
+    const start = button(bar(), "Start 2");
+    start.focus();
+    await act(async () => {
+      fireEvent.keyDown(start, { key: "Escape", isComposing: true });
+      fireEvent.keyDown(start, { key: "Escape", keyCode: 229 });
+    });
+    expect(selected()).toEqual(["A", "B"]);
+    restore();
+  });
+});
 
 // #1426 (round 10 of #168): closing a confirm left the focus on the page body, so a keyboard user
 // started again from the top. It goes back to where the person was.

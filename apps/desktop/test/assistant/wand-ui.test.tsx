@@ -313,6 +313,18 @@ describe("assistant-wand-ui: the wand on the message box (issue #158)", () => {
     expect(box().value).toBe("Fix the total.");
   });
 
+  test("an Esc that belongs to an input-method composition on Cancel does not cancel the run (#5304)", async () => {
+    const { fake } = await make({ run: () => new Promise(() => {}) });
+    type("fix the totl");
+    await click("Improve with AI");
+    await act(async () => {
+      const cancel = screen.getByRole("button", { name: "Cancel" });
+      fireEvent.keyDown(cancel, { key: "Escape", isComposing: true });
+      fireEvent.keyDown(cancel, { key: "Escape", keyCode: 229 });
+    });
+    expect(fake.calls.filter((c) => c[0] === "cancel")).toHaveLength(0);
+  });
+
   test("Cancel while it runs stops the request, and a late answer is dropped", async () => {
     let answer: (text: string) => void = () => {};
     const { fake } = await make({
