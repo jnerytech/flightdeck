@@ -153,10 +153,17 @@ export class AppStore {
   /** Whether the storage refused a write, for the screens that say a choice will not be kept (#5325). */
   readonly storageHealth = new StorageHealth();
 
+  private readonly platform: Platform;
+
   constructor(
-    private readonly platform: Platform,
+    base: Platform,
     private readonly options: AppStoreOptions = {},
   ) {
+    // The platform with a storage that reports a refused write; everything else is the base's own.
+    const platform = Object.create(base, {
+      storage: { value: this.storageHealth.watch(base.storage), enumerable: true },
+    }) as Platform;
+    this.platform = platform;
     this.time = new Clock(options, () => this.i18n.lang);
     Object.assign(
       this,

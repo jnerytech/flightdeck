@@ -176,72 +176,76 @@ describe.each(["en", "pt-BR"] as const)("a choice the browser will not keep (%s)
   });
 });
 
-describe.each(["en", "pt-BR"] as const)("a choice the browser will not keep, said in place (%s)", (lang) => {
-  const said =
-    lang === "en"
-      ? "The browser would not save your choices, so they last until the app closes."
-      : "O navegador não quis guardar suas escolhas; elas valem até fechar o app.";
-  const language = lang === "en" ? "Language" : "Idioma";
+describe.each(["en", "pt-BR"] as const)(
+  "a choice the browser will not keep, said in place (%s)",
+  (lang) => {
+    const said =
+      lang === "en"
+        ? "The browser would not save your choices, so they last until the app closes."
+        : "O navegador não quis guardar suas escolhas; elas valem até fechar o app.";
+    const language = lang === "en" ? "Language" : "Idioma";
 
-  /** A store whose storage refuses every write (`refuse`) or keeps them, drawn as the Appearance block with live choices. */
-  function live(refuse: boolean) {
-    const mem = memoryPlatform(false, lang);
-    if (refuse) {
-      mem.platform.storage.setItem = () => {
-        throw new Error("QuotaExceededError");
-      };
+    /** A store whose storage refuses every write (`refuse`) or keeps them, drawn as the Appearance block with live choices. */
+    function live(refuse: boolean) {
+      const mem = memoryPlatform(false, lang);
+      const store = new AppStore(mem.platform, { baseDelayMs: 600_000 });
+      store.i18n.start();
+      if (refuse) {
+        // The storage turns full after the start, so the first refusal is the person's own choice.
+        mem.platform.storage.setItem = () => {
+          throw new Error("QuotaExceededError");
+        };
+      }
+      const view = () => (
+        <AppearanceSection
+          store={store}
+          t={store.i18n.t}
+          theme="system"
+          onTheme={(mode) => store.theme.setMode(mode)}
+          density="compact"
+          onDensity={(density) => store.density.set(density)}
+          lang={store.i18n.lang}
+          onLang={(next) => store.i18n.setLang(next)}
+        />
+      );
+      render(view());
+      return { store, view };
     }
-    const store = new AppStore(mem.platform, { baseDelayMs: 600_000 });
-    store.i18n.start();
-    const view = () => (
-      <AppearanceSection
-        store={store}
-        t={store.i18n.t}
-        theme="system"
-        onTheme={(mode) => store.theme.setMode(mode)}
-        density="compact"
-        onDensity={(density) => store.density.set(density)}
-        lang={store.i18n.lang}
-        onLang={(next) => store.i18n.setLang(next)}
-      />
-    );
-    render(view());
-    return { store, view };
-  }
-  const line = () => screen.queryByText(said);
+    const line = () => screen.queryByText(said);
 
-  test("a refused write says, once and in place, that the choices last until the app closes", async () => {
-    const { store } = live(true);
-    const before = line() !== null;
-    await act(async () => {
-      store.theme.setMode("dark");
-      store.density.set("comfortable");
+    test("a refused write says, once and in place, that the choices last until the app closes", async () => {
+      const { store } = live(true);
+      const before = line() !== null;
+      await act(async () => {
+        store.theme.setMode("dark");
+        store.density.set("comfortable");
+      });
+      expect({ before, after: line() !== null, status: line()?.tagName }).toEqual({
+        before: false,
+        after: true,
+        status: "OUTPUT",
+      });
     });
-    expect({ before, after: line() !== null, status: line()?.tagName }).toEqual({
-      before: false,
-      after: true,
-      status: "OUTPUT",
-    });
-  });
 
-  test("a storage that keeps the choices says nothing", async () => {
-    const { store } = live(false);
-    await act(async () => {
-      store.theme.setMode("dark");
+    test("a storage that keeps the choices says nothing", async () => {
+      const { store } = live(false);
+      await act(async () => {
+        store.theme.setMode("dark");
+      });
+      expect(line()).toBeNull();
     });
-    expect(line()).toBeNull();
-  });
 
-  test("the focus stays on the select that changed while the line comes up", async () => {
-    const { store } = live(true);
-    const select = screen.queryByLabelText(language) as HTMLSelectElement;
-    select.focus();
-    await act(async () => {
-      store.theme.setMode("dark");
+    test("the focus stays on the select that changed while the line comes up", async () => {
+      const { store } = live(true);
+      const select = screen.queryByLabelText(language) as HTMLSelectElement;
+      select.focus();
+      await act(async () => {
+        store.theme.setMode("dark");
+      });
+      expect({ said: line() !== null, kept: document.activeElement === select }).toEqual({
+        said: true,
+        kept: true,
+      });
     });
-    expect({ said: line() !== null, kept: document.activeElement === select }).toEqual({
-      said: true,
-      kept: true,
-    });
-  });
-});
+  },
+);

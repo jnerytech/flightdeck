@@ -14,8 +14,21 @@ export class StorageHealth {
     return () => this.listeners.delete(listener);
   };
 
-  /** The same storage, reporting each refused write. */
+  /** The same storage, reporting a refused write; the refusal still reaches the caller. */
   watch(storage: Storage): Storage {
-    return storage;
+    return {
+      getItem: (key) => storage.getItem(key),
+      setItem: (key, value) => {
+        try {
+          storage.setItem(key, value);
+        } catch (error) {
+          if (!this.refused) {
+            this.refused = true;
+            for (const listener of this.listeners) listener();
+          }
+          throw error;
+        }
+      },
+    };
   }
 }
