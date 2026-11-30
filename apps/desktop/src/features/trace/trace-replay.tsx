@@ -1,5 +1,5 @@
 import type { SessionTrace, SnapshotFiles } from "@flightdeck/protocol";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n/context";
 import { Inline, NativeSelect, Panel, Stack } from "@/shared/layout/index.ts";
@@ -37,6 +37,17 @@ export function TraceReplay(
   );
   const turn = step ? turnOf(trace.turns, step.id) : null;
 
+  // A step button that reaches its end disables itself, and a disabled button cannot hold the
+  // focus: it goes to the other one, so the keyboard stays in the replay (#5157). Checked after
+  // every render: the two buttons disable themselves from the step.
+  const previous = useRef<HTMLButtonElement>(null);
+  const next = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    const active = document.activeElement;
+    if (active === previous.current && previous.current?.disabled) next.current?.focus();
+    else if (active === next.current && next.current?.disabled) previous.current?.focus();
+  });
+
   useEffect(() => {
     if (!playing) return;
     const timer = setInterval(() => {
@@ -69,6 +80,7 @@ export function TraceReplay(
         <Stack gap={2}>
           <Inline gap={2}>
             <Button
+              ref={previous}
               variant="outline"
               size="sm"
               disabled={index === 0}
@@ -90,6 +102,7 @@ export function TraceReplay(
               {t(playing ? "trace.pause" : "trace.play")}
             </Button>
             <Button
+              ref={next}
               variant="outline"
               size="sm"
               disabled={index >= steps.length - 1}
