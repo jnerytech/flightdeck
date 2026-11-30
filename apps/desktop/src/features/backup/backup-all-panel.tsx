@@ -5,7 +5,7 @@ import { type ConflictChoice, MIN_PASSPHRASE } from "@/features/vault/index.ts";
 import { useT } from "@/i18n/context";
 import type { Key } from "@/i18n/index";
 import type { AppStore } from "@/lib/app-store";
-import { ConfirmDialog, InlineNotice } from "@/shared/feedback/index.ts";
+import { ActionButton, ConfirmDialog, InlineNotice } from "@/shared/feedback/index.ts";
 import { useBusy } from "@/shared/hooks/index.ts";
 import { Field, Form, FormActions, Panel, Stack } from "@/shared/layout/index.ts";
 import type { RestorePreview } from "./backup-bundle.ts";
@@ -234,14 +234,14 @@ export function BackupAllPanel(props: Readonly<{ store: AppStore }>) {
             {onDrive && scheduler.driveSignedIn && (
               <Stack gap={2}>
                 <div>
-                  <Button
+                  <ActionButton
                     type="button"
                     variant="outline"
-                    disabled={looking.busy}
+                    pending={looking.busy}
                     onClick={() => looking.run(doLook)}
                   >
                     {t("backupAll.driveLook")}
-                  </Button>
+                  </ActionButton>
                 </div>
                 {driveNames?.length === 0 && (
                   <InlineNotice tone="info">{t("backupAll.driveNone")}</InlineNotice>

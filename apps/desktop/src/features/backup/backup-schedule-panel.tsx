@@ -1,11 +1,10 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MIN_PASSPHRASE } from "@/features/vault/index.ts";
 import { useT } from "@/i18n/context";
 import { formatDateTime } from "@/i18n/format";
 import type { AppStore } from "@/lib/app-store";
-import { InlineNotice } from "@/shared/feedback/index.ts";
+import { ActionButton, InlineNotice } from "@/shared/feedback/index.ts";
 import { useBusy } from "@/shared/hooks/index.ts";
 import { Field, Form, FormActions, Panel, Stack } from "@/shared/layout/index.ts";
 import { type Cadence, nextBackup, type ScheduleTarget } from "./domain/backup-schedule.ts";
@@ -74,16 +73,16 @@ function DriveTarget(
         <InlineNotice tone="error">{t("backupSchedule.driveSignOutFailed")}</InlineNotice>
       )}
       <div>
-        <Button
+        <ActionButton
           type="button"
           variant="outline"
-          disabled={signing.busy}
+          pending={signing.busy}
           onClick={() => signing.run(toggleSignIn)}
         >
           {scheduler.driveSignedIn
             ? t("backupSchedule.driveSignOut")
             : t("backupSchedule.driveSignIn")}
-        </Button>
+        </ActionButton>
       </div>
     </Stack>
   );
@@ -119,14 +118,14 @@ function FolderTarget(
         <InlineNotice tone="error">{t("backupSchedule.folderFailed")}</InlineNotice>
       )}
       <div>
-        <Button
+        <ActionButton
           type="button"
           variant="outline"
-          disabled={choosing.busy}
+          pending={choosing.busy}
           onClick={() => choosing.run(choose)}
         >
           {t("backupSchedule.chooseFolder")}
-        </Button>
+        </ActionButton>
       </div>
     </Stack>
   );
