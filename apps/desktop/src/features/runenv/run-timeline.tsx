@@ -146,7 +146,7 @@ export function RunTimeline(
                   size="sm"
                   // The shared button does not wrap: a long step id would push the page sideways. Its name is
                   // its visible line, so voice control and screen readers agree with the screen (#4557).
-                  className="h-auto whitespace-normal text-left"
+                  className="h-auto whitespace-normal wrap-anywhere text-left"
                   onClick={() => props.onOpenStep(step)}
                 >
                   {line}
