@@ -10,7 +10,9 @@ export function ImportPanel(
   props: Readonly<{
     entries: SshImportEntry[];
     /** The preview stays open, with Apply busy, until the returned promise settles (#5239). */
-    onApply(aliases: string[]): void | Promise<void>;
+    onApply(aliases: string[]): Promise<void>;
+    /** The host is importing: Cancel and the ticks wait, so the preview cannot close under the request. */
+    applying: boolean;
     onClose(): void;
   }>,
 ) {
@@ -46,10 +48,20 @@ export function ImportPanel(
     <Panel title={t("connections.import.title")}>
       {free.length > 0 && (
         <Inline>
-          <Button variant="ghost" size="sm" onClick={() => setPicked(new Set(free))}>
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={props.applying}
+            onClick={() => setPicked(new Set(free))}
+          >
             {t("connections.import.selectAll")}
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => setPicked(new Set())}>
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={props.applying}
+            onClick={() => setPicked(new Set())}
+          >
             {t("connections.import.selectNone")}
           </Button>
         </Inline>
@@ -63,7 +75,7 @@ export function ImportPanel(
                   className="shrink-0"
                   type="checkbox"
                   checked={picked.has(entry.alias)}
-                  disabled={entry.exists}
+                  disabled={entry.exists || props.applying}
                   onChange={(event) => toggle(entry.alias, event.target.checked)}
                 />
                 {entry.alias}
@@ -92,7 +104,7 @@ export function ImportPanel(
           >
             {t("connections.import.apply")}
           </ActionButton>
-          <Button variant="ghost" onClick={props.onClose}>
+          <Button variant="ghost" disabled={props.applying} onClick={props.onClose}>
             {t("common.cancel")}
           </Button>
         </FieldRow>

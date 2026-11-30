@@ -113,7 +113,8 @@ for (const lang of ["en", "pt-BR"] as const) {
                 proxyJump: null,
               },
             ]}
-            onApply={() => {}}
+            applying={false}
+            onApply={async () => {}}
             onClose={() => {}}
           />
         </TContext.Provider>,

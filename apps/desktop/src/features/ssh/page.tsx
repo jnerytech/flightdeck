@@ -76,7 +76,7 @@ function useFocusBackAfterImport(importing: readonly unknown[] | null) {
     // Import is hidden while a form is open: the focus goes to the form's first field.
     (
       document.querySelector<HTMLElement>("[data-import-target]") ??
-      document.querySelector<HTMLElement>("form input:not(:disabled)")
+      document.querySelector<HTMLElement>("[data-form-first]")
     )?.focus();
   }, [importing]);
 }
@@ -213,7 +213,12 @@ export const ConnectionsPage = memo(function ConnectionsPage(props: {
         </p>
       )}
       {importing && (
-        <ImportPanel entries={importing} onApply={applyImport} onClose={() => setImporting(null)} />
+        <ImportPanel
+          entries={importing}
+          applying={applying}
+          onApply={applyImport}
+          onClose={() => setImporting(null)}
+        />
       )}
       {importMessage.length > 0 && (
         <div // NOSONAR: holds flow content (paragraphs, a list or placeholders), which <output> may not

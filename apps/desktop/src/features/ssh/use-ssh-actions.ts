@@ -151,6 +151,8 @@ export function useSshActions(props: {
     const result = await store.hostCommand(hostId, "ssh.import.apply", { aliases });
     // Cleared with the preview in one render: Import is enabled again when the focus goes back to it.
     setApplying(false);
+    // The page moved to another host meanwhile: this answer is not about what it shows now.
+    if (latest.current !== hostId) return;
     // A refusal keeps the preview, with the ticks, for another try.
     if (!result) return;
     setImporting(null);
