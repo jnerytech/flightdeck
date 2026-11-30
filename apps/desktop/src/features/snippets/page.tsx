@@ -23,6 +23,7 @@ import { actionSeedFromCommand } from "./domain/snippets.ts";
 import { FileImport } from "./file-import.tsx";
 import type { AppSnippet } from "./global-snippets.ts";
 import { HistoryImport } from "./history-import.tsx";
+import { PROMPT_TEXT } from "./prompt-text.ts";
 import { SnippetEditor } from "./snippet-editor.tsx";
 
 /** Where a snippet lives, as the row says it. */
@@ -377,7 +378,7 @@ export const SnippetsPage = memo(function SnippetsPage(props: {
                     </span>
                   ))}
                 </div>
-                <p className="line-clamp-3 whitespace-pre-wrap wrap-anywhere font-mono text-muted-foreground text-sm">
+                <p className={`line-clamp-3 ${PROMPT_TEXT} text-muted-foreground text-sm`}>
                   {snippet.run ?? snippet.text}
                 </p>
                 <div className="flex gap-2">
