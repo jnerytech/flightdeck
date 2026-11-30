@@ -42,6 +42,7 @@ export function PrWatchPanel(props: Readonly<{ store: AppStore; hostId: string; 
     void store.prWatch.load(hostId, cardId);
   }, [store, hostId, cardId]);
   const on = watch?.enabled === true;
+  const needsYou = watch?.status === "needs_you";
   return (
     <section className="text-sm" aria-label={t("watchUi.switch")}>
       <Stack gap={2}>
@@ -53,14 +54,17 @@ export function PrWatchPanel(props: Readonly<{ store: AppStore; hostId: string; 
           />
           {t("watchUi.switch")}
         </label>
-        {on && watch?.status === "watching" && (
-          <p className="text-muted-foreground">{t("watchUi.watching")}</p>
-        )}
-        {watch?.status === "needs_you" && (
-          <p className="text-status-needs-you">
-            {t("watchUi.needsYou", { reason: watch.reason ?? "" })}
-          </p>
-        )}
+        {/* One status region for both states, always mounted: a change of state is announced, and a region that mounts already filled is not (#5301). */}
+        <output
+          className={
+            needsYou
+              ? "break-words text-status-needs-you empty:hidden"
+              : "text-muted-foreground empty:hidden"
+          }
+        >
+          {needsYou && t("watchUi.needsYou", { reason: watch?.reason ?? "" })}
+          {!needsYou && on && watch?.status === "watching" && t("watchUi.watching")}
+        </output>
         {watch?.roundsUsed !== undefined && watch.maxRounds !== undefined && (
           <p className="text-muted-foreground">
             {t("watchUi.roundsUsed", { used: watch.roundsUsed, max: watch.maxRounds })}
@@ -80,12 +84,14 @@ export function PrWatchPanel(props: Readonly<{ store: AppStore; hostId: string; 
                       })}
                     </span>
                     {round.summary && (
-                      <span className="text-muted-foreground text-xs">{round.summary}</span>
+                      <span className="break-words text-muted-foreground text-xs">
+                        {round.summary}
+                      </span>
                     )}
                     {round.status === "held" && round.drift && (
                       <>
                         {round.drift.outside.length > 0 && (
-                          <span className="text-xs">
+                          <span className="break-words text-xs">
                             {t("watchUi.outside", { files: round.drift.outside.join(", ") })}
                           </span>
                         )}
@@ -135,7 +141,7 @@ export function PrWatchPanel(props: Readonly<{ store: AppStore; hostId: string; 
             </ul>
           </Stack>
         )}
-        {watch?.status === "needs_you" && canExtend && (
+        {needsYou && canExtend && (
           <ActionButton
             variant="outline"
             size="sm"
@@ -145,7 +151,7 @@ export function PrWatchPanel(props: Readonly<{ store: AppStore; hostId: string; 
             {t("watchUi.extend", { n: MORE_ROUNDS })}
           </ActionButton>
         )}
-        {watch?.status === "needs_you" && (
+        {needsYou && (
           <ActionButton
             variant="outline"
             size="sm"
