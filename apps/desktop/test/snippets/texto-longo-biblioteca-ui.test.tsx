@@ -158,6 +158,65 @@ describe.each(["en", "pt-BR"] as const)("prompt library long text (%s)", (lang) 
     }).toEqual({ shown: true, breaks: true });
   });
 
+  // #5271: the text of a prompt reads as the library row reads it: line breaks and spaces kept,
+  // ordinary words whole, only a word longer than the box broken.
+  const keepsText = (el: Element | null | undefined) => {
+    const classes = el?.getAttribute("class") ?? "";
+    return {
+      keepsBreaks: /\bwhitespace-pre-wrap\b/.test(classes),
+      wrapsLongWord: /\bwrap-anywhere\b/.test(classes),
+      noWordCut: !/\bbreak-all\b/.test(classes),
+    };
+  };
+  const KEPT = { keepsBreaks: true, wrapsLongWord: true, noWordCut: true };
+  const MULTI = `first line\n  indented line\n${LONG}`;
+
+  test("the use dialog shows a prompt's text with its line breaks and whole words (#5271)", async () => {
+    const store = makeStore(lang);
+    const prompt = { ...longSnippet, name: "revisar", type: "prompt", run: undefined, text: MULTI };
+    render(
+      withT(
+        store,
+        <SnippetUse
+          store={store}
+          choice={{ hostId: "h1", snippetId: "s1", snippet: prompt as never }}
+          onClose={() => {}}
+        />,
+      ),
+    );
+    await settle(() => document.querySelector("[role=dialog] h2") !== null);
+    const text = Array.from(document.querySelectorAll("[role=dialog] p")).find(
+      (p) => p.textContent === MULTI,
+    );
+    expect({ shown: text !== undefined, ...keepsText(text) }).toEqual({ shown: true, ...KEPT });
+  });
+
+  test("the history import shows a multi-line command with its line breaks and whole words (#5271)", async () => {
+    const store = makeStore(lang);
+    store.hostRequest = (async () => ({
+      ok: true,
+      data: {
+        candidates: [
+          { id: "1", command: MULTI, count: 2, flagged: [] },
+          { id: "2", command: MULTI, count: 1, flagged: ["aws_access_key"] },
+        ],
+        created: [],
+      },
+    })) as never;
+    render(withT(store, <HistoryImport store={store} hostId="h1" onImported={() => {}} />));
+    await settle(() => document.querySelectorAll("li").length === 2);
+    const [free, locked] = Array.from(document.querySelectorAll("li"));
+    const label = free?.querySelector("label");
+    const hidden = Array.from(locked?.querySelectorAll("span") ?? []).find(
+      (s) => s.textContent === MULTI,
+    );
+    expect({
+      shown: label?.textContent === MULTI && hidden !== undefined,
+      label: keepsText(label),
+      locked: keepsText(hidden),
+    }).toEqual({ shown: true, label: KEPT, locked: KEPT });
+  });
+
   test("the / menu lets a long description of the selected item break", async () => {
     const store = makeStore(lang);
     await act(async () => {

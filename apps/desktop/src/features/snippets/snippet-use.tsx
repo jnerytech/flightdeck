@@ -8,7 +8,9 @@ import { useT } from "@/i18n/context";
 import { refusalText } from "@/i18n/errors";
 import type { AppState, AppStore } from "@/lib/app-store";
 import { useStoreSlice } from "@/lib/use-store";
+import { cn } from "@/lib/utils";
 import { ActionButton, AppDialogContent } from "@/shared/feedback/index.ts";
+import { PROMPT_TEXT } from "./prompt-text.ts";
 
 const SELECT = "h-9 rounded-md border bg-transparent px-2";
 
@@ -254,7 +256,7 @@ export const SnippetUse = memo(function SnippetUse(props: {
             {t("snippets.use.title", { name: snippet.name })}
           </DialogTitle>
         </DialogHeader>
-        <p className="break-all font-mono text-muted-foreground text-sm">
+        <p className={cn(PROMPT_TEXT, "text-muted-foreground text-sm")}>
           {snippet.run ?? snippet.text}
         </p>
         {snippet.fields.map((field) => (
