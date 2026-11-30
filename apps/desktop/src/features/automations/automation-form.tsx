@@ -38,6 +38,8 @@ export function AutomationForm(
     hostId: string;
     projectId: string;
     workflows: WorkflowInfo[];
+    /** The host refused the workflow list: an empty `workflows` then means "not read", not "none". */
+    workflowsUnread?: boolean;
     initial: Automation | null;
     onClose(): void;
     /** Radix returns the focus to the control that opened the form; the page takes over when that control is gone. */

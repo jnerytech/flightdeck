@@ -32,6 +32,9 @@ const WORDS = {
     labelMissing: "Type the label to watch for before going on.",
     workflowMissing:
       "This project has no valid workflow to start. Add one in the project's workflows, then come back.",
+    unread: "The workflows could not be read",
+    unreadWhy:
+      "The workflows could not be read. Close this form, press Try again on the page, then come back.",
     maxBad: "The limit is a whole number of at least 1.",
     next: "Next",
     back: "Back",
@@ -54,6 +57,9 @@ const WORDS = {
     labelMissing: "Digite o rótulo a observar antes de continuar.",
     workflowMissing:
       "Este projeto não tem um workflow válido para iniciar. Crie um nos workflows do projeto e volte.",
+    unread: "Não deu para ler os workflows",
+    unreadWhy:
+      "Não deu para ler os workflows. Feche este formulário, aperte Tentar de novo na página e volte.",
     maxBad: "O limite é um número inteiro de pelo menos 1.",
     next: "Próximo",
     back: "Voltar",
@@ -78,6 +84,8 @@ async function form(
   refuse?: Refusal,
   /** An answer that waits for this promise: the request stays in flight until it resolves. */
   hold?: Promise<unknown>,
+  /** The host refused the workflow list: the form cannot tell "none" from "not read". */
+  workflowsUnread = false,
 ) {
   const store = new AppStore(memoryPlatform(false, lang).platform, { baseDelayMs: 600_000 });
   await store.i18n.setLang(lang);
@@ -104,6 +112,7 @@ async function form(
         hostId="h1"
         projectId="p1"
         workflows={workflows}
+        workflowsUnread={workflowsUnread}
         initial={null}
         onClose={() => {}}
         onSaved={() => {}}
@@ -187,6 +196,18 @@ describe.each(["en", "pt-BR"] as const)("the automation form, its fields (%s)", 
       true,
       true,
     ]);
+  });
+
+  // #5205: a refused workflow list is not an empty one: the form says it could not read them.
+  test("a refused workflow list says the workflows could not be read, not that there are none (#5205)", async () => {
+    await form(lang, [], undefined, undefined, true);
+    await press(w.next);
+    expect([
+      screen.queryByText(w.unread) !== null,
+      screen.queryByText(w.unreadWhy) !== null,
+      screen.queryByText(w.workflowMissing) !== null,
+      next()?.disabled,
+    ]).toEqual([true, true, false, true]);
   });
 
   test("a workflow that has errors does not count as valid (#4187)", async () => {
