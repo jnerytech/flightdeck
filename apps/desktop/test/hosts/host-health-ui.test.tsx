@@ -3,6 +3,7 @@ import type { DepResult, DepsResult, DoctorResult } from "@flightdeck/protocol";
 import { useState } from "react";
 import { liveScreen, registerDom } from "../dom.ts";
 import { memoryPlatform } from "../fixtures.ts";
+import { settle } from "../wait.ts";
 
 registerDom();
 const { act, cleanup, fireEvent, render, within } = await import("@testing-library/react");
@@ -66,6 +67,10 @@ function setup(
     status?: string;
     /** What service.install answers (#1200). */
     service?: { startsAt: "boot" | "logon"; lingerOff: boolean; user: string };
+    /** service.install is refused with this (#5321). */
+    refuse?: { code: string; message: string };
+    /** service.install waits until `release()` (#5321). */
+    hold?: boolean;
   } = {},
 ) {
   const store = new AppStore(memoryPlatform(false, options.lang ?? "en").platform, {
@@ -76,8 +81,17 @@ function setup(
   const calls: string[] = [];
   store.hostCommand = (async (_host: string, type: string) => {
     calls.push(type);
-    if (type === "service.install") return options.service ?? null;
     return { status: "installed", settingsPath: "~/.claude/settings.json" };
+  }) as never;
+  let release: () => void = () => {};
+  store.hostRequest = (async (_host: string, type: string) => {
+    calls.push(type);
+    if (options.hold)
+      await new Promise<void>((resolve) => {
+        release = resolve;
+      });
+    if (options.refuse) return { ok: false, ...options.refuse };
+    return { ok: true, data: options.service ?? null };
   }) as never;
   store.hostUpdate.apply = (async () => {
     calls.push("hostUpdate.apply");
@@ -114,7 +128,7 @@ function setup(
       />
     </TooltipProvider>
   );
-  return { view, calls, checks: () => checks, added, store, host };
+  return { view, calls, checks: () => checks, added, store, host, release: () => release() };
 }
 
 const section = () => screen.getByRole("region", { name: "Health & dependencies" });
@@ -248,6 +262,90 @@ describe("host-health-ui: one section for the dependencies and the doctor", () =
       expect(note?.textContent ?? "").toContain("flightdeckd starts at your next login");
       expect(note?.textContent ?? "").toContain("The daemon running now stays as it is.");
     });
+
+    // Any language: the button is the only one with this name on the page.
+    const byName = (name: string) => screen.queryByRole("button", { name });
+    test.each([
+      ["en", "Turn on start at boot", "Turn it on"],
+      ["pt-BR", "Ligar início no boot", "Ligar"],
+    ] as const)(
+      "a refused install is said in the panel, and the row can be pressed again (%s, #5321)",
+      async (lang, turnOnName, confirmName) => {
+        const message = `the unit directory is read-only ${"x".repeat(80)}`;
+        const { view, checks } = setup({
+          lang,
+          deps: missingService,
+          features: ["serviceInstall"],
+          refuse: { code: "refused", message },
+        });
+        render(view);
+        await act(async () => void fireEvent.click(byName(turnOnName) as HTMLElement));
+        const dialog = screen.queryByRole("alertdialog");
+        const confirm = dialog ? within(dialog).queryByRole("button", { name: confirmName }) : null;
+        await act(async () => void (confirm && fireEvent.click(confirm)));
+        const alert = screen.queryByRole("alert");
+        expect(alert).not.toBeNull();
+        expect([
+          alert?.textContent?.includes(message),
+          checks(),
+          (byName(turnOnName) as HTMLButtonElement | null)?.disabled,
+        ]).toEqual([true, 0, false]);
+      },
+    );
+
+    test.each([
+      ["en", "Turn on start at boot", "Turn it on"],
+      ["pt-BR", "Ligar início no boot", "Ligar"],
+    ] as const)(
+      "Check again takes the old refusal away (%s, #5321)",
+      async (lang, turnOnName, confirmName) => {
+        const { view, store } = setup({
+          lang,
+          deps: missingService,
+          features: ["serviceInstall"],
+          refuse: { code: "refused", message: "the unit directory is read-only" },
+        });
+        render(view);
+        await act(async () => void fireEvent.click(byName(turnOnName) as HTMLElement));
+        const dialog = screen.queryByRole("alertdialog");
+        const confirm = dialog ? within(dialog).queryByRole("button", { name: confirmName }) : null;
+        await act(async () => void (confirm && fireEvent.click(confirm)));
+        expect(screen.queryByRole("alert")).not.toBeNull();
+        await act(
+          async () => void fireEvent.click(byName(store.i18n.t("hostDeps.check")) as HTMLElement),
+        );
+        expect(screen.queryByRole("alert") === null).toBe(true); // NOSONAR: the boolean keeps a DOM node out of the failure diff
+      },
+    );
+
+    test.each([
+      ["en", "Turn on start at boot", "Turn it on"],
+      ["pt-BR", "Ligar início no boot", "Ligar"],
+    ] as const)(
+      "while the install is out the row action is off, so a second press sends nothing (%s, #5321)",
+      async (lang, turnOnName, confirmName) => {
+        const { view, calls, release } = setup({
+          lang,
+          deps: missingService,
+          features: ["serviceInstall"],
+          hold: true,
+        });
+        render(view);
+        await act(async () => void fireEvent.click(byName(turnOnName) as HTMLElement));
+        const dialog = screen.queryByRole("alertdialog");
+        const confirm = dialog ? within(dialog).queryByRole("button", { name: confirmName }) : null;
+        await act(async () => void (confirm && fireEvent.click(confirm)));
+        const during = (byName(turnOnName) as HTMLButtonElement | null)?.disabled;
+        await act(async () => void fireEvent.click(byName(turnOnName) as HTMLElement));
+        expect([during, screen.queryByRole("alertdialog") === null, calls]).toEqual([
+          true,
+          true,
+          ["service.install"],
+        ]);
+        await act(async () => release());
+        await settle(() => (byName(turnOnName) as HTMLButtonElement | null)?.disabled === false);
+      },
+    );
 
     test("with linger off it says the service waits for a login and gives the line to copy; the app never runs sudo", async () => {
       const { view, calls } = setup({
