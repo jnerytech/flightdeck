@@ -43,10 +43,13 @@ function mount(
   const store = new AppStore(memoryPlatform(false, language).platform, { baseDelayMs: 600_000 });
   store.i18n.start();
   seedHosts(store, [{ id: "h1", name: "alfa", online: true, features: ["snippets"] }]);
-  store.hostCommand = (async () => ({
+  const listed = {
     snippets: [longOne],
     file: { path: LONG, trusted: false, hash: "h", errors: [LONG] },
-  })) as never;
+  };
+  store.hostCommand = (async () => listed) as never;
+  // The picker reads the list quietly, through the request that returns the host's answer (#5187).
+  store.hostRequest = (async () => ({ ok: true, data: listed })) as never;
   render(<TContext.Provider value={store.i18n.t}>{ui(store)}</TContext.Provider>);
 }
 
