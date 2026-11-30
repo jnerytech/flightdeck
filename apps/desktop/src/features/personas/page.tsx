@@ -5,7 +5,7 @@ import { useT } from "@/i18n/context";
 import { refusalText } from "@/i18n/errors.ts";
 import { useStoreSlice } from "@/lib/use-store";
 import { ActionButton, ConfirmDialog, InlineNotice } from "@/shared/feedback/index.ts";
-import { useMinLoading } from "@/shared/hooks/index.ts";
+import { useMinLoading, useRetryFocus } from "@/shared/hooks/index.ts";
 import {
   EmptyState,
   ErrorState,
@@ -120,6 +120,7 @@ export const PersonasPage = memo(function PersonasPage(props: {
   }, [project, hostId]);
   // Reads can overlap (a retry, a project picked while one is out): only the latest to start is heard.
   const latest = useRef(0);
+  const retryFocus = useRetryFocus();
   const reload = useCallback(async () => {
     const mine = ++latest.current;
     if (project === APP) {
@@ -323,128 +324,131 @@ export const PersonasPage = memo(function PersonasPage(props: {
         </Field>
       </div>
       {notice && <InlineNotice tone={notice.tone}>{notice.text}</InlineNotice>}
-      {loading && <LoadingState label={t("personas.loading")} />}
-      {failed && (
-        <ErrorState
-          message={t("personas.loadFailed")}
-          retryLabel={t("personas.retry")}
-          onRetry={() => {
-            // A retry shows the loading shape again, so the person sees it was taken.
-            setPersonas(null);
-            void reload();
-          }}
-        />
-      )}
-      {cards?.length === 0 && <EmptyState icon={Drama} title={t("personas.empty")} />}
-      {cards && cards.length > 0 && (
-        <ul ref={list} aria-label={t("personas.list")} className="flex flex-col gap-2">
-          {cards.map((p) => {
-            const inEditor = editing !== null && editing !== "new" && keyOf(editing) === keyOf(p);
-            return (
-              // A row puts its actions beside its text; the one being edited is a full-width card (#588).
-              <li
-                key={`${p.scope}:${p.id}`}
-                data-slot={inEditor ? "persona-card" : "persona-row"}
-                className={inEditor ? "persona-card" : "persona-row"}
-              >
-                {inEditor ? (
-                  <PersonaEditor
-                    store={store}
-                    hostId={hostId}
-                    project={project === APP ? "" : project}
-                    persona={p}
-                    onOpenSettings={openSettings}
-                    onSaved={async () => {
-                      await reload();
-                      setEditing(null);
-                    }}
-                    onClose={() => setEditing(null)}
-                  />
-                ) : (
-                  <>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span data-name className="min-w-0 break-words font-medium">
-                        {p.name}
-                      </span>
-                      <span className="rounded bg-muted px-1.5 text-xs">
-                        {t(`personas.origin.${originKey(p)}`)}
-                      </span>
-                      {!p.trusted && (
-                        <span className="rounded bg-destructive/10 px-1.5 text-status-error text-xs">
-                          {t("personas.untrusted")}
+      <div ref={retryFocus.holder}>
+        {loading && <LoadingState label={t("personas.loading")} />}
+        {failed && (
+          <ErrorState
+            message={t("personas.loadFailed")}
+            retryLabel={t("personas.retry")}
+            onRetry={() => {
+              // A retry shows the loading shape again, so the person sees it was taken.
+              setPersonas(null);
+              // The pressed button leaves with the refusal: the focus goes to the new one, or into the list (#5257).
+              void retryFocus.retry(reload);
+            }}
+          />
+        )}
+        {cards?.length === 0 && <EmptyState icon={Drama} title={t("personas.empty")} />}
+        {cards && cards.length > 0 && (
+          <ul ref={list} aria-label={t("personas.list")} className="flex flex-col gap-2">
+            {cards.map((p) => {
+              const inEditor = editing !== null && editing !== "new" && keyOf(editing) === keyOf(p);
+              return (
+                // A row puts its actions beside its text; the one being edited is a full-width card (#588).
+                <li
+                  key={`${p.scope}:${p.id}`}
+                  data-slot={inEditor ? "persona-card" : "persona-row"}
+                  className={inEditor ? "persona-card" : "persona-row"}
+                >
+                  {inEditor ? (
+                    <PersonaEditor
+                      store={store}
+                      hostId={hostId}
+                      project={project === APP ? "" : project}
+                      persona={p}
+                      onOpenSettings={openSettings}
+                      onSaved={async () => {
+                        await reload();
+                        setEditing(null);
+                      }}
+                      onClose={() => setEditing(null)}
+                    />
+                  ) : (
+                    <>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span data-name className="min-w-0 break-words font-medium">
+                          {p.name}
                         </span>
-                      )}
-                    </div>
-                    <p className="break-words text-muted-foreground text-sm">{p.description}</p>
-                    <div data-slot="persona-actions" className="persona-actions">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        aria-label={t("personas.editFor", { name: p.name })}
-                        data-edit={p.id}
-                        onClick={() => openEditor(p)}
-                      >
-                        {t("personas.edit")}
-                      </Button>
-                      {!p.trusted && (
-                        <ActionButton
+                        <span className="rounded bg-muted px-1.5 text-xs">
+                          {t(`personas.origin.${originKey(p)}`)}
+                        </span>
+                        {!p.trusted && (
+                          <span className="rounded bg-destructive/10 px-1.5 text-status-error text-xs">
+                            {t("personas.untrusted")}
+                          </span>
+                        )}
+                      </div>
+                      <p className="break-words text-muted-foreground text-sm">{p.description}</p>
+                      <div data-slot="persona-actions" className="persona-actions">
+                        <Button
                           size="sm"
                           variant="outline"
-                          aria-label={t("personas.trustFor", { name: p.name })}
-                          pending={busy(p, "trust")}
-                          disabled={pending !== null}
-                          onClick={() => trust(p)}
+                          aria-label={t("personas.editFor", { name: p.name })}
+                          data-edit={p.id}
+                          onClick={() => openEditor(p)}
                         >
-                          {t("personas.trust")}
-                        </ActionButton>
-                      )}
-                      {p.modified && (
-                        <ActionButton
-                          size="sm"
-                          variant="outline"
-                          aria-label={t("personas.resetFor", { name: p.name })}
-                          data-act={`reset:${keyOf(p)}`}
-                          pending={busy(p, "reset")}
-                          disabled={pending !== null}
-                          onClick={() => setResetting(p)}
-                        >
-                          {t("personas.reset")}
-                        </ActionButton>
-                      )}
-                      {project && project !== APP && p.scope !== "app" && (
-                        <ActionButton
-                          size="sm"
-                          variant="outline"
-                          aria-label={t("personas.publishFor", { name: p.name })}
-                          data-act={`publish:${keyOf(p)}`}
-                          pending={busy(p, "publish")}
-                          disabled={pending !== null}
-                          onClick={() => setPublishing(p)}
-                        >
-                          {t("personas.publishLabel")}
-                        </ActionButton>
-                      )}
-                      {p.scope !== "pack" && !p.modified && (
-                        <ActionButton
-                          size="sm"
-                          variant="outline"
-                          aria-label={t("personas.removeFor", { name: p.name })}
-                          data-act={`remove:${keyOf(p)}`}
-                          pending={busy(p, "remove")}
-                          disabled={pending !== null}
-                          onClick={() => setRemoving(p)}
-                        >
-                          {t("personas.remove")}
-                        </ActionButton>
-                      )}
-                    </div>
-                  </>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
+                          {t("personas.edit")}
+                        </Button>
+                        {!p.trusted && (
+                          <ActionButton
+                            size="sm"
+                            variant="outline"
+                            aria-label={t("personas.trustFor", { name: p.name })}
+                            pending={busy(p, "trust")}
+                            disabled={pending !== null}
+                            onClick={() => trust(p)}
+                          >
+                            {t("personas.trust")}
+                          </ActionButton>
+                        )}
+                        {p.modified && (
+                          <ActionButton
+                            size="sm"
+                            variant="outline"
+                            aria-label={t("personas.resetFor", { name: p.name })}
+                            data-act={`reset:${keyOf(p)}`}
+                            pending={busy(p, "reset")}
+                            disabled={pending !== null}
+                            onClick={() => setResetting(p)}
+                          >
+                            {t("personas.reset")}
+                          </ActionButton>
+                        )}
+                        {project && project !== APP && p.scope !== "app" && (
+                          <ActionButton
+                            size="sm"
+                            variant="outline"
+                            aria-label={t("personas.publishFor", { name: p.name })}
+                            data-act={`publish:${keyOf(p)}`}
+                            pending={busy(p, "publish")}
+                            disabled={pending !== null}
+                            onClick={() => setPublishing(p)}
+                          >
+                            {t("personas.publishLabel")}
+                          </ActionButton>
+                        )}
+                        {p.scope !== "pack" && !p.modified && (
+                          <ActionButton
+                            size="sm"
+                            variant="outline"
+                            aria-label={t("personas.removeFor", { name: p.name })}
+                            data-act={`remove:${keyOf(p)}`}
+                            pending={busy(p, "remove")}
+                            disabled={pending !== null}
+                            onClick={() => setRemoving(p)}
+                          >
+                            {t("personas.remove")}
+                          </ActionButton>
+                        )}
+                      </div>
+                    </>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
       {removing && (
         <ConfirmDialog
           message={t("personas.removeMessage", { name: removing.name })}
