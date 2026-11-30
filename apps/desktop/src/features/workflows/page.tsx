@@ -68,6 +68,8 @@ export function WorkflowsPage(
   /** Null until the host first answers. */
   const [workflows, setWorkflows] = useState<WorkflowInfo[] | null>(null);
   const [failed, setFailed] = useState(false);
+  /** A Try again read is in flight: the loading state shows even when an older list is still on screen. */
+  const [retrying, setRetrying] = useState(false);
   const [trusting, setTrusting] = useState<WorkflowInfo | null>(null);
   // The workflow whose Trust is in flight (one at a time), and what the host answered to the last one.
   const [pending, setPending] = useState<string | null>(null);
@@ -152,13 +154,16 @@ export function WorkflowsPage(
           retryLabel={t("workflowsUi.retry")}
           onRetry={() => {
             focusPageTitle();
-            // The alert goes while the host answers, so the page shows it is reading and a second press finds no button (#5199).
+            // The alert goes while the host answers and the page shows it is reading, so a second press finds no button (#5199).
             setFailed(false);
-            void reload();
+            setRetrying(true);
+            void reload().finally(() => setRetrying(false));
           }}
         />
       )}
-      {!failed && workflows === null && <LoadingState label={t("workflowsUi.loading")} />}
+      {(retrying || (!failed && workflows === null)) && (
+        <LoadingState label={t("workflowsUi.loading")} />
+      )}
       {workflows?.length === 0 && <EmptyState icon={Workflow} title={t("workflowsUi.empty")} />}
       {workflows && workflows.length > 0 && (
         <ul ref={list} aria-label={t("workflowsUi.list")} className="flex flex-col gap-3">
