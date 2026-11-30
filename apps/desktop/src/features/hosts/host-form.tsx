@@ -197,6 +197,9 @@ export function HostForm(
                 value={draft.address}
                 onChange={set("address")}
                 placeholder="100.64.0.1" // NOSONAR: an example address in a placeholder
+                // A host name is no word to correct, and an address is not for autofill (#5290).
+                autoComplete="off"
+                spellCheck={false}
               />
             )}
           </Field>
@@ -219,6 +222,9 @@ export function HostForm(
                 type="password"
                 value={draft.token}
                 onChange={set("token")}
+                // The host's secret is not for the webview's autofill or credential saving, as the link field's (#5290).
+                autoComplete="off"
+                spellCheck={false}
               />
             )}
           </Field>
