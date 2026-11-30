@@ -133,9 +133,12 @@ export function ProjectsOverview(
       )}
       {/* Always mounted, so a reader hears the empty result: a region that arrives already filled
           is not announced (#5067). Out of the layout while it is empty. */}
-      <output className={noMatch ? "block" : "sr-only"}>
+      <div // NOSONAR: holds the empty state's flow content, which <output> may not
+        role="status"
+        className={noMatch ? undefined : "sr-only"}
+      >
         {noMatch && <EmptyState title={t("projectsOverview.noMatch")} />}
-      </output>
+      </div>
       <ul aria-label={t("projectsOverview.title")} className="card-grid">
         {shown.map((card) => (
           <ProjectCardTile
