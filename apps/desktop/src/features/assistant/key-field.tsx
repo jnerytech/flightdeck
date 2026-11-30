@@ -36,13 +36,18 @@ export function KeyField(
   const busy = doing !== null;
   const keyBox = useRef<HTMLInputElement>(null);
   const replaceButton = useRef<HTMLButtonElement>(null);
+  const removeButton = useRef<HTMLButtonElement>(null);
   /** Where the focus goes once that control exists: the one that had it is gone with the view it was in. */
-  const focusNext = useRef<"key" | "replace" | null>(null);
+  const focusNext = useRef<"key" | "replace" | "remove" | null>(null);
 
   // Runs after every render: a disabled control (a call is still running) keeps the request until it is enabled.
   useEffect(() => {
     if (focusNext.current === null) return;
-    const target = focusNext.current === "key" ? keyBox.current : replaceButton.current;
+    const target = {
+      key: keyBox.current,
+      replace: replaceButton.current,
+      remove: removeButton.current,
+    }[focusNext.current];
     if (target === null || target.disabled) return;
     target.focus();
     focusNext.current = null;
@@ -110,6 +115,8 @@ export function KeyField(
       focusNext.current = "key";
       await read();
     } catch (error_) {
+      // The key stays saved and Remove was off while the call ran: it takes the focus back (#5118).
+      focusNext.current = "remove";
       setError(refusalText(t, failureOf(error_)));
     } finally {
       setDoing(null);
@@ -192,7 +199,13 @@ export function KeyField(
           <Button variant="outline" size="sm" disabled={busy} onClick={() => void test()}>
             {t(doing === "test" ? "assistantSettings.keyTesting" : "assistantSettings.keyTest")}
           </Button>
-          <Button variant="outline" size="sm" disabled={busy} onClick={() => setRemoving(true)}>
+          <Button
+            ref={removeButton}
+            variant="outline"
+            size="sm"
+            disabled={busy}
+            onClick={() => setRemoving(true)}
+          >
             {t(
               doing === "remove" ? "assistantSettings.keyRemoving" : "assistantSettings.keyRemove",
             )}
