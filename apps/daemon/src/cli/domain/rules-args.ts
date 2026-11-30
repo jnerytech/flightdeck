@@ -5,7 +5,9 @@
  * `rulesCliArgs` hands the parsed arguments to the rules CLI.
  */
 import type { runRulesCli } from "../../permissions/index.ts";
+import { operand, subAction } from "./arg-reader.ts";
 import type { CliArgs } from "./cli-args.ts";
+import type { Handler } from "./flag-handlers.ts";
 
 /** What the permissions CLI takes for `rules` and `autoapprove`: each flag given, nothing else (#3457). */
 export function rulesCliArgs(
@@ -68,3 +70,12 @@ export function rulesProblem(args: RulesArgs): string | undefined {
   if (args.command === "autoapprove") return autoapproveProblem(args);
   return undefined;
 }
+
+/** `rules list` and `rules remove <rule>`. */
+export const readRules: Handler = (args, reader) => {
+  args.command = "rules";
+  const action = subAction(reader, ["list", "remove"] as const, "invalid rules action");
+  args.action = action;
+  // The rule is the text the project holds, as `rules list` printed it: an operand, never a flag.
+  if (action === "remove") args.rule = operand(reader, "rule");
+};

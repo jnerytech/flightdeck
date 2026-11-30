@@ -11,8 +11,8 @@ import { AUTOMATION_FLAGS, automationProblem, readAutomation } from "./automatio
 import { BG_FLAGS, bgProblem, readBg, takeBgFlags } from "./bg-args.ts";
 import { boardProblem } from "./board-args.ts";
 import { BOARDSYNC_FLAGS, boardsyncProblem, readBoardsync } from "./boardsync-args.ts";
-import { BUDGET_FLAGS, budgetProblem, takeBudgetAction } from "./budget-args.ts";
-import { readCommentIds, refuseCardFlags } from "./card-args.ts";
+import { BUDGET_FLAGS, budgetProblem, readBudget, takeBudgetAction } from "./budget-args.ts";
+import { CARD_FLAGS, readCard, refuseCardFlags } from "./card-args.ts";
 import { CHANGES_FLAGS, changesProblem, readChanges, takeChangesFlags } from "./changes-args.ts";
 import {
   CHECKPOINT_FLAGS,
@@ -36,18 +36,18 @@ import { issuesProblem, readIssues } from "./issues-args.ts";
 import { knowledgeFlags, knowledgeProblem, readKnowledge } from "./knowledge-args.ts";
 import { mcpProblem, readMcp, takeMcpFlags } from "./mcp-args.ts";
 import { memoryProblem, readMemory } from "./memory-args.ts";
-import { MESSAGE_ADMIN_VERBS, MESSAGE_FLAGS, messageProblem } from "./message-args.ts";
-import { EFFORTS, PERMISSION_MODES, personaProblem } from "./persona-args.ts";
+import { MESSAGE_FLAGS, messageProblem, readMessage } from "./message-args.ts";
+import { EFFORTS, PERMISSION_MODES, personaProblem, readPersona } from "./persona-args.ts";
 import { PLUGINS_FLAGS, pluginsProblem, readPlugins } from "./plugins-args.ts";
 import { PROJECT_FLAGS, projectProblem, readProject } from "./project-args.ts";
 import { quotaHandler, quotaProblem, wholeFrom } from "./quota-args.ts";
 import { REVIEW_FLAGS, readReview, reviewProblem } from "./review-args.ts";
-import { rulesProblem } from "./rules-args.ts";
+import { readRules, rulesProblem } from "./rules-args.ts";
 import { readRunenv, runenvProblem } from "./runenv-args.ts";
 import { readSession, sessionProblem, takeSessionFlags } from "./session-args.ts";
 import { OFF_FLAG, readSnippet, SNIPPET_FLAGS, snippetProblem } from "./snippet-args.ts";
 import { readSsh, SSH_FLAGS, sshProblem } from "./ssh-args.ts";
-import { teamProblem } from "./team-args.ts";
+import { readTeam, TEAM_FLAGS, teamProblem } from "./team-args.ts";
 import { readTelemetry, telemetryProblem } from "./telemetry-args.ts";
 import { TEMPLATE_COMMANDS, TEMPLATE_FLAGS, templatesProblem } from "./templates-args.ts";
 import {
@@ -174,131 +174,18 @@ const HANDLERS: Record<string, Handler> = {
   plugins: readPlugins,
   project: readProject,
   approvers: withAction("approvers", ["enroll", "reset", "watch"], "invalid approvers action"),
-  rules: (args, reader) => {
-    args.command = "rules";
-    const action = subAction(reader, ["list", "remove"] as const, "invalid rules action");
-    args.action = action;
-    // The rule is the text the project holds, as `rules list` printed it: an operand, never a flag.
-    if (action === "remove") args.rule = operand(reader, "rule");
-  },
+  rules: readRules,
   autoapprove: withAction("autoapprove", ["list", "resume"], "invalid autoapprove action"),
   action: readAction,
   snippet: readSnippet,
-  message: (args, reader) => {
-    args.command = "message";
-    const action = subAction(
-      reader,
-      ["list", "send", "idle", "read", "team", ...MESSAGE_ADMIN_VERBS],
-      "invalid message action",
-    );
-    args.action = action as never;
-    if (action === "send") {
-      args.to = operand(reader, "the session address");
-      args.text = operand(reader, "the text");
-    }
-    if (action === "idle" || action === "read") args.session = operand(reader, "the session");
-    if (action === "team") args.team = operand(reader, "the team");
-  },
-  card: (args, reader) => {
-    args.command = "card";
-    const action = subAction(
-      reader,
-      [
-        "list",
-        "show",
-        "new",
-        "start",
-        "move",
-        "update",
-        "stop",
-        "complete",
-        "delete",
-        "discard",
-        "diff",
-        "spec",
-        "review",
-        "message",
-        "templates",
-        "validation-template",
-        "pr-create",
-        "update-from-base",
-        "merge-local",
-        "arena",
-        "start-arena",
-        "choose-variant",
-        "check-loop",
-        "dismiss-unblocked",
-        "pr-comments",
-        "pr-comments-send",
-      ],
-      "invalid card action",
-    );
-    args.action = action;
-    // Every action but `list`, `new` and `templates` names the card it works on.
-    if (!["list", "new", "templates"].includes(action)) args.cardId = operand(reader, "the card");
-    if (action === "move") args.column = operand(reader, "the column");
-    if (action === "choose-variant") args.variant = operand(reader, "the variant");
-    if (action === "check-loop") {
-      const loop = operand(reader, "on or off");
-      if (loop !== "on" && loop !== "off")
-        throw new Error(`card check-loop: on or off, not "${loop}"\n${USAGE}`);
-      args.loop = loop;
-    }
-    if (action === "message") args.text = operand(reader, "the text");
-    if (action === "new") args.cardTitle = operand(reader, "the title");
-    if (action === "pr-comments-send") readCommentIds(args, reader);
-  },
+  message: readMessage,
+  card: readCard,
   board: (args, reader) => {
     args.command = "board";
     args.action = subAction(reader, ["settings", "watch"] as const, "invalid board action");
   },
-  team: (args, reader) => {
-    args.command = "team";
-    const action = subAction(
-      reader,
-      [
-        "list",
-        "show",
-        "new",
-        "update",
-        "delete",
-        "add-member",
-        "remove-member",
-        "pause",
-        "resume",
-        "close",
-        "message",
-      ],
-      "invalid team action",
-    );
-    args.action = action;
-    if (action !== "list" && action !== "new") args.teamId = operand(reader, "the team");
-    if (action === "new") args.teamGoal = operand(reader, "the goal");
-    if (action === "remove-member") args.teamMember = operand(reader, "the member");
-    if (action === "message") args.teamText = operand(reader, "the text");
-    if (action === "add-member") {
-      const next = reader.peek();
-      if (next && !next.startsWith("--")) args.teamSpec = reader.next();
-    }
-  },
-  budget: (args, reader) => {
-    args.command = "budget";
-    const action = subAction(
-      reader,
-      ["list", "set", "set-quota", "remove", "watch"],
-      "invalid budget action",
-    );
-    args.action = action;
-    if (action === "remove") {
-      // An --id given before the verb names a second budget.
-      if (args.budgetId !== undefined)
-        throw new Error(
-          `--id: this flag only applies to flightdeckd budget set and set-quota\n${USAGE}`,
-        );
-      args.budgetId = operand(reader, "the budget");
-      if (args.budgetId.trim() === "") throw new Error(`missing the budget\n${USAGE}`);
-    }
-  },
+  team: readTeam,
+  budget: readBudget,
   quota: quotaHandler,
   usage: setCommand("usage"),
   costs: readCosts,
@@ -306,17 +193,7 @@ const HANDLERS: Record<string, Handler> = {
   "--hours": setValue((args, v) => {
     args.hours = wholeFrom("--hours", v, 720);
   }),
-  persona: (args, reader) => {
-    args.command = "persona";
-    const action = subAction(
-      reader,
-      ["list", "show", "subagents", "save", "remove", "reset", "publish-agent", "trust"],
-      "invalid persona action",
-    );
-    args.action = action;
-    if (action !== "list" && action !== "subagents")
-      args.personaId = operand(reader, "the persona");
-  },
+  persona: readPersona,
   host: hostHandler,
   sessions: setCommand("sessions"),
   session: readSession,
@@ -376,59 +253,6 @@ const HANDLERS: Record<string, Handler> = {
     if (v.trim() === "" || !Number.isInteger(position) || position < 0)
       throw new Error(`--position needs a whole number from 0\n${USAGE}`);
     args.position = position;
-  }),
-  "--workers": setValue((args, v) => {
-    // Digits only: `Number` would take `0x2`, `2e0` and a padded " 2 ".
-    args.teamWorkers = /^\d+$/.test(v) ? Number(v) : Number.NaN;
-  }),
-  "--worker": setValue((args, v) => {
-    args.teamWorkerSpecs = [...(args.teamWorkerSpecs ?? []), v];
-  }),
-  "--coordinator": setValue((args, v) => {
-    args.teamCoordinator = v;
-  }),
-  "--check": setValue((args, v) => {
-    args.teamChecks = [...(args.teamChecks ?? []), v];
-  }),
-  "--goal": setValue((args, v) => {
-    if (args.teamGoalFlag !== undefined) throw new Error(`--goal: once\n${USAGE}`);
-    args.teamGoalFlag = v;
-  }),
-  "--persona": setValue((args, v) => {
-    if (args.teamPersona !== undefined) throw new Error(`--persona: once\n${USAGE}`);
-    args.teamPersona = v;
-  }),
-  "--clear-checks": setFlag((args) => {
-    args.teamClearChecks = true;
-  }),
-  "--variant": setValue((args, v) => {
-    args.variants = [...(args.variants ?? []), v];
-  }),
-  "--max-parallel-runs": setValue((args, v) => {
-    if (!/^\d+$/.test(v) || !Number.isSafeInteger(Number(v)) || Number(v) < 1)
-      throw new Error(`--max-parallel-runs needs a whole number, 1 or more\n${USAGE}`);
-    args.maxParallelRuns = Number(v);
-  }),
-  "--rounds": setValue((args, v) => {
-    const rounds = Number(v);
-    if (!/^\d+$/.test(v) || rounds < 1 || rounds > 10)
-      throw new Error(`--rounds needs a whole number from 1 to 10\n${USAGE}`);
-    args.rounds = rounds;
-  }),
-  "--title": setValue((args, v) => {
-    args.titleFlag = v;
-  }),
-  "--estimate": setValue((args, v) => {
-    args.estimate = v;
-  }),
-  "--validation-note": setValue((args, v) => {
-    args.validationNote = v;
-  }),
-  "--spec-path": setValue((args, v) => {
-    args.specPath = v;
-  }),
-  "--blocked-by": setValue((args, v) => {
-    args.blockedBy = v;
   }),
   "--hold": setFlag((args) => {
     args.hold = true;
@@ -567,6 +391,8 @@ const HANDLERS: Record<string, Handler> = {
     args.limit = n;
   }),
   ...BUDGET_FLAGS,
+  ...CARD_FLAGS,
+  ...TEAM_FLAGS,
   ...VAULT_FLAGS,
   ...ACTION_FLAGS,
   ...AUTOMATION_FLAGS,

@@ -3,7 +3,9 @@
  * flag as the parser reads it, and which flags go with which verb. The parser in `args.ts` adds the
  * usage text to the problem this names.
  */
+import { operand, subAction } from "./arg-reader.ts";
 import type { CliArgs } from "./cli-args.ts";
+import type { Handler } from "./flag-handlers.ts";
 import { parseShare } from "./quota-args.ts";
 import { USAGE } from "./usage.ts";
 
@@ -148,3 +150,23 @@ export function budgetProblem(args: BudgetArgs): string | undefined {
   if (!budget || (args.action !== "set" && args.action !== "set-quota")) return undefined;
   return budgetSetMissing(args);
 }
+
+/** `budget <verb>`; `remove` names the budget. */
+export const readBudget: Handler = (args, reader) => {
+  args.command = "budget";
+  const action = subAction(
+    reader,
+    ["list", "set", "set-quota", "remove", "watch"],
+    "invalid budget action",
+  );
+  args.action = action;
+  if (action === "remove") {
+    // An --id given before the verb names a second budget.
+    if (args.budgetId !== undefined)
+      throw new Error(
+        `--id: this flag only applies to flightdeckd budget set and set-quota\n${USAGE}`,
+      );
+    args.budgetId = operand(reader, "the budget");
+    if (args.budgetId.trim() === "") throw new Error(`missing the budget\n${USAGE}`);
+  }
+};
