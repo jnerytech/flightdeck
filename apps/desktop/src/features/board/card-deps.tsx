@@ -1,8 +1,9 @@
 import type { Card, WorkflowInfo } from "@flightdeck/protocol";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { useT } from "@/i18n/context";
 import { ActionButton, InlineNotice } from "@/shared/feedback/index.ts";
+import { focusLost } from "@/shared/hooks/index.ts";
 import { Field, FieldRow, Inline, NativeSelect, Stack } from "@/shared/layout/index.ts";
 import type { Key } from "../../i18n/index.ts";
 import type { AppStore } from "../../lib/app-store.ts";
@@ -71,6 +72,20 @@ export function CardDeps(
   const { store, hostId, card, cards } = props;
   const update = (patch: Record<string, unknown>) =>
     store.hostCommand(hostId, "card.update", { cardId: card.id, ...patch });
+  const picker = useRef<HTMLSelectElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  /**
+   * Adds or removes a blocker. A button that was pressed goes off or leaves the page with the change,
+   * and a disabled or removed button holds no focus (#5089): the picker takes it, or the heading when
+   * the picker has nothing left to offer. A person who moved on meanwhile keeps their place.
+   */
+  const changeBlockers = async (patch: Record<string, unknown>, pickerLeft: number) => {
+    const from = document.activeElement;
+    if (!(await update(patch))) return;
+    const now = document.activeElement;
+    if (now !== from && !focusLost()) return;
+    (pickerLeft > 0 ? picker.current : heading.current)?.focus();
+  };
   const { nodes, more } = chainOf(cards, card);
   const offered = pickable(cards, card);
   const holding = cards.filter((other) => card.blocking.includes(other.id));
@@ -95,7 +110,9 @@ export function CardDeps(
       )}
       <section aria-label={t("deps.title")}>
         <Stack gap={2}>
-          <h3 className="font-medium text-sm">{t("deps.title")}</h3>
+          <h3 ref={heading} tabIndex={-1} className="font-medium text-sm">
+            {t("deps.title")}
+          </h3>
           {nodes.length === 0 ? (
             <p className="text-muted-foreground text-sm">{t("deps.none")}</p>
           ) : (
@@ -104,7 +121,11 @@ export function CardDeps(
               waiting={waiting}
               depth={0}
               onRemove={(id) =>
-                update({ blockedBy: card.blockedBy.filter((other) => other !== id) })
+                changeBlockers(
+                  { blockedBy: card.blockedBy.filter((other) => other !== id) },
+                  // The picker is off while it has nothing to offer, and the change enables it only later.
+                  offered.length,
+                )
               }
             />
           )}
@@ -117,6 +138,7 @@ export function CardDeps(
               {(control) => (
                 <NativeSelect
                   {...control}
+                  ref={picker}
                   inline
                   disabled={offered.length === 0}
                   value={picked}
@@ -135,7 +157,9 @@ export function CardDeps(
               variant="outline"
               disabled={!picked}
               disabledReason={t(offered.length === 0 ? "deps.noneToPick" : "deps.pickFirst")}
-              onClick={() => update({ blockedBy: [...card.blockedBy, picked] })}
+              onClick={() =>
+                changeBlockers({ blockedBy: [...card.blockedBy, picked] }, offered.length - 1)
+              }
             >
               {t("deps.add")}
             </ActionButton>

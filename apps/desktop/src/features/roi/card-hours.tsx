@@ -1,4 +1,5 @@
 import type { Card } from "@flightdeck/protocol";
+import { useRef } from "react";
 import { Input } from "@/components/ui/input";
 import { useDraft } from "@/features/sessions/index.ts";
 import { useT } from "@/i18n/context";
@@ -10,6 +11,8 @@ import { Field } from "@/shared/layout/index.ts";
 export function CardHours(props: Readonly<{ store: AppStore; hostId: string; card: Card }>) {
   const { store, hostId, card } = props;
   const t = useT();
+  /** The hours field: Save goes off once it has saved, so the field takes the keyboard back (#5088). */
+  const fieldRef = useRef<HTMLInputElement>(null);
   const [text, setText, saved] = useDraft(
     card.estimateHours === null ? "" : String(card.estimateHours),
   );
@@ -25,6 +28,7 @@ export function CardHours(props: Readonly<{ store: AppStore; hostId: string; car
             {...control}
             inputMode="decimal"
             className="w-28"
+            ref={fieldRef}
             value={text}
             onChange={(e) => setText(e.target.value)}
           />
@@ -36,13 +40,17 @@ export function CardHours(props: Readonly<{ store: AppStore; hostId: string; car
             {...(text.trim() === "" && current === ""
               ? { disabledReason: t("roiUi.cardHoursEmpty") }
               : {})}
-            onClick={async () => {
+            onClick={async (event) => {
               const sent = text;
+              const button = event.currentTarget;
               const done = await store.hostCommand(hostId, "card.update", {
                 cardId: card.id,
                 estimateHours: parsed,
               });
               if (done) saved(sent);
+              // A disabled button holds no focus: the field takes it, unless the person moved on (#5088).
+              const now = document.activeElement;
+              if (done && (now === button || now === document.body)) fieldRef.current?.focus();
             }}
           >
             {t("roiUi.cardHoursSave")}
