@@ -1,5 +1,5 @@
 import { Bell } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverTrigger } from "@/components/ui/popover";
 import { sessionKey } from "@/features/sessions/index.ts";
@@ -63,6 +63,30 @@ export function NotificationBell(
     return !(request && store.inbox.requestAnswered(request.hostId, request.requestId));
   });
   const unread = unreadRows(inbox, new Date());
+  /**
+   * What arrived since the bell was put on the page, said in a status line that is always there: the
+   * bell's name changes with the count, and a name is not announced (WCAG 4.1.3, #5433). The entries a
+   * previous run kept, loaded after the first render, are older than the bell and are never said. The
+   * same words twice in a row carry an invisible mark, so the second is said too (#4523).
+   */
+  const [arrived, setArrived] = useState({ words: "", marked: false });
+  const mountedAt = useRef(Date.now());
+  const heard = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    const before = heard.current;
+    heard.current = new Set(inbox.map((entry) => entry.id));
+    if (before === null) return;
+    const fresh = inbox.filter(
+      (entry) => !(entry.read || before.has(entry.id)) && Date.parse(entry.at) >= mountedAt.current,
+    );
+    const first = fresh[0];
+    if (!first) return;
+    const words =
+      fresh.length === 1
+        ? t("inbox.arrived", { title: first.subject ?? first.title })
+        : t("inbox.arrivedMany", { n: fresh.length });
+    setArrived((now) => ({ words, marked: words === now.words && !now.marked }));
+  }, [inbox, t]);
   const cardExists = (r: Extract<Route, { name: "card" }>) =>
     sessionKey(r.host, r.cardId) in state.cards;
   /** Whether the request of a link still waits for an answer. */
@@ -134,53 +158,58 @@ export function NotificationBell(
     else if (target?.kind === "route") props.go(target.route);
   };
   return (
-    <Popover
-      open={open}
-      onOpenChange={(next) => {
-        setOpen(next);
-        setNoted(null);
-      }}
-    >
-      <PopoverTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="relative ml-auto"
-          aria-label={unread > 0 ? t("inbox.bellUnread", { n: unread }) : t("inbox.bell")}
-        >
-          <Bell />
-          {unread > 0 && <UnreadBadge unread={unread} />}
-        </Button>
-      </PopoverTrigger>
-      <NotificationCenter
+    <>
+      <output data-slot="inbox-arrived" className="sr-only">
+        {arrived.marked ? `${arrived.words}\u200b` : arrived.words}
+      </output>
+      <Popover
         open={open}
-        entries={inbox}
-        unread={unreadCount(inbox)}
-        unsaved={store.inbox.unsaved}
-        t={t}
-        gone={gone}
-        noted={noted}
-        request={requestOf}
-        onPick={pick}
-        onApprove={(row, held) => void respond(row, "allow", held)}
-        onDeny={(row) => void respond(row, "deny", false)}
-        onMarkRead={(row) => store.inbox.markRead(row.ids)}
-        onMarkUnread={(row) => store.inbox.markUnread(row.ids)}
-        onDismiss={(row) => store.inbox.dismiss(row.ids)}
-        onCloseFocus={(event) => {
-          if (!opening.current) return;
-          opening.current = false;
-          event.preventDefault();
+        onOpenChange={(next) => {
+          setOpen(next);
+          setNoted(null);
         }}
-        onOpenSettings={() => {
-          opening.current = true;
-          setOpen(false);
-          props.go({ name: "settings", section: "notifications" });
-        }}
-        onMarkAll={() => store.inbox.markAllRead()}
-        onClear={() => store.inbox.clear()}
-        onRestore={(entries) => store.inbox.restore(entries)}
-      />
-    </Popover>
+      >
+        <PopoverTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="relative ml-auto"
+            aria-label={unread > 0 ? t("inbox.bellUnread", { n: unread }) : t("inbox.bell")}
+          >
+            <Bell />
+            {unread > 0 && <UnreadBadge unread={unread} />}
+          </Button>
+        </PopoverTrigger>
+        <NotificationCenter
+          open={open}
+          entries={inbox}
+          unread={unreadCount(inbox)}
+          unsaved={store.inbox.unsaved}
+          t={t}
+          gone={gone}
+          noted={noted}
+          request={requestOf}
+          onPick={pick}
+          onApprove={(row, held) => void respond(row, "allow", held)}
+          onDeny={(row) => void respond(row, "deny", false)}
+          onMarkRead={(row) => store.inbox.markRead(row.ids)}
+          onMarkUnread={(row) => store.inbox.markUnread(row.ids)}
+          onDismiss={(row) => store.inbox.dismiss(row.ids)}
+          onCloseFocus={(event) => {
+            if (!opening.current) return;
+            opening.current = false;
+            event.preventDefault();
+          }}
+          onOpenSettings={() => {
+            opening.current = true;
+            setOpen(false);
+            props.go({ name: "settings", section: "notifications" });
+          }}
+          onMarkAll={() => store.inbox.markAllRead()}
+          onClear={() => store.inbox.clear()}
+          onRestore={(entries) => store.inbox.restore(entries)}
+        />
+      </Popover>
+    </>
   );
 }
