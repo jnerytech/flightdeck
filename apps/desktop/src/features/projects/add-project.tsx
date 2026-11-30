@@ -60,6 +60,7 @@ export function AddProject(
     if (!project) return;
     const known = store.getState().projects[hostId] ?? [];
     store.projectList.remember(hostId, [...known.filter((p) => p.id !== project.id), project]);
+    store.success(t("projectsUi.registered", { name: project.name }));
     setOpen(false);
     setPath("");
     props.onAdded(project);

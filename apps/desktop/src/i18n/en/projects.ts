@@ -19,6 +19,7 @@ export const projects = {
     none: "No new repository found.",
     truncated: "The scan stopped early: there are more repositories than it lists.",
     addSelected: "Add selected ({n})",
+    addedMany: { one: "{n} project registered.", other: "{n} projects registered." },
     cloneTitle: "Clone from an address",
     url: "Repository address",
     urlHint: "https:// or ssh address, for example https://github.com/owner/repo.git",
