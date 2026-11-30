@@ -76,7 +76,7 @@ async function open(
       <BackupAllPanel store={store} />
     </TContext.Provider>,
   );
-  return { store, platform };
+  return { store, platform, google };
 }
 
 const shown = (text: string) => screen.queryByText(text, { exact: false }) !== null;
@@ -265,6 +265,50 @@ describe("backup-drive-restore-ui: restore from Google Drive (#1462)", () => {
       expect(said.includes(none)).toBe(true);
     },
   );
+
+  // #5104: a lookup belongs to a Google sign-in; signing out and in again (maybe as another account) clears it.
+  test.each([
+    ["en", "Look in Google Drive"],
+    ["pt-BR", "Procurar no Google Drive"],
+  ] as const)("a sign-out and a new sign-in clear the lookup (%s)", async (language, look) => {
+    const { store, google } = await open({ language });
+    await waitFor(() => control("Google Drive") !== null);
+    await click("Google Drive");
+    await click(look);
+    await waitFor(() => control(NAME(9)) !== null);
+    await act(async () => {
+      await store.backupScheduler.signOutDrive();
+    });
+    // Google exchanges a code once: the second sign-in gets a new one.
+    google.oauth.codes.add("the-code");
+    await act(async () => {
+      await store.backupScheduler.signInDrive();
+    });
+    await waitFor(() => control(look) !== null);
+    expect(control(NAME(9)) === null).toBe(true);
+  });
+
+  // A lookup still out when the sign-in changes belongs to the old sign-in: its answer is not shown.
+  test("a lookup that answers after a sign-out and sign-in shows nothing", async () => {
+    const { store, google } = await open();
+    await waitFor(() => control("Google Drive") !== null);
+    await click("Google Drive");
+    let answer: (names: string[]) => void = () => {};
+    store.backup.driveList = (() =>
+      new Promise((resolve) => {
+        answer = (names) => resolve({ ok: true, names });
+      })) as never;
+    await click("Look in Google Drive");
+    await act(async () => {
+      await store.backupScheduler.signOutDrive();
+    });
+    google.oauth.codes.add("the-code");
+    await act(async () => {
+      await store.backupScheduler.signInDrive();
+    });
+    await act(async () => answer([NAME(9)]));
+    expect(control(NAME(9)) === null).toBe(true);
+  });
 
   test("not signed in to Google: it says to sign in first and offers no lookup", async () => {
     await open({ signedIn: false });
