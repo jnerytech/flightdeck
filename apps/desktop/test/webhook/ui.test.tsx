@@ -450,6 +450,49 @@ describe("webhook-ui", () => {
     expect(screen.getByRole("button", { name: "Test Team" }).getAttribute("aria-busy")).toBeNull();
   });
 
+  // #5347: the last answer must not read as the state of the webhook while a new test is out.
+  test.each([
+    ["en", "Name", "Webhook URL", "Needs you", "Save webhook", "Test Team", /^Sent: HTTP 200 at /],
+    [
+      "pt-BR",
+      "Nome",
+      "URL do webhook",
+      "Precisa de você",
+      "Salvar webhook",
+      "Testar Team",
+      /^Enviado: HTTP 200 às /,
+    ],
+  ] as const)(
+    "pressing Test takes the last result off the row until the new answer (%s, #5347)",
+    async (lang, nameLabel, urlLabel, event, saveName, testName, sent) => {
+      const { store } = await open(lang);
+      await fill(nameLabel, "Team");
+      await fill(urlLabel, SECRET);
+      await act(async () => {
+        fireEvent.click(screen.getByRole("checkbox", { name: event }));
+      });
+      await click(saveName);
+      await settle(() => screen.queryByRole("button", { name: testName }) !== null);
+      store.webhooks.test = () =>
+        Promise.resolve({ ok: true, httpStatus: 200, at: new Date().toISOString() });
+      await click(testName);
+      await settle(() => screen.queryByText(sent) !== null);
+      let release: (value: { ok: boolean; httpStatus: number | null; at: string }) => void =
+        () => {};
+      store.webhooks.test = () =>
+        new Promise((resolve) => {
+          release = resolve;
+        });
+      await click(testName);
+      const during = screen.queryByText(sent) === null;
+      await act(async () => {
+        release({ ok: true, httpStatus: 200, at: new Date().toISOString() });
+      });
+      await settle(() => screen.queryByText(sent) !== null);
+      expect(during).toBe(true);
+    },
+  );
+
   test("while one webhook's test is out the other rows' Test is off, and live again after the answer (#4743)", async () => {
     const { store } = await open("en");
     for (const name of ["Team", "Ops"]) {
