@@ -76,7 +76,13 @@ export class HostRosterSlice {
     this.core.rememberToken(input.token);
     const probe = await probeHost(input.url, input.token, this.core.t());
     if (!probe.ok) return probe;
-    return { ok: true, hostId: await this.add(input) };
+    try {
+      return { ok: true, hostId: await this.add(input) };
+    } catch {
+      // The store would not keep the token: nothing was listed or connected, since the secret is saved
+      // first. The sentence names neither the store's own error nor the token (#5093).
+      return { ok: false, error: this.core.t()("hostForm.tokenNotSaved") };
+    }
   }
 
   /**
