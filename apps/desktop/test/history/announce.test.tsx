@@ -58,10 +58,12 @@ async function open(
 }
 
 // Issue #5378: once a read of the list ended, nothing was spoken: the loading line went away and the
-// list or the empty text that replaced it is not a live region. A status line says the outcome.
+// list or the empty text that replaced it is not a live region. A status line says the outcome. An
+// empty list says "No sessions", not the sentence the screen already shows, so the page does not read
+// the same words twice; the reason (the filters, the hidden automated runs) stays in the visible text.
 describe.each([
-  ["en", "3 sessions", "1 session", "No session matches these filters."],
-  ["pt-BR", "3 sessões", "1 sessão", "Nenhuma sessão atende a estes filtros."],
+  ["en", "3 sessions", "1 session", "No sessions"],
+  ["pt-BR", "3 sessões", "1 sessão", "Nenhuma sessão"],
 ] as const)("history: the outcome of a read is announced (%s)", (language, three, one, none) => {
   test("a list of three says how many sessions it holds", async () => {
     await open(language, [session(1), session(2), session(3)]);
@@ -73,7 +75,7 @@ describe.each([
     expect(await settleMaybe(() => said() === one, 3000)).toBe(true);
   });
 
-  test("a filter that matches nothing says so in the status line", async () => {
+  test("an empty list says so in the status line", async () => {
     await open(language, [], { cwd: "/nowhere" });
     expect(await settleMaybe(() => said() === none, 3000)).toBe(true);
   });
