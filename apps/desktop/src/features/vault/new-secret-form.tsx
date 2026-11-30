@@ -52,10 +52,9 @@ export function NewSecretForm(
 
   // Generate clears the name, which turns it off with the focus on it: the next step, Copy public key, takes it (#5190).
   const copyKey = useRef<HTMLButtonElement>(null);
-  const keyShown = publicKey !== null;
   useEffect(() => {
-    if (keyShown && focusGone()) copyKey.current?.focus();
-  }, [keyShown]);
+    if (publicKey !== null && focusGone()) copyKey.current?.focus();
+  }, [publicKey]);
 
   const save = async () => {
     const meta = await store.secrets.add({ name: name.trim(), type, value, tags: splitTags(tags) });

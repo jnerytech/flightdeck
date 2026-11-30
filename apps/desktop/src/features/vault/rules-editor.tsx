@@ -8,6 +8,7 @@ import { refusalText, ruleIssueText } from "@/i18n/errors";
 import type { AppStore } from "@/lib/app-store";
 import { useStoreSlice } from "@/lib/use-store";
 import { ActionButton } from "@/shared/feedback/index.ts";
+import { focusLost } from "@/shared/hooks/index.ts";
 import { Note } from "@/shared/layout/index.ts";
 import {
   DAYS,
@@ -93,19 +94,22 @@ export function RulesEditor(
     : 0;
   // A ref: the drop reads it in the same gesture that set it, before any render.
   const dragged = useRef<number | null>(null);
-  const edit = (i: number, patch: Partial<RuleDraft>) =>
+  const edit = (i: number, patch: Partial<RuleDraft>) => {
+    handoff.current = null;
     setDrafts(drafts.map((d, j) => (j === i ? { ...d, ...patch } : d)));
+  };
 
-  // A press that takes its own button away (Remove) or turns it off (a move to an end of the list) leaves
-  // the focus on the page body (#5189): the press names the button that takes it, once the list is drawn.
+  // A press that takes its own button away (Remove), turns it off (a move to an end of the list) or has React
+  // re-insert it (any move) leaves the focus on the page body (#5189): the press names the button that takes
+  // it, once the list is drawn. Safari does not focus a clicked button, so a focus already lost counts too.
   const root = useRef<HTMLElement>(null);
   const handoff = useRef<{ rule: number; act: Act } | "add" | null>(null);
   const press = (
     event: { currentTarget: HTMLElement },
-    next: typeof handoff.current,
+    next: NonNullable<typeof handoff.current>,
     run: () => void,
   ) => {
-    if (document.activeElement === event.currentTarget) handoff.current = next;
+    if (document.activeElement === event.currentTarget || focusLost()) handoff.current = next;
     run();
   };
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs once per change of the list
@@ -310,7 +314,7 @@ export function RulesEditor(
                 data-act="up"
                 disabled={i === 0}
                 onClick={(event) =>
-                  press(event, i === 1 ? { rule: 0, act: "down" } : null, () =>
+                  press(event, { rule: i - 1, act: i === 1 ? "down" : "up" }, () =>
                     setDrafts(move(drafts, i, i - 1)),
                   )
                 }
@@ -324,7 +328,7 @@ export function RulesEditor(
                 data-act="down"
                 disabled={i === drafts.length - 1}
                 onClick={(event) =>
-                  press(event, i === drafts.length - 2 ? { rule: i + 1, act: "up" } : null, () =>
+                  press(event, { rule: i + 1, act: i === drafts.length - 2 ? "up" : "down" }, () =>
                     setDrafts(move(drafts, i, i + 1)),
                   )
                 }

@@ -25,7 +25,13 @@ export function BackupPanel(props: Readonly<{ store: AppStore }>) {
   const exporting = useBusy();
   const importing = useBusy();
   const applying = useBusy();
+  // Counts the saved exports: once the cleared fields are drawn, Export is off and its focus is gone, so the
+  // first field takes it, ready for the next one (#5188).
+  const [exported, setExported] = useState(0);
   const exportField = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (exported > 0 && focusGone()) exportField.current?.focus();
+  }, [exported]);
   const importField = useRef<HTMLInputElement>(null);
   const previewBox = useRef<HTMLElement>(null);
 
@@ -35,8 +41,7 @@ export function BackupPanel(props: Readonly<{ store: AppStore }>) {
       setExportNote({ tone: "info", text: t("vault.backup.exported") });
       setPassphrase("");
       setConfirmation("");
-      // The fields are empty, so Export is off and its focus is gone: the first field takes it, ready for the next one.
-      if (focusGone()) exportField.current?.focus();
+      setExported((n) => n + 1);
     } else if (outcome.code !== "cancelled") {
       setExportNote({ tone: "error", text: t(`vault.backup.error.${outcome.code}`) });
     } else {
