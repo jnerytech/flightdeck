@@ -57,7 +57,8 @@ describe.each(["en", "pt-BR"] as const)("the action form: focus after Save (%s)"
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: t("actionsUi.form.save") }));
     });
-    const row = () => screen.queryByRole("listitem", { name: t("actionsUi.row", { name: "deploy" }) });
+    const row = () =>
+      screen.queryByRole("listitem", { name: t("actionsUi.row", { name: "deploy" }) });
     const landed = () => row() !== null && row()?.contains(document.activeElement) === true;
     await settleMaybe(landed, 1500);
     expect(landed()).toBe(true);

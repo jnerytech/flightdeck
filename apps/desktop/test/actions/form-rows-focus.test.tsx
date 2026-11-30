@@ -24,7 +24,10 @@ async function openForm(language: "en" | "pt-BR", group: "env" | "param", rows: 
   host.store.i18n.start();
   const t = translator(language);
   render(<ActionsPage store={host.store} hostId="h1" projectId="p1" projectName="api" />);
-  await settleMaybe(() => screen.queryByRole("button", { name: t("actionsUi.new") }) !== null, 3000);
+  await settleMaybe(
+    () => screen.queryByRole("button", { name: t("actionsUi.new") }) !== null,
+    3000,
+  );
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name: t("actionsUi.new") }));
   });
