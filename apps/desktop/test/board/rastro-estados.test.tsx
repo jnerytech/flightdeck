@@ -197,6 +197,7 @@ describe("rastro-estados (#3706)", () => {
       const said = () =>
         Array.from(document.querySelectorAll("[aria-live=polite]"))
           .map((el) => el.textContent ?? "")
+          .filter((text) => text !== "") // an always-mounted empty region (a busy button's) says nothing
           .join(" | ");
       expect(said().includes("Fix the build")).toBe(true);
       await click(language === "en" ? "Next" : "Próximo");
