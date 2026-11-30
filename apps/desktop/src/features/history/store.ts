@@ -85,6 +85,7 @@ function withTimeout<T>(promise: Promise<T> | undefined, ms: number): Promise<T>
 /** The history read from every host (#1596: the first slice of the app's store): its global search, each host's list and transcripts. */
 export class HistorySlice {
   private searchSeq = 0;
+  private closedId: string | null = null;
 
   constructor(private readonly core: HistoryCore) {}
 
@@ -97,11 +98,15 @@ export class HistorySlice {
   }
 
   /** Notes the transcript the person just closed, for the list to give its row the focus (#5431). */
-  markClosed(_claudeSessionId: string): void {}
+  markClosed(claudeSessionId: string): void {
+    this.closedId = claudeSessionId;
+  }
 
   /** The note of `markClosed`, once: a second call gives `null`. */
   takeClosed(): string | null {
-    return null;
+    const id = this.closedId;
+    this.closedId = null;
+    return id;
   }
 
   /**

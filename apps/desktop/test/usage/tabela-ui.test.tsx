@@ -117,6 +117,7 @@ describe("uso-tabela-ui: the history list opened from a usage row", () => {
       viewPrefs: { hubView: () => "list", saveHubView: () => {} },
       getState: () => ({ hosts: [] }),
       history: {
+        takeClosed: () => null,
         list: (_host: string, filter: unknown) => {
           asked.push(filter);
           return Promise.resolve({ sessions: [], nextCursor: null });
@@ -164,6 +165,7 @@ describe("uso-tabela-ui: the history list opened from a usage row", () => {
       viewPrefs: { hubView: () => "list", saveHubView: () => {} },
       getState: () => ({ hosts: [] }),
       history: {
+        takeClosed: () => null,
         list: (_host: string, filter: unknown) => {
           asked.push(filter);
           return Promise.resolve({ sessions: [], nextCursor: null });

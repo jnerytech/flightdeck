@@ -4,6 +4,8 @@ import { cn } from "@/lib/utils";
 /** One indexed session as a card: title, project, host, date, cost, origin, possibly in use. */
 export function HistoryCard(
   props: Readonly<{
+    /** Lets the list find this card's button to give it the focus. */
+    sessionId?: string;
     title: string;
     project: string;
     host: string;
@@ -24,6 +26,7 @@ export function HistoryCard(
   return (
     <li
       data-slot="history-card"
+      data-session={props.sessionId}
       aria-label={props.title}
       aria-current={props.current ? "true" : undefined}
       className={cn(
