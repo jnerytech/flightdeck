@@ -254,6 +254,17 @@ export function TerminalPage(
     setCloseFailed(reasonText(refused, t));
   };
   const reopenButton = useRef<HTMLButtonElement>(null);
+  const viewer = useRef<HTMLDivElement>(null);
+  /**
+   * Closing the file viewer removes the button that held the focus: the terminal takes it, unless the
+   * person has moved on to another control (#5086).
+   */
+  const closeViewer = () => {
+    const held = document.activeElement;
+    const inside = !held || held === document.body || viewer.current?.contains(held);
+    setViewing(null);
+    if (inside) screen.current?.focus();
+  };
   /**
    * Reopen is gone once the terminal is live, and the focus it held would fall to the page: the
    * terminal takes it, unless the person has moved on to another control (#4791). A reopen the host
@@ -383,7 +394,7 @@ export function TerminalPage(
         </p>
       )}
       {viewing && (
-        <div data-slot="terminal-file" className="terminal-file">
+        <div ref={viewer} data-slot="terminal-file" className="terminal-file">
           <Suspense fallback={null}>
             <LazyFileViewer
               store={store}
@@ -393,7 +404,7 @@ export function TerminalPage(
               full={viewing.full}
               line={viewing.line}
               col={viewing.col}
-              onClose={() => setViewing(null)}
+              onClose={closeViewer}
             />
           </Suspense>
         </div>
