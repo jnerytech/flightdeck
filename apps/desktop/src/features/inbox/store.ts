@@ -57,6 +57,8 @@ export class InboxSlice {
   private readonly everWaiting = new Set<string>();
   /** What the taskbar badge shows now, so it is only told when the count changes. */
   private badgeShown = 0;
+  /** The last write of the entries was refused by the storage: they last until the app closes (#5352). */
+  unsaved = false;
 
   constructor(private readonly core: InboxCore) {}
 
