@@ -170,5 +170,73 @@ for (const lang of ["en", "pt-BR"] as const) {
         preview: screen.queryByRole("button", { name: words.apply }) !== null,
       }).toEqual({ ready: true, focused: true, preview: false });
     });
+
+    test("Apply is busy in place until the host answers, then the preview closes on Import (#5239)", async () => {
+      const { d, words } = await open(lang, [entry("web")], ["ssh.import.apply"]);
+      await press(words.import);
+      await settleMaybe(() => screen.queryByRole("button", { name: words.apply }) !== null, 3000);
+      await press(words.apply);
+      await settleMaybe(() => d.sent("ssh.import.apply").length > 0, 3000);
+      await uiIdle();
+      const apply = screen.queryByRole("button", { name: words.apply });
+      const importButton = screen.queryByRole("button", { name: words.import });
+      const whileHeld = {
+        previewOpen: apply !== null,
+        applyBusy: apply?.getAttribute("aria-busy") === "true",
+        importBusy: importButton?.getAttribute("aria-busy") === "true",
+        focusOnImport: onImport(words.import),
+      };
+      d.release("ssh.import.apply");
+      await settleMaybe(() => screen.queryByRole("button", { name: words.apply }) === null, 3000);
+      await uiIdle();
+      expect({
+        whileHeld,
+        closed: screen.queryByRole("button", { name: words.apply }) === null,
+        focusOnImport: onImport(words.import),
+      }).toEqual({
+        whileHeld: { previewOpen: true, applyBusy: true, importBusy: true, focusOnImport: false },
+        closed: true,
+        focusOnImport: true,
+      });
+    });
+
+    test("a refused import keeps the preview open with Apply ready again (#5239)", async () => {
+      const { words } = await open(lang, [entry("web")], [], ["ssh.import.apply"]);
+      await press(words.import);
+      await settleMaybe(() => screen.queryByRole("button", { name: words.apply }) !== null, 3000);
+      await press(words.apply);
+      await uiIdle();
+      const apply = screen.queryByRole("button", { name: words.apply }) as HTMLButtonElement | null;
+      expect({
+        previewOpen: apply !== null,
+        applyReady: apply !== null && !apply.disabled && apply.getAttribute("aria-busy") !== "true",
+        focusOnImport: onImport(words.import),
+      }).toEqual({ previewOpen: true, applyReady: true, focusOnImport: false });
+    });
+
+    test("closing the preview under an open form puts the focus in the form (#5240)", async () => {
+      const { words } = await open(lang, [entry("web")]);
+      await press(words.import);
+      await settleMaybe(() => screen.queryByRole("button", { name: words.cancel }) !== null, 3000);
+      const edit = document.querySelector<HTMLElement>('[data-edit-target="t1"]');
+      await act(async () => {
+        fireEvent.click(edit as HTMLElement);
+      });
+      await settleMaybe(() => document.querySelector("form input") !== null, 3000);
+      // The preview comes first in the page: its Cancel is the first one.
+      const cancel = Array.from(document.querySelectorAll("button")).find(
+        (button) => button.textContent === words.cancel,
+      ) as HTMLElement;
+      cancel.focus();
+      await act(async () => {
+        fireEvent.click(cancel);
+      });
+      await uiIdle();
+      const active = document.activeElement;
+      expect({
+        previewGone: screen.queryByRole("button", { name: words.apply }) === null,
+        inForm: active instanceof HTMLInputElement && active.closest("form") !== null,
+      }).toEqual({ previewGone: true, inForm: true });
+    });
   });
 }
