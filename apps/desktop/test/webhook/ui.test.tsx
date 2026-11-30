@@ -571,6 +571,51 @@ describe("webhook-ui", () => {
     },
   );
 
+  // #5323: a toggle during an in-flight save sends a second edit for the same webhook, and a refusal of either lands on the wrong line.
+  test.each([
+    ["en", "Save changes", "Name", "Webhook URL"],
+    ["pt-BR", "Salvar alterações", "Nome", "URL do webhook"],
+  ] as const)(
+    "while a save is out every Enable and Disable is off, and it is back when the save ends (%s, #5323)",
+    async (lang, saveChanges, nameLabel, urlLabel) => {
+      const { store } = await open(lang);
+      const t = store.i18n.t;
+      await fill(nameLabel, "Team");
+      await fill(urlLabel, `${SECRET}Team`);
+      await act(async () => {
+        fireEvent.click(
+          screen.getByRole("checkbox", { name: lang === "en" ? "Needs you" : "Precisa de você" }),
+        );
+      });
+      await click(t("webhooks.save"));
+      await settle(() => store.webhooks.targets.list().length === 1);
+      let finish: () => void = () => {};
+      store.webhooks.edit = () =>
+        new Promise((resolve) => {
+          finish = () => resolve(undefined as never);
+        }) as never;
+      await click(t("webhooks.edit", { name: "Team" }));
+      await fill(urlLabel, "http://example.com/h");
+      await click(saveChanges);
+      const toggle = screen.queryByRole("button", {
+        name: t("webhooks.disable", { name: "Team" }),
+      });
+      expect(toggle).not.toBeNull();
+      const during = (toggle as HTMLButtonElement).disabled;
+      await act(async () => {
+        finish();
+      });
+      const toggleOff = () =>
+        (
+          screen.queryByRole("button", {
+            name: t("webhooks.disable", { name: "Team" }),
+          }) as HTMLButtonElement | null
+        )?.disabled;
+      await settle(() => toggleOff() === false);
+      expect(during).toBe(true);
+    },
+  );
+
   test("saving an edit clears the last test result of that webhook", async () => {
     await open("en");
     await fill("Name", "Team");

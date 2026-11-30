@@ -339,6 +339,7 @@ export function WebhooksSection(props: Readonly<{ store: AppStore }>) {
                               name: target.name,
                             })}
                             data-action="toggle"
+                            disabled={saving.busy}
                             onClick={() => void toggle(target)}
                           >
                             {t(target.enabled ? "webhooks.disable" : "webhooks.enable", {
