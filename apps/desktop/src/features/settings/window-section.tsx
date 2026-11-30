@@ -25,6 +25,7 @@ export function WindowSection(
       <label className={check}>
         <input
           type="checkbox"
+          className="hit-control"
           checked={settings.closeToTray}
           onChange={(e) => onCloseToTray(e.target.checked)}
         />
@@ -33,6 +34,7 @@ export function WindowSection(
       <label className={check}>
         <input
           type="checkbox"
+          className="hit-control"
           checked={settings.autostart}
           disabled={!settings.autostartSupported}
           aria-describedby={settings.autostartSupported ? undefined : autostartHint}
@@ -48,6 +50,7 @@ export function WindowSection(
       <label className={check}>
         <input
           type="checkbox"
+          className="hit-control"
           checked={!setupHidden}
           onChange={(e) => store.setup.setHidden(!e.target.checked)}
         />
@@ -58,6 +61,7 @@ export function WindowSection(
         <label className={check}>
           <input
             type="checkbox"
+            className="hit-control"
             checked={settings.teleportPreview}
             onChange={(e) => store.settings.setTeleportPreview(e.target.checked)}
           />

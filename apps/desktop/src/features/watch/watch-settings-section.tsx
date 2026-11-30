@@ -81,6 +81,7 @@ function ProjectWatchSettings(
           <label className="text-sm">
             <input
               type="checkbox"
+              className="hit-control"
               checked={draft.enabled}
               onChange={(e) => set({ enabled: e.target.checked })}
             />{" "}
@@ -152,6 +153,7 @@ function ProjectWatchSettings(
               <label className="text-sm">
                 <input
                   type="checkbox"
+                  className="hit-control"
                   disabled={far}
                   checked={draft.loop.checkLoopDefault}
                   onChange={(e) =>
