@@ -19,6 +19,12 @@ function endpoint(url: string): string | null {
   }
 }
 
+/** Whether two URLs reach the same host and port, whatever the case or the spelling of the address. */
+export function sameEndpoint(a: string, b: string): boolean {
+  const left = endpoint(a);
+  return left !== null && left === endpoint(b);
+}
+
 /** The fields of a draft that another host already has, each with the name of that host. */
 export function hostDuplicates(
   draft: HostDraft,
