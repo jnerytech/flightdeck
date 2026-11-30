@@ -89,5 +89,20 @@ for (const lang of ["en", "pt-BR"] as const) {
         true,
       );
     });
+
+    // A live region announces what is new: a refusal worded like the last one has to arrive as a new
+    // alert, or a screen reader says nothing to a person who just pressed the button.
+    test("a second refusal with the same words is a new alert", async () => {
+      const { retry, reads } = await opened(lang, ["refuse"]);
+      const first = screen.queryByRole("alert");
+      expect(first !== null, "the first refusal is an alert").toBe(true);
+      await act(async () => {
+        const button = retry();
+        if (button) fireEvent.click(button);
+      });
+      expect(await settleMaybe(() => reads() === 2)).toBe(true);
+      const second = screen.queryByRole("alert");
+      expect(second !== null && second !== first, "the second refusal is a new alert").toBe(true);
+    });
   });
 }
