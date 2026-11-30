@@ -560,14 +560,13 @@ describe("webhook-ui", () => {
       await act(async () => {
         finish();
       });
-      await settle(
-        () =>
-          !(
-            screen.queryByRole("button", {
-              name: t("webhooks.remove", { name: "Team" }),
-            }) as HTMLButtonElement | null
-          )?.disabled,
-      );
+      const removeOff = () =>
+        (
+          screen.queryByRole("button", {
+            name: t("webhooks.remove", { name: "Team" }),
+          }) as HTMLButtonElement | null
+        )?.disabled;
+      await settle(() => removeOff() === false);
       expect(during).toBe(true);
     },
   );
