@@ -19,6 +19,7 @@ const WORDS = {
     failed: "Could not read the automations. Check that the host is connected.",
     workflowsFailed: "Could not read the workflows. Check that the host is connected.",
     retry: "Try again",
+    loading: "Loading automations",
     empty: "No automations in this project",
     row: "Automation nightly",
   },
@@ -26,6 +27,7 @@ const WORDS = {
     failed: "Não deu para ler as automações. Veja se o host está conectado.",
     workflowsFailed: "Não deu para ler os workflows. Veja se o host está conectado.",
     retry: "Tentar de novo",
+    loading: "Carregando automações",
     empty: "Nenhuma automação neste projeto",
     row: "Automação nightly",
   },
@@ -100,6 +102,41 @@ describe.each(["en", "pt-BR"] as const)("the Automations page, a refused load (%
     const title = document.querySelector("[data-slot=page-title]");
     expect(title).not.toBeNull();
     expect(document.activeElement === title).toBe(true);
+  });
+
+  // #5199: Try again shows the page loading while the host has not answered, so a second press has no button to hit.
+  test("Try again clears the alert and shows the loading state until the host answers", async () => {
+    let answerRetry: (value: unknown) => void = () => {};
+    const { asked } = await page(lang, (type, nth) => {
+      if (type === "workflow.list") return { workflows: [] };
+      if (nth === 1) return null;
+      return new Promise((resolve) => {
+        answerRetry = resolve;
+      });
+    });
+    await click(w.retry);
+    expect(screen.queryByRole("alert") === null).toBe(true);
+    expect(screen.queryByRole("button", { name: w.retry }) === null).toBe(true);
+    expect(screen.queryByRole("status", { name: w.loading }) !== null).toBe(true);
+    expect(asked.filter((a) => a.type === "automation.list")).toHaveLength(2);
+    await act(async () => answerRetry({ automations: [AUTOMATION] }));
+    await settle(() => screen.queryByRole("listitem", { name: w.row }) !== null);
+    expect(screen.queryByRole("status", { name: w.loading }) === null).toBe(true);
+  });
+
+  test("a second refusal after Try again brings the alert back", async () => {
+    let answerRetry: (value: unknown) => void = () => {};
+    await page(lang, (type, nth) => {
+      if (type === "workflow.list") return { workflows: [] };
+      if (nth === 1) return null;
+      return new Promise((resolve) => {
+        answerRetry = resolve;
+      });
+    });
+    await click(w.retry);
+    await act(async () => answerRetry(null));
+    expect(screen.queryByRole("alert")?.textContent?.includes(w.failed)).toBe(true);
+    expect(screen.queryByRole("button", { name: w.retry }) !== null).toBe(true);
   });
 
   test("a refused workflow list is an alert that names the workflows, and the automations stay", async () => {

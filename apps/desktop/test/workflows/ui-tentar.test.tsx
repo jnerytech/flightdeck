@@ -21,6 +21,7 @@ const WORDS = {
       "Could not load the templates. The host may be offline or need a newer version of Flightdeck.",
     retry: "Try again",
     empty: "No workflows on the base branch yet.",
+    loading: "Loading workflows",
     item: "Workflow feature",
     trust: "Trust feature",
     confirm: "Trust",
@@ -33,6 +34,7 @@ const WORDS = {
       "Não deu para carregar os modelos. O host pode estar offline ou precisar de uma versão mais nova do Flightdeck.",
     retry: "Tentar de novo",
     empty: "Nenhum workflow na branch base ainda.",
+    loading: "Carregando workflows",
     item: "Workflow feature",
     trust: "Confiar em feature",
     confirm: "Confiar",
@@ -113,6 +115,41 @@ describe.each(["en", "pt-BR"] as const)("the Workflows page, a refused load (%s)
     const title = document.querySelector("[data-slot=page-title]");
     expect(title).not.toBeNull();
     expect(document.activeElement === title).toBe(true);
+  });
+
+  // #5199: Try again shows the page loading while the host has not answered, so a second press has no button to hit.
+  test("Try again clears the alert and shows the loading state until the host answers", async () => {
+    let answerRetry: (value: unknown) => void = () => {};
+    const { asked } = await page(lang, (type, nth) => {
+      if (type !== "workflow.list") return null;
+      if (nth === 1) return null;
+      return new Promise((resolve) => {
+        answerRetry = resolve;
+      });
+    });
+    await click(w.retry);
+    expect(screen.queryByRole("alert") === null).toBe(true);
+    expect(screen.queryByRole("button", { name: w.retry }) === null).toBe(true);
+    expect(screen.queryByRole("status", { name: w.loading }) !== null).toBe(true);
+    expect(asked.filter((a) => a.type === "workflow.list")).toHaveLength(2);
+    await act(async () => answerRetry({ workflows: [WORKFLOW] }));
+    await settle(() => screen.queryByRole("listitem", { name: w.item }) !== null);
+    expect(screen.queryByRole("status", { name: w.loading }) === null).toBe(true);
+  });
+
+  test("a second refusal after Try again brings the alert back", async () => {
+    let answerRetry: (value: unknown) => void = () => {};
+    await page(lang, (type, nth) => {
+      if (type !== "workflow.list") return null;
+      if (nth === 1) return null;
+      return new Promise((resolve) => {
+        answerRetry = resolve;
+      });
+    });
+    await click(w.retry);
+    await act(async () => answerRetry(null));
+    expect(screen.queryByRole("alert")?.textContent?.includes(w.failed)).toBe(true);
+    expect(screen.queryByRole("button", { name: w.retry }) !== null).toBe(true);
   });
 
   test("a refused refresh after Trust keeps the list, shows the alert and Try again reloads it", async () => {
