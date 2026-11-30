@@ -19,13 +19,13 @@ const WORDS = {
     search: "Search snippet",
     two: "2 snippets",
     one: "1 snippet",
-    none: "No snippet matches the search or the type.",
+    none: "No snippets found",
   },
   "pt-BR": {
     search: "Buscar snippet",
     two: "2 snippets",
     one: "1 snippet",
-    none: "Nenhum snippet combina com a busca ou o tipo.",
+    none: "Nenhum snippet encontrado",
   },
 } as const;
 
