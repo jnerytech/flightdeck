@@ -57,10 +57,13 @@
     white-space: nowrap;
   }
   /* A row head that holds a name (data-name-cell) wraps in a bounded cell: a long project name must not
-     pin the whole frame, or the figures scroll under it and can never be read at 360 px (#5361). */
+     pin the whole frame, or the figures scroll under it and can never be read at 360 px (#5361). The floor
+     matters because `anywhere` drops the cell's minimum width to one character: without it the column
+     shrinks to its header and a name breaks inside a word (#5387). */
   & th[data-name-cell] {
     white-space: normal;
     overflow-wrap: anywhere;
+    min-width: 8rem;
     max-width: 10rem;
   }
   &:focus-visible {
