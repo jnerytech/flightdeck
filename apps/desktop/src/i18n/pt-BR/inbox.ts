@@ -27,6 +27,8 @@ export const inbox = {
     today: "Hoje",
     yesterday: "Ontem",
     earlier: "Antes",
+    arrived: "Nova notificação: {title}",
+    arrivedMany: "{n} novas notificações",
     unread: "não lida",
     markRead: "Marcar {title} como lida",
     markUnread: "Marcar {title} como não lida",
