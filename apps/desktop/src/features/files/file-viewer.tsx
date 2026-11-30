@@ -3,7 +3,7 @@ import { Compartment, EditorState } from "@codemirror/state";
 import { EditorView, highlightActiveLine, lineNumbers } from "@codemirror/view";
 import type { DiffFile } from "@flightdeck/protocol";
 import { tags } from "@lezer/highlight";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useFollow } from "@/features/sessions/index.ts";
 import { useT } from "@/i18n/context";
@@ -73,6 +73,15 @@ export function FileViewer(
     region.current?.scrollIntoView?.({ block: "nearest" });
   }, [focusToken]);
   const [showDiff, setShowDiff] = useState(false);
+  // The session committed or reverted the file: the diff, and the button that shows it, are gone. The mode is
+  // forgotten, so a later change opens on the file, and a focus the button held stays in the viewer (#5142).
+  const hasDiff = props.diff !== undefined;
+  useLayoutEffect(() => {
+    if (hasDiff || !showDiff) return;
+    setShowDiff(false);
+    const active = document.activeElement;
+    if (active === null || active === document.body) region.current?.focus({ preventScroll: true });
+  }, [hasDiff, showDiff]);
   // The newest hunk stays in view while the session edits, until the person scrolls up (#315).
   const follow = useFollow(props.diff?.hunks.length ?? 0);
   const diff = showDiff ? props.diff : undefined;
