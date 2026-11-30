@@ -166,6 +166,19 @@ export function RunTimeline(
     const id = setInterval(rerender, 1000);
     return () => clearInterval(id);
   }, [ticking]);
+  const title = t("runUi.title", {
+    name: run.workflowName,
+    status: t(`runUi.status.${run.status}` as Key),
+  });
+  // The title changes when the host pushes a new status: a person who waits on the run hears it (#5410).
+  // A run that is already over when the card opens says nothing.
+  const [said, setSaid] = useState("");
+  const shown = useRef(run.status);
+  useEffect(() => {
+    if (shown.current === run.status) return;
+    shown.current = run.status;
+    setSaid(title);
+  }, [run.status, title]);
   return (
     <section aria-label={t("runUi.run")} className="flex flex-col gap-3">
       <h3
@@ -174,11 +187,9 @@ export function RunTimeline(
         tabIndex={-1}
         className="font-semibold text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        {t("runUi.title", {
-          name: run.workflowName,
-          status: t(`runUi.status.${run.status}` as Key),
-        })}
+        {title}
       </h3>
+      <output className="sr-only">{said}</output>
       {typeof props.costUsd === "number" && (
         <p className="text-muted-foreground text-xs">
           {t("runUi.costLine")}{" "}
