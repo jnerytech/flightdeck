@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { useT } from "@/i18n/context";
 import { useStoreSlice } from "@/lib/use-store";
 import { ActionButton, ConfirmDialog } from "@/shared/feedback/index.ts";
+import { useRetryFocus } from "@/shared/hooks/index.ts";
 import { EmptyState, Field, Inline, NativeSelect, Page } from "@/shared/layout/index.ts";
 import type { AppStore } from "../../lib/app-store.ts";
 import type { Route } from "../../lib/router.ts";
@@ -129,6 +130,7 @@ export const ConnectionsPage = memo(function ConnectionsPage(props: {
     wanted: props.connect,
   });
   const hostId = host?.id;
+  const retryFocus = useRetryFocus();
   const markRemoved = useFocusAfterRemove(targets);
   /** No online host keeps the destinations: one that announces ssh but is offline, or none at all. */
   const offlineHost = hostId
@@ -273,82 +275,103 @@ export const ConnectionsPage = memo(function ConnectionsPage(props: {
           }
         />
       )}
-      {hostId && listing === "loading" && (
-        <output className="block text-muted-foreground text-sm">{t("connections.loading")}</output>
-      )}
-      {hostId && listing === "failed" && (
-        <div role="alert">
+      <div ref={retryFocus.holder} className="contents">
+        {hostId && listing === "loading" && (
+          <output className="block text-muted-foreground text-sm">
+            {t("connections.loading")}
+          </output>
+        )}
+        {hostId && listing === "failed" && (
+          <div role="alert">
+            <EmptyState
+              icon={Network}
+              title={t("connections.loadFailed")}
+              action={
+                <ActionButton
+                  onClick={() => {
+                    // The pressed button leaves with the refusal: the focus goes to the list, or to a new Try again (#5220).
+                    return retryFocus.retry(retry);
+                  }}
+                >
+                  {t("connections.retry")}
+                </ActionButton>
+              }
+            />
+          </div>
+        )}
+        {hostId && listing === "ready" && targets.length === 0 && (
           <EmptyState
             icon={Network}
-            title={t("connections.loadFailed")}
-            action={<ActionButton onClick={retry}>{t("connections.retry")}</ActionButton>}
+            title={t("connections.empty")}
+            action={
+              <Button onClick={() => setEditing("new")}>{t("connections.emptyAction")}</Button>
+            }
           />
-        </div>
-      )}
-      {hostId && listing === "ready" && targets.length === 0 && (
-        <EmptyState
-          icon={Network}
-          title={t("connections.empty")}
-          action={<Button onClick={() => setEditing("new")}>{t("connections.emptyAction")}</Button>}
-        />
-      )}
-      {hostId && listing === "ready" && targets.length > 0 && shown.length === 0 && (
-        <EmptyState
-          icon={Network}
-          title={t("connections.noMatch")}
-          action={<Button onClick={clearFilters}>{t("connections.clearFilters")}</Button>}
-        />
-      )}
-      {hostId && listing !== "loading" && shown.length > 0 && (
-        <ul aria-label={t("connections.list")} className="flex flex-col gap-2">
-          {shown.map((target) => (
-            <li key={target.id} className="flex flex-col gap-2 rounded-lg border p-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="min-w-0 break-words font-medium">{target.name}</span>
-                <span className="min-w-0 break-words font-mono text-muted-foreground text-sm">
-                  {target.user + "@" + target.host + (target.port === 22 ? "" : ":" + target.port)}
-                </span>
-                {target.tags.map((name) => (
-                  <span key={name} className="min-w-0 break-words rounded bg-muted px-1.5 text-xs">
-                    {name}
+        )}
+        {hostId && listing === "ready" && targets.length > 0 && shown.length === 0 && (
+          <EmptyState
+            icon={Network}
+            title={t("connections.noMatch")}
+            action={<Button onClick={clearFilters}>{t("connections.clearFilters")}</Button>}
+          />
+        )}
+        {hostId && listing !== "loading" && shown.length > 0 && (
+          <ul aria-label={t("connections.list")} className="flex flex-col gap-2">
+            {shown.map((target) => (
+              <li key={target.id} className="flex flex-col gap-2 rounded-lg border p-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="min-w-0 break-words font-medium">{target.name}</span>
+                  <span className="min-w-0 break-words font-mono text-muted-foreground text-sm">
+                    {target.user +
+                      "@" +
+                      target.host +
+                      (target.port === 22 ? "" : ":" + target.port)}
                   </span>
-                ))}
-              </div>
-              <Inline as="ul" gap={3} className="text-muted-foreground text-sm">
-                <li>{t(`connections.form.authOption.${AUTH_KEY[target.auth]}`)}</li>
-                <li>
-                  {target.viaHost
-                    ? t("connections.rowVia", { host: viaName(target.viaHost) })
-                    : t("connections.rowViaLocal")}
-                </li>
-                <li>
-                  {t(target.hostKey ? "connections.keyConfirmed" : "connections.keyNotConfirmed")}
-                </li>
-              </Inline>
-              <Inline>
-                {(["connect", "edit", "duplicate", "remove"] as const).map((verb) => (
-                  <ActionButton
-                    key={verb}
-                    variant="outline"
-                    size="sm"
-                    aria-label={t(`connections.${verb}For`, { name: target.name })}
-                    data-edit-target={verb === "edit" ? target.id : undefined}
-                    onClick={() => {
-                      // The promise of Connect and Duplicate keeps the button busy until the host answered.
-                      if (verb === "connect") return connect(target);
-                      if (verb === "duplicate") return duplicate(target);
-                      if (verb === "edit") return setEditing(target);
-                      return setRemoving(target);
-                    }}
-                  >
-                    {t(`connections.${verb}`)}
-                  </ActionButton>
-                ))}
-              </Inline>
-            </li>
-          ))}
-        </ul>
-      )}
+                  {target.tags.map((name) => (
+                    <span
+                      key={name}
+                      className="min-w-0 break-words rounded bg-muted px-1.5 text-xs"
+                    >
+                      {name}
+                    </span>
+                  ))}
+                </div>
+                <Inline as="ul" gap={3} className="text-muted-foreground text-sm">
+                  <li>{t(`connections.form.authOption.${AUTH_KEY[target.auth]}`)}</li>
+                  <li className="min-w-0 break-words">
+                    {target.viaHost
+                      ? t("connections.rowVia", { host: viaName(target.viaHost) })
+                      : t("connections.rowViaLocal")}
+                  </li>
+                  <li>
+                    {t(target.hostKey ? "connections.keyConfirmed" : "connections.keyNotConfirmed")}
+                  </li>
+                </Inline>
+                <Inline>
+                  {(["connect", "edit", "duplicate", "remove"] as const).map((verb) => (
+                    <ActionButton
+                      key={verb}
+                      variant="outline"
+                      size="sm"
+                      aria-label={t(`connections.${verb}For`, { name: target.name })}
+                      data-edit-target={verb === "edit" ? target.id : undefined}
+                      onClick={() => {
+                        // The promise of Connect and Duplicate keeps the button busy until the host answered.
+                        if (verb === "connect") return connect(target);
+                        if (verb === "duplicate") return duplicate(target);
+                        if (verb === "edit") return setEditing(target);
+                        return setRemoving(target);
+                      }}
+                    >
+                      {t(`connections.${verb}`)}
+                    </ActionButton>
+                  ))}
+                </Inline>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
       {removing && (
         <ConfirmDialog
           message={t("connections.removeMessage", { name: removing.name })}
