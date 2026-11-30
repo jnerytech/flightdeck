@@ -116,7 +116,7 @@ export function HistoryList(
       (el) => el.getAttribute("data-session") === id,
     );
     row?.querySelector("button")?.focus();
-  }, [store, props.openId, loading, sessions]);
+  }, [store, props.hostId, props.openId, loading, sessions]);
   const ids = view === "cards" && hasCosts ? (sessions ?? []).map((s) => s.claudeSessionId) : [];
   const asked = ids.join();
   useEffect(() => {
