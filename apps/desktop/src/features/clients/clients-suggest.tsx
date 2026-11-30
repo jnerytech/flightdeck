@@ -58,6 +58,7 @@ export function ClientsSuggest(
             {suggestions.map((s) => (
               <li key={s.pattern}>
                 <ListRow
+                  wrap
                   title={
                     s.projects.length === 1
                       ? t("clients.suggestionOne", { name: s.name, pattern: s.pattern })
@@ -101,6 +102,7 @@ export function ClientsSuggest(
             {pinned.map(([key, to]) => (
               <li key={key}>
                 <ListRow
+                  wrap
                   title={key}
                   meta={owner(to)}
                   trailing={
