@@ -67,8 +67,10 @@ function WatchDetail(
   return (
     <DetailColumn>
       <h2 className="font-semibold text-base">{t("watchUi.notifyTitle")}</h2>
-      <p className="text-sm">{alert.title}</p>
-      <p className="text-sm">{t("watchUi.needsYou", { reason: alert.watch.reason ?? "" })}</p>
+      <p className="break-words text-sm">{alert.title}</p>
+      <p className="break-words text-sm">
+        {t("watchUi.needsYou", { reason: alert.watch.reason ?? "" })}
+      </p>
       <Stack as="ul" gap={1} className="text-sm">
         {alert.watch.rounds.map((round) => (
           <li key={round.id}>
@@ -108,7 +110,7 @@ function LoopDetail(props: Readonly<{ alert: LoopAlert; store: AppStore }>) {
   return (
     <DetailColumn>
       <h2 className="font-semibold text-base">{t("needsYou.loopTitle")}</h2>
-      <p className="text-sm">{alert.message}</p>
+      <p className="break-words text-sm">{alert.message}</p>
       <div>
         <Button onClick={() => void store.messaging.releasePair(alert.hostId, loopPairKey(alert))}>
           {t("needsYou.release")}
@@ -127,7 +129,7 @@ function QuietDetail(
   return (
     <DetailColumn>
       <h2 className="font-semibold text-base">{t("needsYou.quietTitle")}</h2>
-      <p className="text-sm">
+      <p className="break-words text-sm">
         {alert.hostName} · {alert.title}
       </p>
       <p className="text-sm">{quietText(alert, store.now(), t)}</p>
