@@ -25,3 +25,36 @@
   background-clip: content-box;
   box-shadow: none;
 }
+
+/*
+ * The floor for every checkbox, radio and switch (#5411 to #5414, the third round of 13 and 18 px
+ * controls): a control is a 24 px target unless a screen opts out, and the layout guard
+ * (`small-target`, `scripts/lib/styles/layout-guards.ts`) fails a print when one is smaller.
+ */
+@layer base {
+  input[type="checkbox"],
+  input[type="radio"] {
+    min-width: 1.5rem;
+    min-height: 1.5rem;
+  }
+}
+
+/*
+ * A switch is a 24 px box whose padding is not painted, so its track keeps its 18 px look. It is
+ * not in the base layer: the Switch's own utilities (`border`, `shadow-xs`) would win over it.
+ */
+[data-slot="switch"] {
+  min-height: 1.5rem;
+  border-block-width: 0;
+  box-shadow: none;
+  background-clip: content-box;
+}
+
+/* The padding is what the track's own height (the default 1.15 rem, the small 0.875 rem) leaves of 1.5 rem. */
+[data-slot="switch"][data-size="default"] {
+  padding-block: 0.175rem;
+}
+
+[data-slot="switch"][data-size="sm"] {
+  padding-block: 0.3125rem;
+}
