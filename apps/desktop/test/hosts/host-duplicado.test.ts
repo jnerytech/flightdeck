@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { hostDuplicates } from "../../src/features/hosts/domain/host-duplicate.ts";
+import { hostDuplicates, sameEndpoint } from "../../src/features/hosts/domain/host-duplicate.ts";
 
 /** Issue #3884: Add host refuses a name, or an address and port, that another host already has. */
 const hosts = [
@@ -46,6 +46,15 @@ describe("host-duplicado", () => {
       name: "lab",
       address: "My PC",
     });
+  });
+
+  test("two urls are one endpoint whatever the case or the spelling of the address (#5287)", () => {
+    expect([
+      sameEndpoint("ws://[FD7A:0:0::1]:7420/v1/ws", "ws://[fd7a::1]:7420/v1/ws"),
+      sameEndpoint("ws://[fd7a::1]:7420/v1/ws", "ws://[fd7a::1]:7421/v1/ws"),
+      sameEndpoint("ws://Lab.Local:7420/v1/ws", "ws://lab.local:7420/v1/ws"),
+      sameEndpoint("not a url", "not a url"),
+    ]).toEqual([true, false, true, false]);
   });
 
   test("an address that makes no url is no duplicate of anything", () => {

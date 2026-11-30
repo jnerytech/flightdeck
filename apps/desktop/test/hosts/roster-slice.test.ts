@@ -254,7 +254,7 @@ describe("host roster (#1596)", () => {
     const elsewhere = await slice.pairAgain("a", `flightdeck://127.0.0.2:${port}?token=tok-other`);
     const otherPort = await slice.pairAgain(
       "a",
-      `flightdeck://127.0.0.1:${Number(port) + 1}?token=tok-other`,
+      `flightdeck://127.0.0.1:${Number(port) === 1 ? 2 : Number(port) - 1}?token=tok-other`,
     );
     expect({ elsewhere, otherPort, kept: secrets.get("a") ?? null, log }).toEqual({
       elsewhere: t("hostForm.pairElsewhere"),
