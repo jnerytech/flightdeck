@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n/context";
 import { cn } from "@/lib/utils";
 import { useRetryFocus } from "@/shared/hooks/index.ts";
-import { Inline } from "@/shared/layout/index.ts";
 import { ToolCallBody } from "./tool-call-body";
 
 /** Reads a stored call's whole input and result: `null` when the transcript no longer has it. */
@@ -56,12 +55,12 @@ export function ToolRow(
     if (detail === "loading" || detail === undefined) return note(t("reader.toolLoading"));
     if (detail === null) {
       return (
-        <Inline gap={2} className="border-t px-3 py-2 text-xs">
-          <p className="text-muted-foreground">{t("reader.toolMissing")}</p>
+        <>
+          {note(t("reader.toolMissing"))}
           <Button variant="link" size="sm" onClick={() => void retryFocus.retry(read)}>
             {t("reader.retry")}
           </Button>
-        </Inline>
+        </>
       );
     }
     return (
