@@ -21,6 +21,9 @@ const WORDS = {
     retry: "Try again",
     loading: "Loading automations",
     empty: "No automations in this project",
+    new: "New automation",
+    next: "Next",
+    unread: "The workflows could not be read",
     row: "Automation nightly",
   },
   "pt-BR": {
@@ -29,6 +32,9 @@ const WORDS = {
     retry: "Tentar de novo",
     loading: "Carregando automações",
     empty: "Nenhuma automação neste projeto",
+    new: "Nova automação",
+    next: "Próximo",
+    unread: "Não deu para ler os workflows",
     row: "Automação nightly",
   },
 } as const;
@@ -102,6 +108,14 @@ describe.each(["en", "pt-BR"] as const)("the Automations page, a refused load (%
     const title = document.querySelector("[data-slot=page-title]");
     expect(title).not.toBeNull();
     expect(document.activeElement === title).toBe(true);
+  });
+
+  // #5205: the form is told that the workflows were not read, so it does not say there are none.
+  test("the form opened after a refused workflow list says the workflows could not be read", async () => {
+    await page(lang, (type) => (type === "automation.list" ? { automations: [AUTOMATION] } : null));
+    await click(w.new);
+    await click(w.next);
+    expect(screen.queryByText(w.unread) !== null).toBe(true);
   });
 
   // #5199: Try again shows the page loading while the host has not answered, so a second press has no button to hit.

@@ -141,6 +141,9 @@ export const automations = {
       },
       workflow: "Workflow",
       noWorkflows: "This project has no valid workflows",
+      workflowsUnread: "The workflows could not be read",
+      workflowsUnreadWhy:
+        "The workflows could not be read. Close this form, press Try again on the page, then come back.",
       workflowMissing:
         "This project has no valid workflow to start. Add one in the project's workflows, then come back.",
       labelMissing: "Type the label to watch for before going on.",
