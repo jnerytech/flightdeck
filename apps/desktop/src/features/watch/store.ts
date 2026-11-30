@@ -86,20 +86,18 @@ export class WatchSlice {
     );
   }
 
-  /** Phase 22: reads a card's watch from its host. */
-  async load(hostId: string, cardId: string): Promise<void> {
-    const watch = await this.core.command(hostId, "watch.get", { cardId });
-    if (watch) this.keep(hostId, watch);
+  /** Phase 22: reads a card's watch from its host; false when the host refuses. */
+  async load(hostId: string, cardId: string): Promise<boolean> {
+    return this.kept(hostId, await this.core.command(hostId, "watch.get", { cardId }));
   }
 
-  /** Phase 22: turns the watch of a card's PR on or off (`null`: the project's default). */
-  async set(hostId: string, cardId: string, enabled: boolean | null): Promise<void> {
-    const watch = await this.core.command(hostId, "watch.set", { cardId, enabled });
-    if (watch) this.keep(hostId, watch);
+  /** Phase 22: turns the watch of a card's PR on or off (`null`: the project's default); false when the host refuses. */
+  async set(hostId: string, cardId: string, enabled: boolean | null): Promise<boolean> {
+    return this.kept(hostId, await this.core.command(hostId, "watch.set", { cardId, enabled }));
   }
 
   /** Issue #77: the person allows a card's watch `rounds` more fixing rounds. */
-  async extend(hostId: string, cardId: string, rounds: number): Promise<void> {
+  async extend(hostId: string, cardId: string, rounds: number): Promise<boolean> {
     // A refusal (no watch, another limit) would come back: nothing to retry.
     const watch = await this.core.command(
       hostId,
@@ -107,7 +105,7 @@ export class WatchSlice {
       { cardId, rounds },
       { retry: false },
     );
-    if (watch) this.keep(hostId, watch);
+    return this.kept(hostId, watch);
   }
 
   /** Issue #77: a round held for drift, pushed as it is or dropped. */
@@ -116,7 +114,7 @@ export class WatchSlice {
     cardId: string,
     roundId: string,
     action: "push" | "drop",
-  ): Promise<void> {
+  ): Promise<boolean> {
     // Repeated later, a push or drop would act on a round that may be settled already.
     const watch = await this.core.command(
       hostId,
@@ -124,7 +122,14 @@ export class WatchSlice {
       { cardId, roundId, action },
       { retry: false },
     );
-    if (watch) this.keep(hostId, watch);
+    return this.kept(hostId, watch);
+  }
+
+  /** Keeps what a host answered; false when it refused (the banner already said why). */
+  private kept(hostId: string, watch: WatchInfo | null): boolean {
+    if (!watch) return false;
+    this.keep(hostId, watch);
+    return true;
   }
 
   /**

@@ -137,6 +137,8 @@ export const watch = {
       "Push the round's commits as they are? They change files outside the PR: {files}. A push cannot be taken back.",
     dropHeldConfirm:
       "Drop the round's commits? The branch goes back to where the round started; work from before it stays.",
+    readFailed: "Could not read this card's watch.",
+    changeFailed: "The host did not accept this change to the watch.",
     openCard: "Open the card",
     notifyTitle: "A PR needs you",
     entry: "PR of {card}: {reason}",

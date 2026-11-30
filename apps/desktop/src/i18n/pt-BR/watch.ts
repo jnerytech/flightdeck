@@ -135,6 +135,8 @@ export const watch = {
       "Enviar os commits da rodada como estão? Eles mudam arquivos fora do PR: {files}. Um push não se desfaz.",
     dropHeldConfirm:
       "Descartar os commits da rodada? O branch volta para onde a rodada começou; o trabalho de antes dela fica.",
+    readFailed: "Não foi possível ler a vigília deste card.",
+    changeFailed: "O host não aceitou essa mudança na vigília.",
     openCard: "Abrir o card",
     notifyTitle: "PR precisa de você",
     entry: "PR de {card}: {reason}",

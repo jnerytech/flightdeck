@@ -213,3 +213,30 @@ describe("PR watch (#1596)", () => {
     });
   });
 });
+
+describe("PR watch: the person is told whether the host accepted (#5327)", () => {
+  const watch = watchOf("c1", "watching");
+  test.each([
+    ["load", (s: ReturnType<typeof watching>["slice"]) => s.load("h", "c1")],
+    ["set", (s: ReturnType<typeof watching>["slice"]) => s.set("h", "c1", true)],
+    ["extend", (s: ReturnType<typeof watching>["slice"]) => s.extend("h", "c1", 2)],
+    [
+      "resolveHeld",
+      (s: ReturnType<typeof watching>["slice"]) => s.resolveHeld("h", "c1", "r1", "drop"),
+    ],
+  ])("%s says true when the host answers and false when it refuses", async (_name, run) => {
+    const accepted = watching({
+      answers: {
+        "watch.get": watch,
+        "watch.set": watch,
+        "watch.extend": watch,
+        "watch.resolveHeld": watch,
+      },
+    });
+    const refused = watching();
+    expect({ accepted: await run(accepted.slice), refused: await run(refused.slice) }).toEqual({
+      accepted: true,
+      refused: false,
+    });
+  });
+});
