@@ -199,10 +199,9 @@ describe.each(["en", "pt-BR"] as const)(
     test("a saved key that nobody pressed Save for (the settings load, another window) takes no focus", async () => {
       const { saveAs } = setup(language);
       await act(async () => saveAs("Ctrl+Alt+G"));
-      expect([
-        document.activeElement === document.body,
-        document.activeElement === field(),
-      ]).toEqual([true, false]);
+      const onBody = document.activeElement === document.body;
+      const onField = document.activeElement === field();
+      expect([onBody, onField]).toEqual([true, false]);
     });
   },
 );
