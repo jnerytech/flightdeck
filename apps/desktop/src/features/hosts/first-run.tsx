@@ -31,7 +31,7 @@ function FileCommand(props: Readonly<{ system: string; command: string }>) {
 }
 
 /** What to do on the host before the app has one: install the daemon, copy the link, paste it. */
-export function FirstRun(props: Readonly<{ onCopy(text: string): void }>) {
+export function FirstRun(props: Readonly<{ onCopy(text: string): void; onOpenReleases(): void }>) {
   const t = useT();
   return (
     <div className="flex w-full max-w-md flex-col gap-3 text-sm">

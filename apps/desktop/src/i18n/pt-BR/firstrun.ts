@@ -33,6 +33,7 @@ export const firstrun = {
     trouble:
       "Não conectou? No mesmo computador, rode o comando abaixo: ele diz o que falta e como consertar.",
     lost: "Perdeu o link? No mesmo computador, rode o comando abaixo e copie o novo:",
+    openReleases: "",
     copy: "Copiar {command}",
   },
   setup: {
