@@ -580,7 +580,11 @@ export function GlobalSearch(
           moreSelected={stops[cursor]?.id === `more:${section.title}`}
           t={t}
           onChoose={choose}
-          onMore={() => expand(section)}
+          onMore={() => {
+            // A click takes the focus to the button, where typing and the arrows do nothing (#5248).
+            inputRef.current?.focus();
+            expand(section);
+          }}
         />
       ))}
       {search && (
