@@ -333,6 +333,7 @@ export const board = {
     chosen: "Variante {name} escolhida. O card segue com ela.",
     chooseConfirm: "Escolher variante",
     diffLoading: "Carregando as mudanças…",
+    progress: "{done} de {total} variantes terminaram",
     diffFailed: "Não foi possível carregar as mudanças.",
   },
   kanban: {
