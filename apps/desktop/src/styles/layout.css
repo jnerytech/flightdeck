@@ -362,6 +362,7 @@
 @utility toggle-wrap {
   &[data-slot="button"] {
     height: auto;
+    padding-block: 0.25rem;
     min-width: 0;
     white-space: normal;
     overflow-wrap: anywhere;
