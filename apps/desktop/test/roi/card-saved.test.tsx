@@ -93,6 +93,31 @@ for (const lang of ["en", "pt-BR"] as const) {
       expect(said()?.includes("roiUi.")).toBe(false);
     });
 
+    test("a second Save rate with the same result is said again, the line empties in between", async () => {
+      await card({});
+      const region = document.querySelector<HTMLElement>('[data-slot="roi-card-said"]');
+      const seen: string[] = [];
+      const watch = new MutationObserver(() => seen.push(region?.textContent ?? ""));
+      watch.observe(region as HTMLElement, { childList: true, characterData: true, subtree: true });
+      type(t("roiUi.projectRate"), "40");
+      await press(t("roiUi.saveRate"));
+      seen.length = 0;
+      type(t("roiUi.projectRate"), "50");
+      await press(t("roiUi.saveRate"));
+      await Promise.resolve();
+      watch.disconnect();
+      expect(seen.includes("")).toBe(true);
+      expect(said()).toBe(t("roiUi.rateSaved"));
+    });
+
+    test("changing a field after a save clears the line, since the value is not saved", async () => {
+      await card({});
+      type(t("roiUi.defaultHours"), "3");
+      await press(t("roiUi.saveHours"));
+      type(t("roiUi.defaultHours"), "9");
+      expect(said()).toBe("");
+    });
+
     test("a new press clears the earlier line", async () => {
       await card({});
       type(t("roiUi.projectRate"), "40");
