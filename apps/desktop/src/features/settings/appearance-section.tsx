@@ -82,7 +82,7 @@ export function AppearanceSection(
   return (
     <Panel title={t("prefs.appearance")}>
       {/* Always in the page, so a screen reader announces the text when it comes (#5325). */}
-      <output className="setting-note empty:hidden">
+      <output className="setting-note empty:sr-only">
         {refused ? t("settings.storageRefused") : ""}
       </output>
       <SettingRow label={t("settings.theme")}>

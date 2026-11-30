@@ -4,7 +4,12 @@ import { z } from "zod";
 type Source = { getItem(key: string): string | null };
 
 /** Where a choice is kept: the platform's storage, or a fake with the same `setItem`. */
-type Sink = { setItem(key: string, value: string): void };
+type Sink = {
+  setItem(key: string, value: string): void;
+  /** Told that a choice was kept, or refused, when the sink wants to know (#5325). */
+  kept?(key: string): void;
+  refused?(key: string): void;
+};
 
 /**
  * Keeps `value` under `key`. A storage that refuses (full, blocked) loses the choice at the next
@@ -13,8 +18,10 @@ type Sink = { setItem(key: string, value: string): void };
 export function keepStored(sink: Sink, key: string, value: string): void {
   try {
     sink.setItem(key, value);
+    sink.kept?.(key);
   } catch {
     // A refused storage: the choice holds until the app closes.
+    sink.refused?.(key);
   }
 }
 

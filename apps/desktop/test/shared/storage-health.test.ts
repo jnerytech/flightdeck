@@ -4,8 +4,8 @@ import { StorageHealth } from "@/shared/lib/storage-health.ts";
 
 function refusingStorage() {
   return {
-    getItem: () => null,
-    setItem: () => {
+    getItem: (_key: string): string | null => null,
+    setItem: (_key: string, _value: string): void => {
       throw new Error("QuotaExceededError");
     },
   };
