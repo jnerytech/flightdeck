@@ -77,7 +77,7 @@ export function ReviewList(
               className="flex flex-col gap-1 rounded-md border p-3 text-sm focus:outline-2 focus:outline-ring"
             >
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono text-xs">{`${comment.path} · ${where}`}</span>
+                <span className="min-w-0 wrap-anywhere font-mono text-xs">{`${comment.path} · ${where}`}</span>
                 <Badge variant="outline">
                   {t(comment.state === "draft" ? "changes.draft" : "changes.sent")}
                 </Badge>
