@@ -35,6 +35,7 @@ export const changes = {
     loading: "Loading…",
     noMatch: "Nothing matches the filter.",
     empty: "This folder is empty.",
+    emptyNamed: "Folder {path} is empty.",
     truncated: "This folder has more entries than are shown here.",
     viewer: "File {path}",
     close: "Close",

@@ -20,6 +20,20 @@ const pathOf = (dir: string, name: string) => (dir === "" ? name : `${dir}/${nam
 /** The mark of a name button: the stylesheet makes it wrap and grow taller, so a long name stays inside a 360 px panel (#4676). */
 const NAME_BUTTON = { "data-name-button": "" } as const;
 
+/** Arrow Down and Up, Home and End move the focus across the names that are on screen; false for any other key. */
+function moveByKey(event: KeyboardEvent, region: HTMLElement): boolean {
+  if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return false;
+  const names = [...region.querySelectorAll<HTMLElement>("[data-name-button]")];
+  const at = names.indexOf(document.activeElement as HTMLElement);
+  if (at < 0) return false;
+  if (event.key === "ArrowDown") names[Math.min(at + 1, names.length - 1)]?.focus();
+  else if (event.key === "ArrowUp") names[Math.max(at - 1, 0)]?.focus();
+  else if (event.key === "Home") names[0]?.focus();
+  else if (event.key === "End") names[names.length - 1]?.focus();
+  else return false;
+  return true;
+}
+
 /**
  * The files of a session's repository as a tree (issue #506): folders open on click and are asked
  * for once, a changed file carries its status from the Changes tab's diff, a credential shows as
@@ -56,13 +70,30 @@ export function FileExplorer(
     back?.focus();
   };
 
+  /** What a screen reader hears when a folder turns out empty: the line is always in the page, so its change is read out (#5351). */
+  const [note, setNote] = useState("");
+
+  useEffect(() => {
+    const root = region.current;
+    if (!root) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (moveByKey(event, root)) event.preventDefault();
+    };
+    root.addEventListener("keydown", onKeyDown);
+    return () => root.removeEventListener("keydown", onKeyDown);
+  }, []);
+
   /** The refused folders being asked again: their row stays, so the keyboard stays on Try again (#4675). */
   const [retrying, setRetrying] = useState<ReadonlySet<string>>(new Set());
 
   const load = useCallback(
     async (dir: string, keepRow = false) => {
       if (!keepRow) setFolders((known) => ({ ...known, [dir]: "loading" }));
+      setNote("");
       const result = await store.hostRequest(hostId, "file.list", { target, dir });
+      if (dir !== "" && result.ok && result.data.entries.length === 0) {
+        setNote(t("files.emptyNamed", { path: dir }));
+      }
       const folder = result.ok
         ? result.data
         : { refused: refusalText(result.code, result.message, t, result) };
@@ -238,6 +269,9 @@ export function FileExplorer(
   return (
     <section ref={region} tabIndex={-1} aria-label={t("files.region")}>
       <Stack gap={2}>
+        <output data-slot="files-status" className="sr-only">
+          {note}
+        </output>
         {props.search ? (
           <FileSearch
             store={store}

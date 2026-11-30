@@ -35,6 +35,7 @@ export const changes = {
     loading: "Carregando…",
     noMatch: "Nada corresponde ao filtro.",
     empty: "Esta pasta está vazia.",
+    emptyNamed: "A pasta {path} está vazia.",
     truncated: "Esta pasta tem mais entradas do que as mostradas aqui.",
     viewer: "Arquivo {path}",
     close: "Fechar",
