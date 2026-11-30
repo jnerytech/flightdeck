@@ -136,8 +136,10 @@ describe("menu-barra: the / menu of a message box", () => {
 
   test("a key pressed while an IME composes goes to the IME, not to the menu", async () => {
     await open();
-    const used = (init: { key: string; isComposing: boolean }) => !fireEvent.keyDown(box(), init);
+    const used = (init: { key: string; isComposing?: boolean; keyCode?: number }) =>
+      !fireEvent.keyDown(box(), init);
     expect(used({ key: "Enter", isComposing: true })).toBe(false);
+    expect(used({ key: "Enter", keyCode: 229 })).toBe(false);
     expect(used({ key: "ArrowDown", isComposing: true })).toBe(false);
     expect(used({ key: "ArrowDown", isComposing: false })).toBe(true);
     expect(box().value).toBe("/");

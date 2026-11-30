@@ -20,7 +20,7 @@ import {
 } from "@/features/sessions/index.ts";
 import { ActionButton, IconTip } from "@/shared/feedback/index.ts";
 import { focusLost, useBusy } from "@/shared/hooks/index.ts";
-import { statusTone, uniqueKeys } from "@/shared/lib/index.ts";
+import { composing, statusTone, uniqueKeys } from "@/shared/lib/index.ts";
 import { StatusText } from "@/shared/status/index.ts";
 import type { Key } from "../../i18n/index.ts";
 import { type AppStore, sessionKey } from "../../lib/app-store.ts";
@@ -156,7 +156,7 @@ function SessionTile(
   };
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (wand?.onKeyDown(e)) return;
-    if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+    if (e.key !== "Enter" || composing(e.nativeEvent)) return;
     if (e.ctrlKey || e.metaKey) {
       e.preventDefault();
       const at = e.currentTarget.selectionStart;

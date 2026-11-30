@@ -12,6 +12,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useT } from "@/i18n/context";
+import { composing } from "@/shared/lib/index.ts";
 
 /** A confirmation that only opens its button once the person has typed `word` (case aside). */
 export function TypedConfirm(
@@ -64,7 +65,7 @@ export function TypedConfirm(
           onKeyDown={(event) => {
             // The same way out as the button, so the dialog closes like it does. An Enter that only
             // ends an input-method composition is not a confirmation.
-            if (event.key === "Enter" && matches && !event.nativeEvent.isComposing) {
+            if (event.key === "Enter" && matches && !composing(event.nativeEvent)) {
               event.preventDefault();
               action.current?.click();
             }

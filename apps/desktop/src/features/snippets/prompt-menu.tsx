@@ -1,5 +1,6 @@
 import { type RefObject, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useT } from "@/i18n/context";
+import { composing } from "@/shared/lib/index.ts";
 import { filterMenu, highlight, type MenuItem } from "./domain/prompt-menu-model.ts";
 
 /** The prompt snippets a message box offers after `/` (phase 18). */
@@ -60,7 +61,7 @@ export function PromptMenu(
     if (!field || !open) return;
     const onKey = (event: KeyboardEvent) => {
       const state = latest.current;
-      if (event.isComposing) return;
+      if (composing(event)) return;
       const last = state.flat.length - 1;
       let next: number | null = null;
       if (event.key === "ArrowDown") next = state.at >= last ? 0 : state.at + 1;

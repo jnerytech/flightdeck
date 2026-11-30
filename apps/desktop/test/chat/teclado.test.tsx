@@ -11,9 +11,10 @@ afterEach(cleanup);
 
 function setup(status: "running" | "idle" = "idle") {
   const sent: string[] = [];
+  const interrupted: string[] = [];
   const actions = {
     send: async (text: string) => void sent.push(text),
-    interrupt: async () => {},
+    interrupt: async () => void interrupted.push("interrupt"),
     close: async () => {},
     resume: async () => {},
     respond: async () => {},
@@ -21,7 +22,7 @@ function setup(status: "running" | "idle" = "idle") {
   render(<SessionView title="s" session={{ ...emptySession(), status }} actions={actions} />);
   const box = () => screen.getByRole("textbox", { name: "Mensagem" }) as HTMLTextAreaElement;
   const type = (value: string) => fireEvent.change(box(), { target: { value } });
-  return { sent, box, type };
+  return { sent, interrupted, box, type };
 }
 
 describe("chat-teclado: Enter sends, Ctrl+Enter breaks the line", () => {
@@ -55,6 +56,7 @@ describe("chat-teclado: Enter sends, Ctrl+Enter breaks the line", () => {
     type("に");
     await act(async () => {
       fireEvent.keyDown(box(), { key: "Enter", isComposing: true });
+      fireEvent.keyDown(box(), { key: "Enter", keyCode: 229 });
     });
     expect(sent).toEqual([]);
   });
@@ -68,6 +70,19 @@ describe("chat-teclado: Enter sends, Ctrl+Enter breaks the line", () => {
     expect(sent).toEqual([]);
     expect(screen.getByRole("list", { name: "Na fila" })).toBeTruthy();
     expect(screen.getByText("depois")).toBeTruthy();
+  });
+
+  test("Esc during a turn interrupts it, but not the Esc of an input-method composition (#5269)", async () => {
+    const { interrupted, box } = setup("running");
+    await act(async () => {
+      fireEvent.keyDown(box(), { key: "Escape", isComposing: true });
+      fireEvent.keyDown(box(), { key: "Escape", keyCode: 229 });
+    });
+    expect(interrupted).toEqual([]);
+    await act(async () => {
+      fireEvent.keyDown(box(), { key: "Escape" });
+    });
+    expect(interrupted).toEqual(["interrupt"]);
   });
 
   test("the box says Enter sends, announces it, and asks for / commands", () => {

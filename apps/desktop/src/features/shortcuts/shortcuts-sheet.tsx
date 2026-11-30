@@ -1,6 +1,7 @@
 import { X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
+import { composing } from "@/shared/lib/index.ts";
 import type { AppStore } from "../../lib/app-store.ts";
 import { SHORTCUTS, type ShortcutGroup } from "./domain/shortcuts.ts";
 import { ShortcutKeys } from "./keycap.tsx";
@@ -33,7 +34,7 @@ export function ShortcutsSheet(
     dialog?.focus();
     const onEscape = (e: KeyboardEvent) => {
       // An Escape a screen already used (a session's interrupt) is not meant for the sheet.
-      if (e.key === "Escape" && !e.defaultPrevented && !e.isComposing) close.current();
+      if (e.key === "Escape" && !e.defaultPrevented && !composing(e)) close.current();
     };
     document.addEventListener("keydown", onEscape);
     return () => {

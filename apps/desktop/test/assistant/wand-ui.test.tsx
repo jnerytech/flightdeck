@@ -343,6 +343,7 @@ describe("assistant-wand-ui: the wand on the message box (issue #158)", () => {
     type("fix the totl");
     const composing = fireEvent.keyDown(box(), { key: "i", ctrlKey: true, isComposing: true });
     expect(composing).toBe(true);
+    expect(fireEvent.keyDown(box(), { key: "i", ctrlKey: true, keyCode: 229 })).toBe(true);
     expect(asked(fake)).toHaveLength(0);
     let notPrevented = true;
     await act(async () => {
@@ -374,6 +375,12 @@ describe("assistant-wand-ui: the wand on the message box (issue #158)", () => {
     });
     type("fix the totl");
     await click("Improve with AI");
+    await act(async () => {
+      // An Esc that belongs to an input-method composition does not stop the request (#5269).
+      fireEvent.keyDown(box(), { key: "Escape", isComposing: true });
+      fireEvent.keyDown(box(), { key: "Escape", keyCode: 229 });
+    });
+    expect(fake.calls.filter((c) => c[0] === "cancel")).toHaveLength(0);
     await act(async () => {
       fireEvent.keyDown(box(), { key: "Escape" });
     });
