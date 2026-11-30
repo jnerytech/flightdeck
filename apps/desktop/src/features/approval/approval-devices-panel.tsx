@@ -11,8 +11,8 @@ import {
   type ApprovalStatus,
   heardText,
   heardTone,
-  type UncheckedCommand,
-} from "./store.ts";
+} from "./devices.ts";
+import type { UncheckedCommand } from "./store.ts";
 
 /** The notice for each command a host does not guard. */
 const UNCHECKED_TEXT = {
@@ -74,7 +74,7 @@ export function ApprovalDevicesPanel(props: Readonly<{ store: AppStore; host: Ho
   const [stale, setStale] = useState(false);
   const reload = useCallback(async () => {
     try {
-      const status = await store.approval.status(host.id);
+      const status = await store.approval.devices.status(host.id);
       seen.current = Math.max(seen.current, status.keys.length);
       shown.current = true;
       setStale(false);
@@ -104,7 +104,7 @@ export function ApprovalDevicesPanel(props: Readonly<{ store: AppStore; host: Ho
   }, [reload]);
   useEffect(
     () =>
-      store.approval.subscribe(host.id, (change) => {
+      store.approval.devices.subscribe(host.id, (change) => {
         // A device enrolled here, or by this person's agreement, is no news: the list is read again, no more.
         if (!(change.kind === "enrolled" && change.own)) {
           setHeard((before) => [...before, change].slice(-MAX_HEARD));
@@ -274,7 +274,7 @@ export function ApprovalDevicesPanel(props: Readonly<{ store: AppStore; host: Ho
                       aria-label={t("approvalDevices.revokeLabel", { name: key.name })}
                       onClick={() =>
                         change(
-                          () => store.approval.revoke(host.id, key.keyId),
+                          () => store.approval.devices.revoke(host.id, key.keyId),
                           t("approvalDevices.revoked"),
                         )
                       }
@@ -299,7 +299,7 @@ export function ApprovalDevicesPanel(props: Readonly<{ store: AppStore; host: Ho
           onSubmit={() =>
             void change(
               () =>
-                store.approval.enroll(host.id, name.trim(), code.trim()).then((outcome) => {
+                store.approval.devices.enroll(host.id, name.trim(), code.trim()).then((outcome) => {
                   if (outcome === "done") setCode("");
                   return outcome;
                 }),
@@ -349,7 +349,7 @@ export function ApprovalDevicesPanel(props: Readonly<{ store: AppStore; host: Ho
                 onSubmit={() =>
                   void change(
                     async () => {
-                      const outcome = await store.approval.confirmAdd(host.id, offer);
+                      const outcome = await store.approval.devices.confirmAdd(host.id, offer);
                       if (outcome === "done") {
                         setOffer(null);
                         setAddText("");
@@ -387,7 +387,7 @@ export function ApprovalDevicesPanel(props: Readonly<{ store: AppStore; host: Ho
                 onSubmit={() =>
                   void change(
                     async () => {
-                      setOffer(await store.approval.readAdd(host.id, addText.trim()));
+                      setOffer(await store.approval.devices.readAdd(host.id, addText.trim()));
                     },
                     null,
                     "add",
@@ -448,7 +448,7 @@ export function ApprovalDevicesPanel(props: Readonly<{ store: AppStore; host: Ho
                     onClick={() =>
                       change(
                         async () => {
-                          await store.approval.removeLocalKey(host.id);
+                          await store.approval.devices.removeLocalKey(host.id);
                           setRequest(null);
                         },
                         null,
@@ -467,7 +467,7 @@ export function ApprovalDevicesPanel(props: Readonly<{ store: AppStore; host: Ho
                 onSubmit={() =>
                   void change(
                     async () => {
-                      setRequest(await store.approval.requestAdd(host.id, addName.trim()));
+                      setRequest(await store.approval.devices.requestAdd(host.id, addName.trim()));
                     },
                     null,
                     "add",
@@ -515,7 +515,7 @@ export function ApprovalDevicesPanel(props: Readonly<{ store: AppStore; host: Ho
           onConfirm={() => {
             setAsking(false);
             void change(
-              () => store.approval.removeLocalKey(host.id),
+              () => store.approval.devices.removeLocalKey(host.id),
               t("approvalDevices.removedLocal"),
               "key",
             );
