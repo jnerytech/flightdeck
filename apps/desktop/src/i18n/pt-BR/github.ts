@@ -53,6 +53,8 @@ export const github = {
     modeSession: "Uma sessão",
     start: "Começar",
     pickRepo: "Escolha um repositório antes.",
+    noRoots:
+      "Este host ainda não permite nenhuma pasta para clonar. Permita uma nas configurações do host.",
     private: "privado",
     done: "Começou em {path}.",
     reused: "Foi usado o clone que já estava lá.",

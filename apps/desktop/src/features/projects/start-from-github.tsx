@@ -1,6 +1,6 @@
 import type { GithubRepoItem, Issue } from "@flightdeck/protocol";
 import { GitBranch } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -28,6 +28,7 @@ export function StartFromGithub(
   const { store, hostId } = props;
   const t = useT();
   const [open, setOpen] = useState(false);
+  const noRootsId = useId();
   const [query, setQuery] = useState("");
   const searching = useBusy();
   const [repos, setRepos] = useState<GithubRepoItem[] | null>(null);
@@ -253,17 +254,21 @@ export function StartFromGithub(
               </section>
             )}
             <section className="find-block">
-              <NativeSelect
-                aria-label={t("githubStart.folder")}
-                value={root}
-                onChange={(e) => setRoot(e.target.value)}
-              >
-                {roots.map((folder) => (
-                  <option key={folder} value={folder}>
-                    {folder}
-                  </option>
-                ))}
-              </NativeSelect>
+              {roots.length === 0 ? (
+                <InlineNotice id={noRootsId}>{t("githubStart.noRoots")}</InlineNotice>
+              ) : (
+                <NativeSelect
+                  aria-label={t("githubStart.folder")}
+                  value={root}
+                  onChange={(e) => setRoot(e.target.value)}
+                >
+                  {roots.map((folder) => (
+                    <option key={folder} value={folder}>
+                      {folder}
+                    </option>
+                  ))}
+                </NativeSelect>
+              )}
               <fieldset className="flex flex-col gap-1">
                 <legend className="text-muted-foreground text-xs">{t("githubStart.mode")}</legend>
                 {(["card", "session"] as const).map((kind) => (
@@ -288,7 +293,8 @@ export function StartFromGithub(
               </Button>
               <ActionButton
                 disabled={!repo || !root}
-                disabledReason={t("githubStart.pickRepo")}
+                {...(repo ? {} : { disabledReason: t("githubStart.pickRepo") })}
+                {...(repo && roots.length === 0 ? { "aria-describedby": noRootsId } : {})}
                 onClick={start}
               >
                 {t("githubStart.start")}
