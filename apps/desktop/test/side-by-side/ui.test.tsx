@@ -316,6 +316,10 @@ describe("lado-a-lado-ui: the tiles of a project", () => {
     expect(box.value).toBe("o\nla");
     fireEvent.change(box, { target: { value: "segunda" } });
     await act(async () => {
+      fireEvent.keyDown(box, { key: "Enter", keyCode: 229 });
+    });
+    expect(box.value).toBe("segunda");
+    await act(async () => {
       fireEvent.keyDown(box, { key: "Enter" });
     });
     expect(box.value).toBe("");

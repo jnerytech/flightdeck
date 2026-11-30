@@ -76,6 +76,16 @@ describe("atalhos-ui: the ? sheet and the go-to chords", () => {
     store.dispose();
   });
 
+  test("an Escape that commits a composition (keyCode 229) leaves the sheet open (#5269)", async () => {
+    const { store, press } = await mount();
+    await press("?");
+    await act(async () => void fireEvent.keyDown(document.body, { key: "Escape", keyCode: 229 }));
+    expect(sheet()).not.toBeNull();
+    await press("Escape");
+    expect(sheet()).toBeNull();
+    store.dispose();
+  });
+
   test("an Escape another handler already took (a working session's interrupt) does not close it", async () => {
     const { store, press } = await mount();
     await press("?");

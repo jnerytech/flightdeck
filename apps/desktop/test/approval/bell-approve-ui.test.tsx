@@ -303,13 +303,17 @@ describe("bell-approve-ui: a request is answered from the bell (#1131)", () => {
     expect(within(panel).queryByText(/rm -rf/) === null).toBe(true); // NOSONAR: the boolean keeps a DOM node out of the failure diff
   });
 
-  test("a key typed through an input method answers nothing", async () => {
+  test("a key typed through an input method answers nothing, whichever way the engine flags it (#5269)", async () => {
     const { answered } = await setup();
     await open();
     await act(async () => {
       fireEvent.keyDown(panelButton(/Backend tests/) as HTMLElement, {
         key: "a",
         isComposing: true,
+      });
+      fireEvent.keyDown(panelButton(/Backend tests/) as HTMLElement, {
+        key: "a",
+        keyCode: 229,
       });
     });
     await stays(() => answered.length === 0);

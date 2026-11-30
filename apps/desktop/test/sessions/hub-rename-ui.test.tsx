@@ -151,6 +151,7 @@ describe("hub-rename: Rename is a form with focus handling (#2673)", () => {
     const input = field("session 1") as HTMLInputElement;
     await act(async () => {
       fireEvent.keyDown(input, { key: "Escape", isComposing: true });
+      fireEvent.keyDown(input, { key: "Escape", keyCode: 229 });
     });
     await uiIdle();
     expect(field("session 1") !== null).toBe(true); // NOSONAR: the boolean keeps a DOM node out of the failure diff

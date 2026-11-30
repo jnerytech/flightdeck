@@ -92,6 +92,15 @@ describe.each(["en", "pt-BR"] as const)("approval-deny-keys (%s)", (lang) => {
     expect(reasonField() !== null).toBe(true);
   });
 
+  test("Esc that commits a composition (keyCode 229) leaves the reason field open (#5269)", async () => {
+    const { openReason, reasonField } = card(lang);
+    const field = await openReason();
+    await act(async () => {
+      fireEvent.keyDown(field, { key: "Escape", keyCode: 229 });
+    });
+    expect(reasonField() !== null).toBe(true);
+  });
+
   test("Esc while the denial is on its way leaves the reason field open", async () => {
     const { press, openReason, reasonField } = card(lang, true);
     const field = await openReason();

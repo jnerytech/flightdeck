@@ -55,6 +55,7 @@ describe("chat-teclado: Enter sends, Ctrl+Enter breaks the line", () => {
     type("に");
     await act(async () => {
       fireEvent.keyDown(box(), { key: "Enter", isComposing: true });
+      fireEvent.keyDown(box(), { key: "Enter", keyCode: 229 });
     });
     expect(sent).toEqual([]);
   });

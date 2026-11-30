@@ -28,7 +28,7 @@ const type = (text: string) =>
   act(async () => {
     fireEvent.change(box(), { target: { value: text } });
   });
-const enter = (init: { isComposing?: boolean } = {}) =>
+const enter = (init: { isComposing?: boolean; keyCode?: number } = {}) =>
   act(async () => {
     fireEvent.keyDown(box(), { key: "Enter", ...init });
   });
@@ -61,6 +61,7 @@ describe("typed confirmation (#2602)", () => {
     const calls = open();
     await type("revelar");
     await enter({ isComposing: true });
+    await enter({ keyCode: 229 });
     expect(calls).toEqual([]);
     await enter();
     expect(calls).toEqual(["confirm"]);

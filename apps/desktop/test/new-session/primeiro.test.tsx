@@ -93,6 +93,15 @@ describe("nova-sessao-primeiro: the task comes first", () => {
     expect(created[0]?.prompt).toBe("go");
   });
 
+  test("Ctrl+Enter that commits a composition (keyCode 229) does not create the session (#5269)", async () => {
+    const { created } = open(hostOf(["/work"]));
+    await fill("First prompt", "go");
+    await act(async () => {
+      fireEvent.keyDown(field("First prompt"), { key: "Enter", ctrlKey: true, keyCode: 229 });
+    });
+    expect(created).toHaveLength(0);
+  });
+
   test("Enter alone in the task only adds a line", async () => {
     const { created } = open(hostOf(["/work"]));
     await fill("First prompt", "go");

@@ -343,6 +343,7 @@ describe("assistant-wand-ui: the wand on the message box (issue #158)", () => {
     type("fix the totl");
     const composing = fireEvent.keyDown(box(), { key: "i", ctrlKey: true, isComposing: true });
     expect(composing).toBe(true);
+    expect(fireEvent.keyDown(box(), { key: "i", ctrlKey: true, keyCode: 229 })).toBe(true);
     expect(asked(fake)).toHaveLength(0);
     let notPrevented = true;
     await act(async () => {
