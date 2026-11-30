@@ -17,6 +17,13 @@ export function BackupPanel(props: Readonly<{ store: AppStore }>) {
   const [passphrase, setPassphrase] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [exportNote, setExportNote] = useState<Note | null>(null);
+  // A refused export belongs to the field it concerns: the confirmation for a mismatch, else the passphrase (#5416).
+  const [exportError, setExportError] = useState<{
+    field: "passphrase" | "confirm";
+    text: string;
+  } | null>(null);
+  // A file passphrase that did not open the backup, said at its field.
+  const [previewError, setPreviewError] = useState<string | null>(null);
   const [filePassphrase, setFilePassphrase] = useState("");
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [choice, setChoice] = useState<ConflictChoice>("skip");
@@ -36,6 +43,7 @@ export function BackupPanel(props: Readonly<{ store: AppStore }>) {
   const previewBox = useRef<HTMLElement>(null);
 
   const doExport = async () => {
+    setExportError(null);
     const outcome = await store.secrets.exportFile(passphrase, confirmation);
     if (outcome.ok) {
       setExportNote({ tone: "info", text: t("vault.backup.exported") });
@@ -43,7 +51,11 @@ export function BackupPanel(props: Readonly<{ store: AppStore }>) {
       setConfirmation("");
       setExported((n) => n + 1);
     } else if (outcome.code !== "cancelled") {
-      setExportNote({ tone: "error", text: t(`vault.backup.error.${outcome.code}`) });
+      setExportNote(null);
+      setExportError({
+        field: outcome.code === "mismatch" ? "confirm" : "passphrase",
+        text: t(`vault.backup.error.${outcome.code}`),
+      });
     } else {
       setExportNote(null);
     }
@@ -52,12 +64,13 @@ export function BackupPanel(props: Readonly<{ store: AppStore }>) {
   const doPreview = async () => {
     setPreview(null);
     setImportNote(null);
+    setPreviewError(null);
     const outcome = await store.secrets.previewImport(filePassphrase);
     if (outcome.ok) {
       setPreview(outcome.preview);
       setChoice("skip");
     } else if (outcome.code !== "cancelled") {
-      setImportNote({ tone: "error", text: t(`vault.backup.error.${outcome.code}`) });
+      setPreviewError(t(`vault.backup.error.${outcome.code}`));
     }
   };
 
@@ -101,18 +114,22 @@ export function BackupPanel(props: Readonly<{ store: AppStore }>) {
               label={t("vault.backup.passphrase")}
               help={t("vault.backup.passphraseHelp")}
               inputRef={exportField}
+              error={exportError?.field === "passphrase" ? exportError.text : undefined}
               value={passphrase}
               onChange={(value) => {
                 setPassphrase(value);
                 setExportNote(null);
+                setExportError(null);
               }}
             />
             <PasswordField
               label={t("vault.backup.confirm")}
+              error={exportError?.field === "confirm" ? exportError.text : undefined}
               value={confirmation}
               onChange={(value) => {
                 setConfirmation(value);
                 setExportNote(null);
+                setExportError(null);
               }}
             />
             <FormActions
@@ -135,10 +152,12 @@ export function BackupPanel(props: Readonly<{ store: AppStore }>) {
             <PasswordField
               label={t("vault.backup.filePassphrase")}
               inputRef={importField}
+              error={previewError ?? undefined}
               value={filePassphrase}
               onChange={(value) => {
                 setFilePassphrase(value);
                 setImportNote(null);
+                setPreviewError(null);
               }}
             />
             <FormActions
