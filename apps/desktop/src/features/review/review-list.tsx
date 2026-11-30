@@ -48,14 +48,18 @@ export function ReviewList(
       if (pencil.dataset.edit === id) pencil.focus();
     }
   }, [editingId]);
-  // Send review and its twin go with the last draft: once the host took the review, a focus that
+  // Send review goes with the last draft: once the host answered and took the review, a focus that
   // fell to the page goes to the list, where the sent comments are (#5247). A focus moved on stays.
+  // It is checked when the send settles, not when the drafts change, so a refused send, or a later
+  // removal of the last draft, does not move the focus.
   const sentFocus = useRef(false);
+  const [settled, setSettled] = useState(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `settled` is the trigger; `drafts` is read as of that render
   useEffect(() => {
-    if (drafts > 0 || !sentFocus.current) return;
+    if (!sentFocus.current) return;
     sentFocus.current = false;
-    if (focusLost()) list.current?.focus();
-  }, [drafts]);
+    if (drafts === 0 && focusLost()) list.current?.focus();
+  }, [settled]);
   const endEdit = (id: string) => {
     back.current = id;
     setEditing(null);
@@ -194,10 +198,14 @@ export function ReviewList(
       {drafts > 0 && (
         <Inline gap={2}>
           <ActionButton
-            onClick={(event) => {
+            onClick={async (event) => {
               // Only when the button holds the focus: there is none to give back otherwise.
               sentFocus.current = document.activeElement === event.currentTarget;
-              return props.onSend();
+              try {
+                await props.onSend();
+              } finally {
+                setSettled((n) => n + 1);
+              }
             }}
           >
             {t("changes.send", { n: drafts })}
