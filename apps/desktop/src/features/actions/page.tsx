@@ -368,6 +368,9 @@ export function ActionsPage(
           onSaved={(saved) => {
             setEditing(null);
             setRefused(null);
+            // A new action may have been opened from the empty state's button, gone by now (#5196): the saved row
+            // takes the focus. An edit keeps its Edit button, which the dialog gives the focus back to.
+            if (editing === "new") landing.current = { key: `${saved.source}:${saved.name}` };
             setActions((list) => [
               ...(list ?? []).filter((a) => !(a.name === saved.name && a.source === saved.source)),
               saved,
