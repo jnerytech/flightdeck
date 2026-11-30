@@ -27,10 +27,12 @@ async function mount(lang: "en" | "pt-BR") {
   const store = new AppStore(memoryPlatform(false, lang).platform);
   const calls: string[] = [];
   let answer: (done: Released) => void = () => {};
+  let fail: (error: Error) => void = () => {};
   store.messaging.releasePair = ((_host: string, key: string) => {
     calls.push(key);
-    return new Promise<Released>((resolve) => {
+    return new Promise<Released>((resolve, reject) => {
       answer = resolve;
+      fail = reject;
     });
   }) as never;
   render(<App store={store} />);
@@ -47,7 +49,11 @@ async function mount(lang: "en" | "pt-BR") {
     (b.textContent ?? "").includes("ana"),
   ) as HTMLElement;
   await act(async () => fireEvent.click(row));
-  return { calls, answer: (done: Released) => act(async () => answer(done)) };
+  return {
+    calls,
+    answer: (done: Released) => act(async () => answer(done)),
+    reject: () => act(async () => fail(new Error("socket closed"))),
+  };
 }
 
 for (const lang of ["en", "pt-BR"] as const) {
@@ -72,6 +78,14 @@ for (const lang of ["en", "pt-BR"] as const) {
       await act(async () => fireEvent.click(release()));
       expect(calls.length === 1).toBe(true);
       expect(release().getAttribute("aria-busy") === "true").toBe(true);
+    });
+
+    test("a release that fails on the way says so too, not nothing", async () => {
+      const { reject } = await mount(lang);
+      await act(async () => fireEvent.click(release()));
+      await reject();
+      await settleMaybe(refused, 1000);
+      expect(refused()).toBe(true);
     });
 
     test("a release the host refuses says so and leaves the button to press again", async () => {
