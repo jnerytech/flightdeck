@@ -278,6 +278,21 @@ describe("host roster (#1596)", () => {
     });
   });
 
+  test("a store that refuses the new token answers with a sentence, keeps the old one and reconnects nothing (#5147)", async () => {
+    const { slice, log, secrets } = roster([{ id: "a", name: "alfa", url: serve("ok") }], {
+      setRefused: true,
+    });
+    secrets.set("a", "tok-old");
+    const result = await slice
+      .pairAgain("a", "tok-new")
+      .catch((error: Error) => `threw: ${error.message}`);
+    expect({ result, kept: secrets.get("a"), log }).toEqual({
+      result: t("hostOffline.pairNotSaved"),
+      kept: "tok-old",
+      log: ["secret.set a"],
+    });
+  });
+
   test("a token the host refuses is not kept", async () => {
     const { slice, log, secrets } = roster([{ id: "a", name: "alfa", url: serve("refuse") }]);
     const error = await slice.pairAgain("a", "wrong");
