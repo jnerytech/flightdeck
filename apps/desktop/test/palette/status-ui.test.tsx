@@ -404,6 +404,31 @@ describe.each(["en", "pt-BR"] as const)("palette status (%s)", (lang) => {
     expect(seen).toEqual({ offline: true, connecting: true, online: false, untyped: false });
   });
 
+  test("the lines about unread and not connected hosts are in the page before they have text, and the same elements fill (#5341)", async () => {
+    open(lang, undefined, { beta: true, betaStatus: "offline", unread: ["h2"] });
+    const lines = () => [...document.querySelectorAll<HTMLElement>("output:not([data-slot])")];
+    const before = lines();
+    const emptyBefore = before.length === 2 && before.every((line) => line.textContent === "");
+    // Empty, they stay in the page for a screen reader but take no room; filled, they are in sight.
+    const unseenBefore =
+      before.length === 2 && before.every((l) => l.classList.contains("sr-only"));
+    await type(lang, "zzzz");
+    const after = lines();
+    expect({
+      emptyBefore,
+      unseenBefore,
+      seenAfter: after.length === 2 && after.every((line) => !line.classList.contains("sr-only")),
+      sameElements: after.length === 2 && after.every((line, i) => line === before[i]),
+      texts: after.map((line) => line.textContent),
+    }).toEqual({
+      emptyBefore: true,
+      unseenBefore: true,
+      seenAfter: true,
+      sameElements: true,
+      texts: [WORDS[lang].unread, WORDS[lang].notConnected],
+    });
+  });
+
   test("rows that match locally do not hide that no host answered the search (#4527)", async () => {
     open(lang, { ...NO_HIT, query: "alfa", silent: ["h1"] });
     await type(lang, "alfa");

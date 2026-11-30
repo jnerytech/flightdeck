@@ -50,7 +50,9 @@ export function PaletteSectionView(
   const { section, t } = props;
   return (
     <section className="flex flex-col gap-1">
-      <h3 className="px-2 font-medium text-muted-foreground text-xs">{section.title}</h3>
+      <h3 className="wrap-anywhere px-2 font-medium text-muted-foreground text-xs">
+        {section.title}
+      </h3>
       <div role="listbox" id={props.listId} aria-label={section.title} className="flex flex-col">
         {props.rows.map((item, i) => (
           <button

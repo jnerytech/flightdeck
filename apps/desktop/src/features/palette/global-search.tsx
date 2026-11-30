@@ -551,21 +551,26 @@ export function GlobalSearch(
       >
         {status}
       </output>
-      {unread.length > 0 && query.trim() !== "" && actionsOf === null && (
-        <output className="wrap-anywhere text-muted-foreground text-xs">
-          {t("searchUi.unread", {
-            hosts: hosts
-              .filter((h) => unread.includes(h.id))
-              .map((h) => h.name)
-              .join(", "),
-          })}
-        </output>
-      )}
-      {notConnected.length > 0 && query.trim() !== "" && actionsOf === null && (
-        <output className="wrap-anywhere text-muted-foreground text-xs">
-          {t("searchUi.notConnected", { hosts: notConnected.map((h) => h.name).join(", ") })}
-        </output>
-      )}
+      {/* Always in the page, even when empty (sr-only: out of sight, no room, still in the tree): a line that appears already filled is often not announced (#5341). */}
+      <HostLine
+        text={
+          unread.length > 0 && query.trim() !== "" && actionsOf === null
+            ? t("searchUi.unread", {
+                hosts: hosts
+                  .filter((h) => unread.includes(h.id))
+                  .map((h) => h.name)
+                  .join(", "),
+              })
+            : ""
+        }
+      />
+      <HostLine
+        text={
+          notConnected.length > 0 && query.trim() !== "" && actionsOf === null
+            ? t("searchUi.notConnected", { hosts: notConnected.map((h) => h.name).join(", ") })
+            : ""
+        }
+      />
       <PaletteScopeChips
         chips={chips}
         t={t}
@@ -605,6 +610,15 @@ export function GlobalSearch(
         />
       )}
     </dialog>
+  );
+}
+
+/** A line about the hosts the list leaves out: in sight with its text, and kept in the page, out of sight, without it. */
+function HostLine({ text }: Readonly<{ text: string }>) {
+  return (
+    <output className={text ? "wrap-anywhere text-muted-foreground text-xs" : "sr-only"}>
+      {text}
+    </output>
   );
 }
 
