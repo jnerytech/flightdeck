@@ -49,7 +49,10 @@ async function reader(lang: "en" | "pt-BR", landed: boolean) {
   );
 }
 
-const statusTexts = () => screen.queryAllByRole("status").map((el) => el.textContent ?? "");
+/** The status that sits in the header controls: the only one the copy writes to. */
+const copyStatus = () =>
+  document.querySelector<HTMLElement>('[data-slot="session-controls"] output');
+const statusText = () => copyStatus()?.textContent ?? null;
 
 // #5200: "Command copied" was a span added after the copy, which a screen reader does not announce;
 // the status element must be in the page before the press, so what lands in it is read out.
@@ -63,16 +66,16 @@ describe("the transcript reader announces that the command was copied (#5200)", 
         3000,
         "the copy button",
       );
-      const before = statusTexts().includes("");
+      const before = statusText();
       await act(async () => {
         fireEvent.click(
           screen.queryByRole("button", { name: t("reader.copyCommand") }) as HTMLElement,
         );
       });
-      await settleMaybe(() => statusTexts().includes(t("reader.copied")));
+      await settleMaybe(() => statusText() === t("reader.copied"));
       expect({
-        emptyBefore: before,
-        heldAfter: statusTexts().includes(t("reader.copied")),
+        emptyBefore: before === "",
+        heldAfter: statusText() === t("reader.copied"),
       }).toEqual({
         emptyBefore: true,
         heldAfter: true,
