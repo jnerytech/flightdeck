@@ -107,14 +107,14 @@ describe("projetos-pagina-ui: the project page", () => {
     expect(links).toEqual(["Board", "Sessions", "Workflows", "Settings"]);
   });
 
-  test("a project the app does not know yet is looked for on its host, and the page says so while it is not there", async () => {
+  test("a project the app does not know yet is looked for on its host, and the page says it is loading, not that the project is missing", async () => {
     const { view, loaded } = setup({ known: false });
     render(view);
     await waitFor(() =>
-      expect(screen.queryByText("This project is not on this host.")).not.toBeNull(),
+      expect(screen.queryByRole("status", { name: "Loading projects" })).not.toBeNull(),
     );
     expect(loaded).toEqual(["h1"]);
-    expect(screen.queryByText("This project is not on this host.")).not.toBeNull();
+    expect(screen.queryByText("This project is not on this host.")).toBeNull();
     expect(screen.queryByRole("button", { name: "Board" })).toBeNull();
   });
 
