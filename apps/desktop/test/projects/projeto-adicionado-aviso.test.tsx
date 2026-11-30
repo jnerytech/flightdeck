@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { liveScreen, registerDom } from "../dom.ts";
 import { fakeHostStore } from "../fake-host.ts";
-import { settleMaybe } from "../wait.ts";
+import { settleMaybe, stays } from "../wait.ts";
 
 registerDom();
 const { act, cleanup, fireEvent, render, within } = await import("@testing-library/react");
@@ -88,7 +88,7 @@ async function scanned(language: "en" | "pt-BR", refuse = false) {
   await press(WORDS[language].open);
   await press(WORDS[language].scan);
   await settleMaybe(() => screen.queryByLabelText(REPOS[0]) !== null, 1500);
-  return toasts;
+  return { toasts, host };
 }
 const pick = async (path: string) => {
   await act(async () => {
@@ -117,7 +117,7 @@ describe.each(["en", "pt-BR"] as const)("a project added says so, by name (%s)",
   });
 
   test("Find my projects says one picked repository is registered, by name", async () => {
-    const toasts = await scanned(language);
+    const { toasts } = await scanned(language);
     await pick("/work/web");
     await press(w.addSelected(1));
     expect(await settleMaybe(() => toasts.length > 0, 1500)).toBe(true);
@@ -125,7 +125,7 @@ describe.each(["en", "pt-BR"] as const)("a project added says so, by name (%s)",
   });
 
   test("Find my projects says how many repositories it registered, once", async () => {
-    const toasts = await scanned(language);
+    const { toasts } = await scanned(language);
     for (const path of REPOS) await pick(path);
     await press(w.addSelected(3));
     expect(await settleMaybe(() => toasts.length > 0, 1500)).toBe(true);
@@ -151,10 +151,12 @@ describe.each(["en", "pt-BR"] as const)("a project added says so, by name (%s)",
   });
 
   test("a refused add says nothing of success", async () => {
-    const toasts = await scanned(language, true);
+    const { toasts, host } = await scanned(language, true);
     await pick("/work/api");
     await press(w.addSelected(1));
-    await settleMaybe(() => screen.queryByLabelText("/work/api") !== null, 500);
-    expect(toasts).toEqual([]);
+    expect(await settleMaybe(() => host.calls.some((c) => c.type === "project.add"), 1500)).toBe(
+      true,
+    );
+    await stays(() => toasts.length === 0, 300, "no success toast after a refusal");
   });
 });
