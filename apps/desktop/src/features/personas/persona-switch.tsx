@@ -4,6 +4,8 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n/context";
 import type { AppStore } from "@/lib/app-store";
+import { ActionButton } from "@/shared/feedback/index.ts";
+import { useBusy } from "@/shared/hooks/index.ts";
 import { PersonaPicker } from "./persona-picker.tsx";
 
 /**
@@ -23,6 +25,8 @@ export function PersonaSwitch(
   const { store, hostId, target } = props;
   const [value, setValue] = useState("");
   const [open, setOpen] = useState(false);
+  // One command at a time: Apply and Back to normal would send opposite instructions if both ran.
+  const command = useBusy();
   // What an apply or a clear answered (a terminal session has no events to follow); else the
   // persona the session is known to be in.
   const [answered, setAnswered] = useState<{
@@ -65,13 +69,24 @@ export function PersonaSwitch(
               value={value}
               onChange={setValue}
             />
-            <Button size="sm" variant="outline" disabled={!value} onClick={() => void apply()}>
+            <ActionButton
+              size="sm"
+              variant="outline"
+              disabled={!value}
+              pending={command.busy}
+              onClick={() => command.run(apply)}
+            >
               {t("personas.apply.apply")}
-            </Button>
+            </ActionButton>
             {current && (
-              <Button size="sm" variant="outline" onClick={() => void clear()}>
+              <ActionButton
+                size="sm"
+                variant="outline"
+                pending={command.busy}
+                onClick={() => command.run(clear)}
+              >
                 {t("personas.apply.clear")}
-              </Button>
+              </ActionButton>
             )}
           </div>
           <p className="text-muted-foreground text-xs">{t("personas.apply.note")}</p>
