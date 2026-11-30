@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { ConfirmDialog, InlineNotice } from "@/shared/feedback/index.ts";
+import { ActionButton, ConfirmDialog, InlineNotice } from "@/shared/feedback/index.ts";
 import type { AppStore, HostView } from "../../lib/app-store.ts";
 
 /**
@@ -13,6 +13,12 @@ export function DaemonUpdate(props: Readonly<{ store: AppStore; host: HostView }
   const [confirming, setConfirming] = useState(false);
   const offer = host.hostInfo?.update;
   const progress = host.daemonUpdate;
+  const updatingLine = useRef<HTMLOutputElement>(null);
+  const updating = progress != null && !progress.failed;
+  // The confirmed Update button is gone for the "updating" line, and the focus with it (#5318).
+  useEffect(() => {
+    if (updating && document.activeElement === document.body) updatingLine.current?.focus();
+  }, [updating]);
   if (progress?.failed) {
     return (
       <InlineNotice>
@@ -24,7 +30,11 @@ export function DaemonUpdate(props: Readonly<{ store: AppStore; host: HostView }
     );
   }
   if (progress)
-    return <p className="text-muted-foreground text-sm">{t("daemonUpdate.updating")}</p>;
+    return (
+      <output ref={updatingLine} tabIndex={-1} className="text-muted-foreground text-sm">
+        {t("daemonUpdate.updating")}
+      </output>
+    );
   const check = host.updateCheck;
   const version = offer?.available ? offer.version : null;
   return (
@@ -36,14 +46,14 @@ export function DaemonUpdate(props: Readonly<{ store: AppStore; host: HostView }
       )}
       {offer && (
         <div className="row-wrap">
-          <Button
+          <ActionButton
             variant="outline"
             size="sm"
-            disabled={check?.busy === true}
-            onClick={() => void store.hostUpdate.check(host.id)}
+            pending={check?.busy === true}
+            onClick={() => store.hostUpdate.check(host.id)}
           >
             {check?.busy ? t("daemonUpdate.checking") : t("daemonUpdate.check")}
-          </Button>
+          </ActionButton>
           <span
             className="text-muted-foreground text-sm"
             title={store.formatDateTime(offer.checkedAt)}
@@ -51,7 +61,7 @@ export function DaemonUpdate(props: Readonly<{ store: AppStore; host: HostView }
             {t("daemonUpdate.lastCheck", { when: store.formatWhen(offer.checkedAt) })}
           </span>
           {offer.error && (
-            <span className="text-sm text-status-needs-you">
+            <span className="wrap-anywhere text-sm text-status-needs-you">
               {t("daemonUpdate.lastError", { error: offer.error })}
             </span>
           )}
@@ -61,7 +71,7 @@ export function DaemonUpdate(props: Readonly<{ store: AppStore; host: HostView }
             </span>
           )}
           {check?.failed && (
-            <span role="alert" className="text-sm text-status-needs-you">
+            <span role="alert" className="wrap-anywhere text-sm text-status-needs-you">
               {t("daemonUpdate.checkFailed", { reason: check.failed })}
             </span>
           )}
