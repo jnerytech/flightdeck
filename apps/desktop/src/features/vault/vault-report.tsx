@@ -7,11 +7,9 @@ import { useStoreSlice } from "@/lib/use-store";
 import { hostsWith } from "@/lib/version";
 import { ActionButton } from "@/shared/feedback/index.ts";
 import { useRetryFocus } from "@/shared/hooks/index.ts";
-import { ErrorState, LoadingState } from "@/shared/layout/index.ts";
+import { ErrorState, LoadingState, NativeSelect } from "@/shared/layout/index.ts";
 
 const DAYS = 30;
-const SELECT =
-  "h-8 rounded-md border border-input bg-background px-2 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 const VAULTREPORT_KEYS = ["secrets", "hosts"] as const;
 
@@ -83,12 +81,16 @@ export const VaultReport = memo(function VaultReport(props: { store: AppStore })
 
   return (
     // With the error up, the holder is the error itself: Try again that fails again keeps the focus there (it is not the tab's first button, Export CSV is).
-    <div ref={failed ? undefined : retryFocus.holder} className="flex flex-col gap-3 text-sm">
+    <div
+      ref={failed ? undefined : retryFocus.holder}
+      className="wrap-anywhere flex flex-col gap-3 text-sm"
+    >
       <div className="flex flex-wrap items-center gap-2">
         {hosts.length > 1 && (
-          <select
+          <NativeSelect
+            inline
+            compact
             aria-label={t("vaultAudit.host")}
-            className={SELECT}
             value={host.id}
             onChange={(e) => setHostId(e.target.value)}
           >
@@ -97,7 +99,7 @@ export const VaultReport = memo(function VaultReport(props: { store: AppStore })
                 {h.name}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         )}
         <span className="text-muted-foreground text-xs">{t("vaultAudit.days")}</span>
         <ActionButton variant="outline" size="sm" className="ml-auto" onClick={() => exportCsv()}>
