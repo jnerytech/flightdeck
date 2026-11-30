@@ -204,6 +204,24 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
     const next = added ? field : (rows[Math.min(at ?? 0, rows.length - 1)] ?? field);
     if (next instanceof HTMLElement) next.focus();
   }, [changing, retryFocus.holder]);
+  /**
+   * Where an installed plugin stood in the Available list. That list is read again once the install dialog is
+   * gone, and the plugin leaves it with the Install button that had the focus: once that read is drawn, the
+   * focus goes to the Install of the row now at that place, or to the tab when the list is empty. Focus the
+   * person put elsewhere meanwhile stays. The place is set by the read that follows its own install, so a
+   * failed or overlapping read never carries it to another list (#5423).
+   */
+  const [installedAt, setInstalledAt] = useState<number | null>(null);
+  useEffect(() => {
+    if (installedAt === null) return;
+    setInstalledAt(null);
+    if (!focusLost()) return;
+    const holder = retryFocus.holder.current;
+    const rows = holder?.querySelectorAll<HTMLElement>("[data-install]") ?? [];
+    const next =
+      rows[Math.min(installedAt, rows.length - 1)] ?? holder?.querySelector("[data-available-tab]");
+    if (next instanceof HTMLElement) next.focus();
+  }, [installedAt, retryFocus.holder]);
   const confirmed = async () => {
     const asked = asking;
     setAsking(null);
@@ -281,7 +299,9 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
           <Tabs defaultValue="installed">
             <TabsList aria-label={t("pluginsUi.tabs")}>
               <TabsTrigger value="installed">{t("pluginsUi.tabInstalled")}</TabsTrigger>
-              <TabsTrigger value="available">{t("pluginsUi.tabAvailable")}</TabsTrigger>
+              <TabsTrigger value="available" data-available-tab>
+                {t("pluginsUi.tabAvailable")}
+              </TabsTrigger>
               <TabsTrigger value="marketplaces">{t("pluginsUi.tabMarketplaces")}</TabsTrigger>
             </TabsList>
             <TabsContent value="installed">
@@ -428,6 +448,7 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
                         <Button
                           size="sm"
                           variant="outline"
+                          data-install
                           aria-label={t("pluginsUi.install", { name: plugin.name })}
                           onClick={() => setInstalling({ plugin: plugin.id })}
                         >
@@ -541,8 +562,12 @@ export const PluginsPage = memo(function PluginsPage(props: { store: AppStore })
           source={installing}
           onClose={() => setInstalling(null)}
           onDone={() => {
+            const at =
+              "plugin" in installing
+                ? Math.max(0, list?.available.findIndex((p) => p.id === installing.plugin) ?? 0)
+                : null;
             setInstalling(null);
-            void reload();
+            void reload().then(() => setInstalledAt(at));
           }}
         />
       )}
