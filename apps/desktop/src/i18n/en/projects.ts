@@ -313,6 +313,8 @@ export const projects = {
     save: "Save project",
     columnPersona: "Default persona in {column}",
     register: "Register project",
+    registered: "Project registered: {name}.",
+    updated: "Project saved: {name}.",
     hostLimit: "Host limit",
     parallel: "Parallel runs",
     saveLimit: "Save limit",

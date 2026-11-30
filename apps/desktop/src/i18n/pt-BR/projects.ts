@@ -317,6 +317,8 @@ export const projects = {
     save: "Salvar projeto",
     columnPersona: "Persona padrão em {column}",
     register: "Cadastrar projeto",
+    registered: "Projeto cadastrado: {name}.",
+    updated: "Projeto salvo: {name}.",
     hostLimit: "Limite do host",
     parallel: "Execuções em paralelo",
     saveLimit: "Salvar limite",
