@@ -50,12 +50,12 @@ function ToolCard(
     >
       <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <p className="font-medium text-[13px]">{card.title}</p>
-        <p className="text-muted-foreground text-xs">{card.text}</p>
+        <p className="wrap-anywhere font-medium text-[13px]">{card.title}</p>
+        <p className="wrap-anywhere text-muted-foreground text-xs">{card.text}</p>
         {card.fix && (
           <a
             href={card.fix}
-            className="w-fit text-xs underline"
+            className="wrap-anywhere w-fit text-xs underline"
             onClick={(e) => {
               e.preventDefault();
               if (card.fix) props.onFix(card.fix);
@@ -87,7 +87,7 @@ function UndoRow(
   const button = useFocusOnMount(props.focus, props.onFocused);
   return (
     <Inline gap={3} className="justify-between">
-      <p className="text-muted-foreground text-xs">
+      <p className="wrap-anywhere text-muted-foreground text-xs">
         {t("setup.tools.dismissed", { tool: card.tool, host: card.host })}
       </p>
       <Button
