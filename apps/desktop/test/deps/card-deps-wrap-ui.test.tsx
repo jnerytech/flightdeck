@@ -26,11 +26,32 @@ const base = {
   position: 1,
 } as unknown as Card;
 const blocker = { ...base, id: "a", title: LONG, blockedBy: [], waitingOn: [] } as Card;
+const held = { ...base, id: "h", title: LONG, blockedBy: ["c1"], waitingOn: ["c1"] } as Card;
 const main = { ...base, id: "c1", title: "Main", blockedBy: ["a"], waitingOn: ["a"] } as Card;
 
 describe.each(["en", "pt-BR"] as const)(
   "card-deps-wrap-ui: a long blocker title breaks inside its row (#5109, %s)",
   (language) => {
+    test("the title of a card this one holds up breaks too", () => {
+      const holds = { ...main, blocking: ["h"] } as Card;
+      render(
+        <TContext.Provider value={translator(language)}>
+          <CardDeps
+            store={{ hostCommand: async () => ({}) } as never}
+            hostId="h"
+            card={holds}
+            cards={[holds, held]}
+            workflows={[]}
+          />
+        </TContext.Provider>,
+      );
+      const title = screen.queryByText(LONG);
+      expect({
+        shown: title !== null,
+        breaks: /\b(?:wrap-anywhere|break-all)\b/.test(title?.getAttribute("class") ?? ""),
+      }).toEqual({ shown: true, breaks: true });
+    });
+
     test("the title can shrink and breaks anywhere", () => {
       render(
         <TContext.Provider value={translator(language)}>
