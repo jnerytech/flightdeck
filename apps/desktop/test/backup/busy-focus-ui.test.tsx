@@ -37,7 +37,11 @@ function gate() {
   return { promise, end: () => act(async () => end()) };
 }
 
-async function mount(language: "en" | "pt-BR", panel: "schedule" | "all") {
+async function mount(
+  language: "en" | "pt-BR",
+  panel: "schedule" | "all",
+  pick: () => Promise<string> = async () => "/backups",
+) {
   const { platform } = memoryPlatform(false, language);
   const google = fakeGoogle();
   const keyring = new Map<string, string>();
@@ -58,7 +62,7 @@ async function mount(language: "en" | "pt-BR", panel: "schedule" | "all") {
     }),
   };
   platform.backupFolder = {
-    pick: async () => "/backups",
+    pick,
     current: async () => "/backups",
     write: async () => {},
     list: async () => [],
@@ -104,11 +108,10 @@ describe.each(["en", "pt-BR"] as const)(
 
     test("Choose folder", async () => {
       const dialog = gate();
-      const { platform } = await mount(language, "schedule");
-      platform.backupFolder.pick = async () => {
+      await mount(language, "schedule", async () => {
         await dialog.promise;
         return "/backups";
-      };
+      });
       await pressAndDrop(words.folder);
       expect(button(words.folder)?.disabled).toBe(true);
       await dialog.end();
@@ -152,11 +155,10 @@ describe.each(["en", "pt-BR"] as const)(
 
     test("a focus the person moved meanwhile stays where it is", async () => {
       const dialog = gate();
-      const { platform } = await mount(language, "schedule");
-      platform.backupFolder.pick = async () => {
+      await mount(language, "schedule", async () => {
         await dialog.promise;
         return "/backups";
-      };
+      });
       await pressAndDrop(words.folder);
       const other = screen.getAllByRole("radio")[0] as HTMLElement;
       other.focus();
