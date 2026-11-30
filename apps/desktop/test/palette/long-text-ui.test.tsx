@@ -4,7 +4,7 @@ import { memoryPlatform } from "../fixtures.ts";
 import { waiter } from "../wait.ts";
 
 registerDom();
-const { cleanup, render, within } = await import("@testing-library/react");
+const { act, cleanup, fireEvent, render, within } = await import("@testing-library/react");
 const screen = liveScreen(within);
 const { AppStore } = await import("../../src/lib/app-store.ts");
 const { GlobalSearch } = await import("../../src/features/palette/ui.ts");
@@ -114,5 +114,24 @@ describe("palette-long-text: a long unbroken word in the palette's own lines sta
     open(null, { name: "board", host: "h1", projectId: "p1" });
     const chip = screen.getAllByRole("button", { name: /Remove filter/ })[0] as HTMLElement;
     expect(chip.getAttribute("title") ?? "").toContain(WORD);
+  });
+
+  test("the heading of an entry's actions breaks when its name is one long word (#5340)", async () => {
+    open(null);
+    const field = screen.queryByLabelText("Search the history") as HTMLInputElement;
+    await act(async () => {
+      fireEvent.change(field, { target: { value: "very-long" } });
+    });
+    for (const key of ["ArrowDown", "Tab"]) {
+      await act(async () => {
+        fireEvent.keyDown(field, { key });
+      });
+    }
+    const heading = [...document.querySelectorAll("h3")].find((h) =>
+      h.textContent?.startsWith("Actions of"),
+    );
+    expect({ shown: heading?.textContent?.includes(WORD), breaks: breaks(heading ?? null) }).toEqual(
+      { shown: true, breaks: true },
+    );
   });
 });

@@ -404,6 +404,27 @@ describe.each(["en", "pt-BR"] as const)("palette status (%s)", (lang) => {
     expect(seen).toEqual({ offline: true, connecting: true, online: false, untyped: false });
   });
 
+  test("the lines about unread and not connected hosts are in the page before they have text, and the same elements fill (#5341)", async () => {
+    open(lang, undefined, { beta: true, betaStatus: "offline", unread: ["h2"] });
+    const lines = () => [...document.querySelectorAll<HTMLElement>("output:not([data-slot])")];
+    const before = lines();
+    const emptyBefore = before.length === 2 && before.every((line) => line.textContent === "");
+    await type(lang, "zzzz");
+    const after = lines();
+    expect({
+      emptyBefore,
+      takeNoRoom:
+        before.length === 2 && before.every((line) => line.classList.contains("empty:hidden")),
+      sameElements: after.length === 2 && after.every((line, i) => line === before[i]),
+      texts: after.map((line) => line.textContent),
+    }).toEqual({
+      emptyBefore: true,
+      takeNoRoom: true,
+      sameElements: true,
+      texts: [WORDS[lang].unread, WORDS[lang].notConnected],
+    });
+  });
+
   test("rows that match locally do not hide that no host answered the search (#4527)", async () => {
     open(lang, { ...NO_HIT, query: "alfa", silent: ["h1"] });
     await type(lang, "alfa");
