@@ -246,6 +246,24 @@ describe("host roster (#1596)", () => {
     });
   });
 
+  test("a pairing link for another address is refused before any connection, with its token kept away", async () => {
+    // The daemon listens on every loopback address, so a link for 127.0.0.2 would be accepted if tried.
+    const url = serve("ok");
+    const { slice, log, secrets } = roster([{ id: "a", name: "alfa", url }]);
+    const port = new URL(url).port;
+    const elsewhere = await slice.pairAgain("a", `flightdeck://127.0.0.2:${port}?token=tok-other`);
+    const otherPort = await slice.pairAgain(
+      "a",
+      `flightdeck://127.0.0.1:${Number(port) + 1}?token=tok-other`,
+    );
+    expect({ elsewhere, otherPort, kept: secrets.get("a") ?? null, log }).toEqual({
+      elsewhere: t("hostForm.pairElsewhere"),
+      otherPort: t("hostForm.pairElsewhere"),
+      kept: null,
+      log: [],
+    });
+  });
+
   test("a token or a pairing link that the host accepts replaces the secret and reconnects", async () => {
     const url = serve("ok");
     const { slice, log, secrets } = roster([{ id: "a", name: "alfa", url }]);
