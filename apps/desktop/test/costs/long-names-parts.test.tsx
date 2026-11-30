@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import type { TelemetrySummary } from "@flightdeck/protocol";
+import type { CostsSummary, TelemetrySummary } from "@flightdeck/protocol";
 import { registerDom } from "../dom.ts";
 
 registerDom();
@@ -7,6 +7,7 @@ registerDom();
 const { act, cleanup, render } = await import("@testing-library/react");
 const { TContext } = await import("../../src/i18n/context.tsx");
 const { translator } = await import("../../src/i18n/index.ts");
+const { CostsTotals } = await import("../../src/features/costs/costs-report.tsx");
 const { DayChart } = await import("../../src/features/costs/day-chart.tsx");
 const { TimingBreakdown } = await import("../../src/features/costs/TimingBreakdown.tsx");
 const { UsageGroupRows } = await import("../../src/features/costs/usage-group.tsx");
@@ -78,4 +79,30 @@ describe("costs-long-names-parts: a long name wraps inside its card (#4686)", ()
     const tool = wraps(within(container, LONG, "ul ul li"));
     expect([project, tool]).toEqual([true, true]);
   });
+});
+
+// Issue #5155, Costs: the Top model tile and the "no price" line printed a model id with no break rule.
+describe("costs-long-names-parts: the totals wrap a model id (#5155)", () => {
+  const summary = {
+    totals: {
+      costUsd: 3,
+      cacheSavingsUsd: 1,
+      tokens: { input: 1, output: 1, cacheRead: 0, cacheWrite5m: 0, cacheWrite1h: 0 },
+    },
+    byModel: [{ model: LONG, costUsd: 3 }],
+  } as unknown as CostsSummary;
+
+  for (const language of ["en", "pt-BR"] as const) {
+    test(`the Top model value and the unpriced line wrap (${language})`, () => {
+      const { container } = render(
+        <TContext.Provider value={translator(language)}>
+          <CostsTotals summary={summary} unpriced={[{ model: LONG }]} />
+        </TContext.Provider>,
+      );
+      expect([wraps(within(container, LONG, "dd")), wraps(within(container, LONG, "p"))]).toEqual([
+        true,
+        true,
+      ]);
+    });
+  }
 });

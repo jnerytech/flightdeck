@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { seedDemoHosts } from "../../src/demo/boot.ts";
 import { projectLabels } from "../../src/features/costs/domain/costs.ts";
 import { DATA_SCOPE_KEY } from "../../src/features/costs/domain/data-scope.ts";
@@ -190,6 +192,23 @@ describe("costs-scope: the Costs screen reads the data scope", () => {
     await settle(() => total() === "US$ 2,00");
     expect(store.dataScope.value).toEqual({ kind: "host", hostId: "ha" });
     expect(screen.queryByText(ptBR.costsUi.quotaPick) === null).toBe(true); // NOSONAR: toBeNull/toBeUndefined would print the DOM node on failure
+  });
+
+  test("the host buttons of the quota note let a long host name wrap (#5155)", async () => {
+    const { store } = await setup();
+    await act(async () => store.router.push({ name: "costs" }));
+    await settle(() => total() === "US$ 7,00");
+    const alfa = screen.queryByRole("button", { name: "alfa" });
+    expect(alfa).not.toBeNull();
+    // happy-dom has no layout: the button carries the utility, and the stylesheet says what it does.
+    expect(alfa?.classList.contains("quota-host")).toBe(true);
+    const sheet = readFileSync(join(import.meta.dir, "../../src/styles/costs.css"), "utf8");
+    const rule = /@utility quota-host \{[\s\S]*?\n\}/.exec(sheet)?.[0] ?? "";
+    expect(
+      ["height: auto;", "white-space: normal;", "overflow-wrap: anywhere;"].every((d) =>
+        rule.includes(d),
+      ),
+    ).toBe(true);
   });
 });
 

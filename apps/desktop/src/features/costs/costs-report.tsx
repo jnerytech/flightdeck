@@ -35,7 +35,7 @@ export function CostsTotals(
             <dt className="text-muted-foreground text-xs">{label}</dt>
             <dd
               className={cn(
-                "font-semibold tabular-nums",
+                "wrap-anywhere font-semibold tabular-nums",
                 label === t("costsUi.topModel") ? "text-base" : "text-xl",
               )}
             >
@@ -45,7 +45,7 @@ export function CostsTotals(
         ))}
       </dl>
       {props.unpriced.map((u) => (
-        <p key={u.model} className="text-muted-foreground text-xs">
+        <p key={u.model} className="wrap-anywhere text-muted-foreground text-xs">
           {t("costsUi.unpriced", { model: u.model })}
         </p>
       ))}
