@@ -11,6 +11,7 @@ export {
   projectionText,
   quotaBars,
   SHOWN,
+  windowName,
 } from "./domain/quota.ts";
 export { type QuotaGlance, quotaGlance } from "./domain/quota-glance.ts";
 export {

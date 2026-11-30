@@ -3,9 +3,10 @@ import { Button } from "@/components/ui/button";
 import { Inline, Stack } from "@/shared/layout/index.ts";
 import { basename } from "@/shared/lib/index.ts";
 import type { AwayNews, AwayView } from "../../features/activity/index.ts";
+import { windowName } from "../../features/quota/index.ts";
 import { reasonText } from "../../i18n/errors.ts";
 import { formatAgo } from "../../i18n/format.ts";
-import type { Key, T } from "../../i18n/index.ts";
+import type { T } from "../../i18n/index.ts";
 import { type AppStore, sessionKey } from "../../lib/app-store.ts";
 import type { Route } from "../../lib/router.ts";
 import { useMoreBelow } from "./use-more-below.ts";
@@ -81,10 +82,8 @@ function HostNews(props: Readonly<{ store: AppStore; news: AwayNews; go(route: R
   const quota = result.quota
     .filter((window) => window.utilization !== null)
     .map((window) => {
-      const known = window.window === "five_hour" || window.window === "seven_day";
-      const label = known ? t(`quota.windows.${window.window}` as Key) : window.window;
       return t("away.quotaLine", {
-        window: label,
+        window: windowName(t, window.window),
         pct: Math.round((window.utilization ?? 0) * 100),
       });
     });
