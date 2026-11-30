@@ -1,6 +1,6 @@
 import type { PersonaSwitchResult, SessionPersona } from "@flightdeck/protocol";
 import { ChevronDown, ChevronRight } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n/context";
 import type { AppStore } from "@/lib/app-store";
@@ -25,8 +25,20 @@ export function PersonaSwitch(
   const { store, hostId, target } = props;
   const [value, setValue] = useState("");
   const [open, setOpen] = useState(false);
+  const picker = useRef<HTMLDivElement>(null);
   // One command at a time: Apply and Back to normal would send opposite instructions if both ran.
   const command = useBusy();
+  /** The command that waits: only its button shows the wait, the other is off (#5112). */
+  const [running, setRunning] = useState<"apply" | "clear" | null>(null);
+  const go = (which: "apply" | "clear", work: () => Promise<void>) =>
+    command.run(async () => {
+      setRunning(which);
+      try {
+        await work();
+      } finally {
+        setRunning(null);
+      }
+    });
   // What an apply or a clear answered (a terminal session has no events to follow); else the
   // persona the session is known to be in.
   const [answered, setAnswered] = useState<{
@@ -45,7 +57,13 @@ export function PersonaSwitch(
       ...target,
       language: store.i18n.lang,
     });
-    if (done) setAnswered({ persona: null, delivery: done.delivery });
+    if (!done) return;
+    setAnswered({ persona: null, delivery: done.delivery });
+    // Back to normal leaves the screen with the answer: the focus goes to the picker for the next persona (#5108).
+    // Only when the focus is still on the button that went (or on nothing): a person who moved on keeps it.
+    const at = document.activeElement;
+    if (at === null || at === document.body || picker.current?.contains(at))
+      picker.current?.querySelector("select")?.focus();
   };
   return (
     <div className="flex flex-col gap-1 text-sm">
@@ -61,7 +79,7 @@ export function PersonaSwitch(
       </Button>
       {open && (
         <>
-          <div className="flex flex-wrap items-end gap-2">
+          <div ref={picker} className="flex flex-wrap items-end gap-2">
             <PersonaPicker
               store={store}
               hostId={hostId}
@@ -72,9 +90,9 @@ export function PersonaSwitch(
             <ActionButton
               size="sm"
               variant="outline"
-              disabled={!value}
-              pending={command.busy}
-              onClick={() => command.run(apply)}
+              disabled={!value || command.busy}
+              pending={running === "apply"}
+              onClick={() => go("apply", apply)}
             >
               {t("personas.apply.apply")}
             </ActionButton>
@@ -82,8 +100,9 @@ export function PersonaSwitch(
               <ActionButton
                 size="sm"
                 variant="outline"
-                pending={command.busy}
-                onClick={() => command.run(clear)}
+                disabled={command.busy}
+                pending={running === "clear"}
+                onClick={() => go("clear", clear)}
               >
                 {t("personas.apply.clear")}
               </ActionButton>
