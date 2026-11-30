@@ -22,7 +22,9 @@ afterEach(cleanup);
  * inherited, so a break class on the element or on any ancestor covers the text.
  */
 const LONG = `long-${"x".repeat(80)}`;
-const BREAKS = /\b(?:break-words|wrap-anywhere|break-all)\b/;
+// `break-words` is left out on purpose: it does not shrink the min-content width of a flex item, so a long
+// word in a flex row still overflows. `wrap-anywhere` and `break-all` do.
+const BREAKS = /\b(?:wrap-anywhere|break-all)\b/;
 
 /** The element or one of its ancestors breaks a long word. */
 const breaks = (element: Element | null) => {
