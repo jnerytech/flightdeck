@@ -128,3 +128,24 @@ describe.each(["en", "pt-BR"] as const)(
     });
   },
 );
+
+// #5112: the two commands share one wait, but only the pressed one is busy; the other is off without saying it works.
+describe.each(["en", "pt-BR"] as const)(
+  "persona switch on an open session: only the pressed command is busy (%s)",
+  (language) => {
+    const words = WORDS[language];
+
+    test("while Back to normal waits, Apply is off but not busy", async () => {
+      const { answer } = mount(language, true);
+      await press(words.trigger);
+      await press(words.clear);
+      const apply = button(words.apply);
+      expect([
+        button(words.clear)?.getAttribute("aria-busy"),
+        apply?.getAttribute("aria-busy") ?? null,
+        apply?.disabled,
+      ]).toEqual(["true", null, true]);
+      await act(async () => answer());
+    });
+  },
+);
