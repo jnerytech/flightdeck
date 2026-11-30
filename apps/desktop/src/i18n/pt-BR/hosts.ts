@@ -471,6 +471,8 @@ export const hosts = {
     connecting: "Conectando…",
     pairLabel: "Novo link de pareamento ou token",
     pairGone: "Esse host não está mais na lista.",
+    pairNotSaved:
+      "Não foi possível guardar o novo token neste computador, então o host continua com o antigo. Desbloqueie ou corrija o cofre de credenciais do sistema e tente de novo.",
     pairTesting: "Testando…",
     pairAgain: "Parear de novo",
     unauthorized: "O host recusou o token. Pareie este host de novo.",

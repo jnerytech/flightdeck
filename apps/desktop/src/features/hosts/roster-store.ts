@@ -142,7 +142,12 @@ export class HostRosterSlice {
     if (!this.core.hosts().some((h) => h.id === hostId)) {
       return this.core.t()("hostOffline.pairGone");
     }
-    await this.core.secrets.set(hostId, token);
+    // A store that refuses the token keeps the old one: say so in a sentence, never with the store's own error.
+    const saved = await this.core.secrets.set(hostId, token).then(
+      () => true,
+      () => false,
+    );
+    if (!saved) return this.core.t()("hostOffline.pairNotSaved");
     await this.reconnect(hostId);
     return null;
   }
