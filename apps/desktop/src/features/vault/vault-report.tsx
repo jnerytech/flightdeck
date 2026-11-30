@@ -81,10 +81,7 @@ export const VaultReport = memo(function VaultReport(props: { store: AppStore })
 
   return (
     // With the error up, the holder is the error itself: Try again that fails again keeps the focus there (it is not the tab's first button, Export CSV is).
-    <div
-      ref={failed ? undefined : retryFocus.holder}
-      className="wrap-anywhere flex flex-col gap-3 text-sm"
-    >
+    <div ref={failed ? undefined : retryFocus.holder} className="flex flex-col gap-3 text-sm">
       <div className="flex flex-wrap items-center gap-2">
         {hosts.length > 1 && (
           <NativeSelect
@@ -133,7 +130,7 @@ export const VaultReport = memo(function VaultReport(props: { store: AppStore })
               <tbody>
                 {shown.rows.map((row) => (
                   <tr key={`${row.secretId}|${row.requester}|${row.outcome}`}>
-                    <td>{name(row.secretId)}</td>
+                    <td className="wrap-anywhere">{name(row.secretId)}</td>
                     <td>{requester(row.requester)}</td>
                     <td>{t(`vaultAudit.outcomes.${row.outcome}`)}</td>
                     <td className="text-right tabular-nums">{row.count}</td>
@@ -147,7 +144,7 @@ export const VaultReport = memo(function VaultReport(props: { store: AppStore })
           ) : (
             <ul aria-label={t("vaultAudit.decisions")} className="flex flex-col gap-1 text-xs">
               {shown.decisions.map((d) => (
-                <li key={d.id} className="flex flex-wrap gap-x-2">
+                <li key={d.id} className="wrap-anywhere flex flex-wrap gap-x-2">
                   <time dateTime={d.at} className="text-muted-foreground tabular-nums">
                     {store.formatDateTime(d.at)}
                   </time>
