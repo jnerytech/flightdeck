@@ -20,8 +20,12 @@ afterEach(cleanup);
 type Lang = "en" | "pt-BR";
 
 const WORDS = {
-  en: { empty: "This folder is empty.", retry: "Try again" },
-  "pt-BR": { empty: "Esta pasta está vazia.", retry: "Tentar de novo" },
+  en: { empty: "This folder is empty.", emptyNamed: "Folder empty is empty.", retry: "Try again" },
+  "pt-BR": {
+    empty: "Esta pasta está vazia.",
+    emptyNamed: "A pasta empty está vazia.",
+    retry: "Tentar de novo",
+  },
 } as const;
 
 /** A name or path with no space in it runs past a 360 px panel. happy-dom has no layout, so the tests read the classes that let it break. */
@@ -98,6 +102,68 @@ describe.each(["en", "pt-BR"] as const)("the Files explorer edges (%s)", (lang) 
     await show(store, lang);
     await press("empty");
     expect(screen.queryByText(w.empty)).not.toBeNull();
+  });
+
+  test("opening an empty folder is said in a line that was already in the page, and the next folder clears it (#5351)", async () => {
+    const { store } = host({
+      "": {
+        dir: "",
+        entries: [
+          { name: "empty", kind: "dir" },
+          { name: "full", kind: "dir" },
+        ],
+        truncated: false,
+      },
+      empty: { dir: "empty", entries: [], truncated: false },
+      full: { dir: "full", entries: [{ name: "a.txt", kind: "file" }], truncated: false },
+    });
+    await show(store, lang);
+    const line = () => document.querySelector<HTMLElement>('output[data-slot="files-status"]');
+    const before = line();
+    const emptyBefore = before !== null && before.textContent === "";
+    const unseen = before?.classList.contains("sr-only") ?? false;
+    await press("empty");
+    const said = line()?.textContent;
+    const same = line() === before;
+    await press("full");
+    expect({ emptyBefore, unseen, same, said, after: line()?.textContent }).toEqual({
+      emptyBefore: true,
+      unseen: true,
+      same: true,
+      said: w.emptyNamed,
+      after: "",
+    });
+  });
+
+  test("a late answer of an empty folder does not say it is empty once another folder was opened (#5351)", async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const { store } = host({
+      "": {
+        dir: "",
+        entries: [
+          { name: "empty", kind: "dir" },
+          { name: "full", kind: "dir" },
+        ],
+        truncated: false,
+      },
+      empty: { dir: "empty", entries: [], truncated: false },
+      full: { dir: "full", entries: [{ name: "a.txt", kind: "file" }], truncated: false },
+    });
+    const inner = store.hostRequest.bind(store);
+    store.hostRequest = (async (hostId: string, type: string, payload: { dir?: string }) => {
+      if (type === "file.list" && payload.dir === "empty") await gate;
+      return inner(hostId, type as never, payload as never);
+    }) as typeof store.hostRequest;
+    await show(store, lang);
+    await press("empty");
+    await press("full");
+    await act(async () => release());
+    await uiIdle();
+    const line = document.querySelector<HTMLElement>('output[data-slot="files-status"]');
+    expect(line?.textContent).toBe("");
   });
 
   test("an empty root says so too", async () => {
