@@ -267,7 +267,7 @@ export const HarnessSetup = memo(function HarnessSetup(props: Readonly<HarnessSe
         tabIndex={-1}
         className="rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
       >
-        {outcome && !outcome.refused && <p className="text-sm">{outcome.text}</p>}
+        {outcome && !outcome.refused && <p className="wrap-anywhere text-sm">{outcome.text}</p>}
       </div>
       <div
         role="alert"
@@ -275,7 +275,7 @@ export const HarnessSetup = memo(function HarnessSetup(props: Readonly<HarnessSe
         tabIndex={-1}
         className="rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
       >
-        {outcome?.refused && <p className="text-sm">{outcome.text}</p>}
+        {outcome?.refused && <p className="wrap-anywhere text-sm">{outcome.text}</p>}
       </div>
       {outcome?.again && (
         <div>
