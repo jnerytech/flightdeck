@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
+import { composing } from "@/shared/lib/index.ts";
 import { TERMINAL_FONT_MAX, TERMINAL_FONT_MIN } from "../terminal/index.ts";
 
 /**
@@ -46,7 +47,7 @@ export function TerminalFontInput(
       }}
       onBlur={commit}
       onKeyDown={(e) => {
-        if (e.key === "Enter") commit();
+        if (e.key === "Enter" && !composing(e.nativeEvent)) commit();
       }}
     />
   );
