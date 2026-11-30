@@ -9,7 +9,8 @@ import { FieldRow, Inline, Panel, Stack } from "@/shared/layout/index.ts";
 export function ImportPanel(
   props: Readonly<{
     entries: SshImportEntry[];
-    onApply(aliases: string[]): void;
+    /** The preview stays open, with Apply busy, until the returned promise settles (#5239). */
+    onApply(aliases: string[]): void | Promise<void>;
     onClose(): void;
   }>,
 ) {
