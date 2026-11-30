@@ -129,6 +129,8 @@ export const sessions = {
     noMatch: "No session matches the filters",
     clearFilters: "Clear filters",
     loading: "Reading the sessions…",
+    unread: "Could not read the sessions of {hosts}.",
+    retry: "Try again",
     noneHere: "No session here",
     expandAll: "Expand all",
     collapseAll: "Collapse all",

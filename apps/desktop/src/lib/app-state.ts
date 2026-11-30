@@ -133,6 +133,8 @@ export interface AppState
   runs: Record<string, WorkflowRun>;
   /** Managed and history lists of each host for the Sessões screen. */
   hub: Record<string, { managed: SessionSummary[]; history: HistorySessionSummary[] }>;
+  /** Hosts online whose managed and history lists were refused with none held: the page says so, it does not call them empty (#5062). */
+  hubFailed: Record<string, boolean>;
   /** This machine's terminals (phase 8), probed at init; `null` where none can be opened. */
   terminalEnv: TerminalEnv | null;
   /** Toasts still to show or still open (phase 10). */
@@ -418,6 +420,7 @@ export function initialAppState(
     uiChoices: loadChoices(platform.storage),
     ...initialSessionsState(),
     hub: {},
+    hubFailed: {},
     terminalEnv: null,
     projects: {},
     projectsFailed: {},

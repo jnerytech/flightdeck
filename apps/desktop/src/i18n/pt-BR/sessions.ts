@@ -136,6 +136,8 @@ export const sessions = {
     noMatch: "Nenhuma sessão corresponde aos filtros",
     clearFilters: "Limpar filtros",
     loading: "Lendo as sessões…",
+    unread: "Não foi possível ler as sessões de {hosts}.",
+    retry: "Tentar de novo",
     noneHere: "Nenhuma sessão aqui",
     expandAll: "Expandir tudo",
     collapseAll: "Recolher tudo",
