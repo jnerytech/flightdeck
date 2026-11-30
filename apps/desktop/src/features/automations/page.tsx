@@ -95,6 +95,8 @@ export function AutomationsPage(
   const [history, setHistory] = useState<Record<string, AutomationRun[]>>({});
   /** A load that the host refused: the page says which list and offers Try again. */
   const [failed, setFailed] = useState<"automations" | "workflows" | null>(null);
+  /** The host refused the workflow list: the form must not read the empty list as "no workflow". */
+  const [workflowsUnread, setWorkflowsUnread] = useState(false);
   const loading = useMinLoading(automations === null && failed === null);
   /** The requests in flight, as `<kind>:<id>`: a control waits for its answer before it sends again. */
   const inFlight = useRef(new Set<string>());
@@ -145,6 +147,7 @@ export function AutomationsPage(
     setFailed(list === null ? "automations" : workflowsFailed);
     if (list) setAutomations(list.automations);
     if (flows) setWorkflows(flows.workflows);
+    setWorkflowsUnread(flows === null);
   }, [store, hostId, projectId]);
   useEffect(() => {
     void load();
@@ -371,6 +374,7 @@ export function AutomationsPage(
           hostId={hostId}
           projectId={projectId}
           workflows={workflows}
+          workflowsUnread={workflowsUnread}
           initial={editing === "new" ? null : editing}
           onClose={() => setEditing(null)}
           onCloseAutoFocus={(event) => {

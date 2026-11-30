@@ -141,6 +141,9 @@ export const automations = {
       },
       workflow: "Workflow",
       noWorkflows: "Este projeto não tem workflows válidos",
+      workflowsUnread: "Não deu para ler os workflows",
+      workflowsUnreadWhy:
+        "Não deu para ler os workflows. Feche este formulário, aperte Tentar de novo na página e volte.",
       workflowMissing:
         "Este projeto não tem um workflow válido para iniciar. Crie um nos workflows do projeto e volte.",
       labelMissing: "Digite o rótulo a observar antes de continuar.",

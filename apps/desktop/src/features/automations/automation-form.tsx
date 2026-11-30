@@ -91,8 +91,12 @@ export function AutomationForm(
   const problems = draftProblems(draft, usable.length > 0);
   // A step that cannot work stays shut: Next says why, instead of the daemon refusing at the end.
   const blocked = (step === 0 && problems.label) || (step === 1 && problems.workflow);
-  const blockedReason =
-    step === 0 ? t("automationsUi.form.labelMissing") : t("automationsUi.form.workflowMissing");
+  const workflowReason = t(
+    props.workflowsUnread
+      ? "automationsUi.form.workflowsUnreadWhy"
+      : "automationsUi.form.workflowMissing",
+  );
+  const blockedReason = step === 0 ? t("automationsUi.form.labelMissing") : workflowReason;
   const workflow = usable.some((w) => w.name === draft.workflow)
     ? draft.workflow
     : (usable[0]?.name ?? "");
@@ -244,7 +248,11 @@ export function AutomationForm(
               {draft.action === "start_workflow" &&
                 (usable.length === 0 ? (
                   <p className="text-muted-foreground text-sm">
-                    {t("automationsUi.form.noWorkflows")}
+                    {t(
+                      props.workflowsUnread
+                        ? "automationsUi.form.workflowsUnread"
+                        : "automationsUi.form.noWorkflows",
+                    )}
                   </p>
                 ) : (
                   <Field label={t("automationsUi.form.workflow")}>
