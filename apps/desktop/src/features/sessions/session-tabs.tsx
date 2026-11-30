@@ -132,6 +132,7 @@ export function SessionTabs(
     // 16 px: the row's padding, where its edge fade ends.
     if (active?.parentElement) revealTab(active.parentElement, active, 16);
   }, [tab]);
+  const terminalPanel = useRef<HTMLDivElement>(null);
   // Alt+1 to Alt+7 (Ctrl+1 to 9 are the app's tabs), and Ctrl+` between the Terminal and the Conversation.
   // `true` when the key was one of them and the view changed.
   const viewKeyHandler = useRef<((event: ViewKey & { preventDefault(): void }) => boolean) | null>(
@@ -215,6 +216,7 @@ export function SessionTabs(
         // Capture phase: xterm listens on its own text box and would send the key to the shell, so the
         // page takes the view keys first and stops them there.
         <div
+          ref={terminalPanel}
           hidden={tab !== "terminal"}
           className="min-h-0 flex-1"
           onKeyDownCapture={(event) => {
@@ -228,8 +230,14 @@ export function SessionTabs(
             viewKey={props.viewKey}
             source={terminalSource}
             onClosed={() => {
+              // The panel that held the focus leaves with the shell: the Conversation tab takes it,
+              // unless the person has moved on to a control outside the panel (#5234).
+              const held = document.activeElement;
+              const inside =
+                !held || held === document.body || terminalPanel.current?.contains(held);
               setTerminalOpened(false);
               pick("conversation");
+              if (inside) tabs.current.get("conversation")?.focus();
             }}
             {...(props.terminalDeps ? { deps: props.terminalDeps } : {})}
           />
