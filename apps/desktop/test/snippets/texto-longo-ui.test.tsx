@@ -39,12 +39,13 @@ const longOne = {
 function mount(
   language: "en" | "pt-BR",
   ui: (store: InstanceType<typeof AppStore>) => React.ReactNode,
+  snippets: Array<Record<string, unknown>> = [longOne],
 ) {
   const store = new AppStore(memoryPlatform(false, language).platform, { baseDelayMs: 600_000 });
   store.i18n.start();
   seedHosts(store, [{ id: "h1", name: "alfa", online: true, features: ["snippets"] }]);
   const listed = {
-    snippets: [longOne],
+    snippets,
     file: { path: LONG, trusted: false, hash: "h", errors: [LONG] },
   };
   store.hostCommand = (async () => listed) as never;
@@ -81,6 +82,40 @@ describe.each(["en", "pt-BR"] as const)("snippets-long-text (%s)", (lang) => {
       (li) => li.textContent === LONG && li.closest("ul")?.className.includes("text-destructive"),
     );
     expect({ path: breaks(path), error: breaks(error) }).toEqual({ path: true, error: true });
+  });
+
+  // #5259: a prompt's whole text printed in its row, the line breaks lost and ordinary words cut.
+  const rowText = (text: string) =>
+    Array.from(document.querySelectorAll("li p")).find((p) => p.textContent === text);
+  const prompt = (text: string, id = "p1") => ({
+    id,
+    name: "revisar",
+    type: "prompt",
+    text,
+    scope: "host",
+    source: "daemon",
+    favorite: false,
+    tags: [],
+    vars: {},
+  });
+
+  test("a many-line prompt shows a few lines, with its line breaks, in its row (#5259)", async () => {
+    const lines = Array.from({ length: 30 }, (_, i) => `step ${i + 1}: do the thing`).join("\n");
+    mount(lang, (store) => <SnippetsPage store={store} go={() => {}} />, [prompt(lines)]);
+    await settle(() => rowText(lines) !== undefined);
+    const classes = rowText(lines)?.getAttribute("class") ?? "";
+    expect({
+      clamped: /\bline-clamp-\d+\b/.test(classes),
+      keepsBreaks: /\bwhitespace-pre-(?:line|wrap)\b/.test(classes),
+      noWordCut: !/\bbreak-all\b/.test(classes),
+    }).toEqual({ clamped: true, keepsBreaks: true, noWordCut: true });
+  });
+
+  test("a long word in a prompt still wraps inside its row (#5259)", async () => {
+    const word = `a${"b".repeat(200)}`;
+    mount(lang, (store) => <SnippetsPage store={store} go={() => {}} />, [prompt(word, "p2")]);
+    await settle(() => rowText(word) !== undefined);
+    expect(/\bwrap-anywhere\b/.test(rowText(word)?.getAttribute("class") ?? "")).toBe(true);
   });
 
   test("the picker lets a long snippet name break inside its option", async () => {
