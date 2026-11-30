@@ -288,6 +288,28 @@ describe("backup-drive-restore-ui: restore from Google Drive (#1462)", () => {
     expect(control(NAME(9)) === null).toBe(true);
   });
 
+  // A lookup still out when the sign-in changes belongs to the old sign-in: its answer is not shown.
+  test("a lookup that answers after a sign-out and sign-in shows nothing", async () => {
+    const { store, google } = await open();
+    await waitFor(() => control("Google Drive") !== null);
+    await click("Google Drive");
+    let answer: (names: string[]) => void = () => {};
+    store.backup.driveList = (() =>
+      new Promise((resolve) => {
+        answer = (names) => resolve({ ok: true, names });
+      })) as never;
+    await click("Look in Google Drive");
+    await act(async () => {
+      await store.backupScheduler.signOutDrive();
+    });
+    google.oauth.codes.add("the-code");
+    await act(async () => {
+      await store.backupScheduler.signInDrive();
+    });
+    await act(async () => answer([NAME(9)]));
+    expect(control(NAME(9)) === null).toBe(true);
+  });
+
   test("not signed in to Google: it says to sign in first and offers no lookup", async () => {
     await open({ signedIn: false });
     await waitFor(() => control("Google Drive") !== null);
