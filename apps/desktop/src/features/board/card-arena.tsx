@@ -33,6 +33,9 @@ export function CardArena(
   const [arena, setArena] = useState<Arena | null>(null);
   const [form, setForm] = useState(false);
   const [choosing, setChoosing] = useState<ArenaVariant | null>(null);
+  // The variant whose choice the host has not answered: no other choice is sent until it does (#5355).
+  const [pending, setPending] = useState<string | null>(null);
+  const sent = useRef(false);
   // The press that started or settled the arena removes the button that held the focus: the comparison
   // (after Start) or the line naming the choice (after Choose) takes it, if nothing else has it (#5168).
   const [chosen, setChosen] = useState<string | null>(null);
@@ -71,16 +74,23 @@ export function CardArena(
   const choose = async () => {
     const variant = choosing;
     setChoosing(null);
-    if (!variant) return;
-    const done = await store.hostCommand(hostId, "card.chooseVariant", {
-      cardId,
-      variantId: variant.id,
-      confirm: true,
-    });
-    if (!done) return;
-    landing.current = "chosen";
-    setChosen(variant.label);
-    setArena(null);
+    if (!variant || sent.current) return;
+    sent.current = true;
+    setPending(variant.id);
+    try {
+      const done = await store.hostCommand(hostId, "card.chooseVariant", {
+        cardId,
+        variantId: variant.id,
+        confirm: true,
+      });
+      if (!done) return;
+      landing.current = "chosen";
+      setChosen(variant.label);
+      setArena(null);
+    } finally {
+      sent.current = false;
+      setPending(null);
+    }
   };
   useLayoutEffect(() => {
     const target = landing.current;
@@ -150,6 +160,7 @@ export function CardArena(
             holder={comparison}
             loadDiff={(variantId) => store.hostCommand(hostId, "card.diff", { cardId: variantId })}
             onChoose={setChoosing}
+            pending={pending}
             personaName={props.personaName}
           />
         )}
