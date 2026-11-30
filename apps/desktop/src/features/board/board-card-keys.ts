@@ -1,5 +1,6 @@
 import type { Card } from "@flightdeck/protocol";
 import type { KeyboardEvent, MutableRefObject } from "react";
+import { composing } from "@/shared/lib/index.ts";
 import { CHORD_TIMEOUT_MS } from "../shortcuts/index.ts";
 import { type BoardKeyAction, boardKey } from "./domain/board-keys.ts";
 import { rangeSelection } from "./domain/board-select.ts";
@@ -33,6 +34,8 @@ export function cardKey(
   cardId: string,
   e: KeyboardEvent<HTMLButtonElement>,
 ): BoardKeyAction {
+  // An Esc of an input-method composition is the method's, not the board's.
+  if (e.key === "Escape" && composing(e.nativeEvent)) return null;
   const now = Date.now();
   const afterG = ctx.lastKey.current.key === "g" && now - ctx.lastKey.current.at < CHORD_TIMEOUT_MS;
   ctx.lastKey.current = { key: e.key, at: now };

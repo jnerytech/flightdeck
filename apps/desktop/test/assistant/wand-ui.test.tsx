@@ -191,6 +191,19 @@ describe("assistant-wand-ui: the wand on the message box (issue #158)", () => {
     expect(box().value).toBe("fix the totl");
   });
 
+  test("an Esc that belongs to an input-method composition in the edited text keeps the preview (#5304)", async () => {
+    await make();
+    type("fix the totl");
+    await click("Improve with AI");
+    await click("Edit");
+    await act(async () => {
+      const after = screen.getByRole("textbox", { name: "After" });
+      fireEvent.keyDown(after, { key: "Escape", isComposing: true });
+      fireEvent.keyDown(after, { key: "Escape", keyCode: 229 });
+    });
+    expect(screen.queryByRole("dialog") !== null).toBe(true); // NOSONAR: the boolean keeps a DOM node out of the failure diff
+  });
+
   test("Retry sends the same text again and shows the new answer", async () => {
     let n = 0;
     const { fake } = await make({
@@ -298,6 +311,18 @@ describe("assistant-wand-ui: the wand on the message box (issue #158)", () => {
     clearTimeout(other);
     expect(screen.queryByText("Text replaced by AI.")).toBeNull();
     expect(box().value).toBe("Fix the total.");
+  });
+
+  test("an Esc that belongs to an input-method composition on Cancel does not cancel the run (#5304)", async () => {
+    const { fake } = await make({ run: () => new Promise(() => {}) });
+    type("fix the totl");
+    await click("Improve with AI");
+    await act(async () => {
+      const cancel = screen.getByRole("button", { name: "Cancel" });
+      fireEvent.keyDown(cancel, { key: "Escape", isComposing: true });
+      fireEvent.keyDown(cancel, { key: "Escape", keyCode: 229 });
+    });
+    expect(fake.calls.filter((c) => c[0] === "cancel")).toHaveLength(0);
   });
 
   test("Cancel while it runs stops the request, and a late answer is dropped", async () => {

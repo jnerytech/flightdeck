@@ -16,6 +16,7 @@ import {
   FormActions,
   LoadingState,
 } from "@/shared/layout/index.ts";
+import { composing } from "@/shared/lib/index.ts";
 import { Markdown } from "@/shared/markdown/index.ts";
 import type { AppStore } from "../../lib/app-store.ts";
 import { inReadingOrder, shownPath, titleOf } from "./domain/file-list.ts";
@@ -175,7 +176,7 @@ function NewFileForm(
               value={typed}
               onChange={(e) => props.onTyped(e.target.value)}
               onKeyDown={(event) => {
-                if (event.key !== "Escape") return;
+                if (event.key !== "Escape" || composing(event.nativeEvent)) return;
                 // The form closes alone: a screen around it must not also close on this key.
                 event.stopPropagation();
                 props.onCancel();

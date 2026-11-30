@@ -5,6 +5,7 @@ import { Textarea } from "@/components/ui/textarea";
 import type { T } from "@/i18n/index";
 import { IconActionButton, Spinner } from "@/shared/feedback/index.ts";
 import { Inline, ShortArea, Stack } from "@/shared/layout/index.ts";
+import { composing } from "@/shared/lib/index.ts";
 import { isMac } from "../shortcuts/index.ts";
 import { refusalText } from "./domain/refusal-text.ts";
 import { UNDO_WINDOW_MS } from "./domain/wand-state.ts";
@@ -111,7 +112,7 @@ function Running({ wand, t, focusField }: PanelProps) {
           ref={cancel}
           onClick={wand.cancel}
           onKeyDown={(event) => {
-            if (event.key !== "Escape") return;
+            if (event.key !== "Escape" || composing(event.nativeEvent)) return;
             event.stopPropagation();
             wand.cancel();
           }}
@@ -184,7 +185,7 @@ function Preview({ wand, t, focusField }: PanelProps) {
       role="dialog"
       aria-label={t("assistantWand.preview")}
       onKeyDown={(event) => {
-        if (event.key !== "Escape") return;
+        if (event.key !== "Escape" || composing(event.nativeEvent)) return;
         event.stopPropagation();
         wand.discard();
       }}

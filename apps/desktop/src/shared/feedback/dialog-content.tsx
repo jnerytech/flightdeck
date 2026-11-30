@@ -3,6 +3,7 @@ import { type ComponentProps, useState } from "react";
 import { DialogClose, DialogContent } from "@/components/ui/dialog";
 import { useT } from "../../i18n/context.tsx";
 import { DialogBusyContext } from "../hooks/index.ts";
+import { composing } from "../lib/index.ts";
 import { useFocusReturn } from "./focus-return.ts";
 
 /**
@@ -29,7 +30,8 @@ export function AppDialogContent({
       {...props}
       showCloseButton={false}
       onEscapeKeyDown={(event) => {
-        if (busy) event.preventDefault();
+        // The Esc that ends an input-method composition is the method's: it leaves the dialog and its draft alone (#5304).
+        if (busy || composing(event)) event.preventDefault();
         props.onEscapeKeyDown?.(event);
       }}
       onInteractOutside={(event) => {

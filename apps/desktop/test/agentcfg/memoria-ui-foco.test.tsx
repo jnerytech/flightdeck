@@ -179,6 +179,18 @@ describe.each(["en", "pt-BR"] as const)(
       expect({ form, onNew }).toEqual({ form: false, onNew: true });
     });
 
+    test("an Escape that belongs to an input-method composition leaves the name form open (#5304)", async () => {
+      await memory(seeded);
+      await press(w.add);
+      await fill(w.fileName, "draft");
+      await act(async () => {
+        const box = screen.queryByLabelText(w.fileName) as HTMLElement;
+        fireEvent.keyDown(box, { key: "Escape", isComposing: true });
+        fireEvent.keyDown(box, { key: "Escape", keyCode: 229 });
+      });
+      expect((screen.queryByLabelText(w.fileName) as HTMLInputElement | null)?.value).toBe("draft");
+    });
+
     test("Escape in the name field closes the form like Cancel, and a reopened form is empty", async () => {
       await memory(seeded);
       await press(w.add);

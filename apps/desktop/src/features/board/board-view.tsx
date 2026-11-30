@@ -27,7 +27,7 @@ import { useStoreSlice } from "@/lib/use-store";
 import { InlineNotice } from "@/shared/feedback/index.ts";
 import { focusLost, freeForPage, useMinLoading, useRetryFocus } from "@/shared/hooks/index.ts";
 import { EmptyState, LoadingState, Page } from "@/shared/layout/index.ts";
-import { useWidth } from "@/shared/lib/index.ts";
+import { composing, useWidth } from "@/shared/lib/index.ts";
 import type { Key } from "../../i18n/index.ts";
 import { type AppStore, sessionKey } from "../../lib/app-store.ts";
 import { quietAlerts } from "../needs-you/index.ts";
@@ -506,7 +506,7 @@ export const BoardView = memo(function BoardView(props: {
             className="grid min-h-48 flex-1 grid-flow-col gap-3 overflow-x-auto pb-2 @max-[40rem]:snap-x @max-[40rem]:snap-mandatory"
             onKeyDown={(e) => {
               // Only the board's own Esc: one that closes a card's menu is the menu's.
-              if (e.key !== "Escape" || e.defaultPrevented) return;
+              if (e.key !== "Escape" || e.defaultPrevented || composing(e.nativeEvent)) return;
               if (!e.currentTarget.contains(e.target as Node)) return;
               if (selection.length === 0) return;
               // It cleared something: the Esc stops here, so a split view stays open (#1354).

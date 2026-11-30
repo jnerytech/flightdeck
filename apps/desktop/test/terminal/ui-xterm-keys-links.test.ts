@@ -28,6 +28,25 @@ describe("terminal-ui: xterm keys and links", () => {
     expect(s.inputs).toEqual(["\u001b\r"]);
   });
 
+  test("a Shift+Enter that belongs to an input-method composition is left to xterm and sends no newline (#5304)", () => {
+    const s = setup();
+    const key = (over: Partial<KeyboardEvent>) =>
+      ({
+        key: "Enter",
+        type: "keydown",
+        ctrlKey: false,
+        shiftKey: true,
+        altKey: false,
+        metaKey: false,
+        ...over,
+      }) as KeyboardEvent;
+    expect([s.keys(key({ isComposing: true })), s.keys(key({ keyCode: 229 }))]).toEqual([
+      true,
+      true,
+    ]);
+    expect(s.inputs).toEqual([]);
+  });
+
   test("Ctrl+=, Ctrl+- and Ctrl+0 zoom once per press, kept from the process and from the page's own zoom (issue #476)", () => {
     const s = setup();
     let prevented = 0;
