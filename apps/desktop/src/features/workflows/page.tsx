@@ -164,7 +164,10 @@ export function WorkflowsPage(
       {(retrying || (!failed && workflows === null)) && (
         <LoadingState label={t("workflowsUi.loading")} />
       )}
-      {workflows?.length === 0 && <EmptyState icon={Workflow} title={t("workflowsUi.empty")} />}
+      {/* Always on the page, so the empty text that arrives after the load is announced (#5461). */}
+      <div aria-live="polite" className="empty:sr-only">
+        {workflows?.length === 0 && <EmptyState icon={Workflow} title={t("workflowsUi.empty")} />}
+      </div>
       {workflows && workflows.length > 0 && (
         <ul ref={list} aria-label={t("workflowsUi.list")} className="flex flex-col gap-3">
           {workflows.map((workflow, index) => (
