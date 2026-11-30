@@ -19,6 +19,7 @@ export const projects = {
     none: "Nenhum repositório novo encontrado.",
     truncated: "A busca parou antes do fim: há mais repositórios do que os listados.",
     addSelected: "Adicionar selecionados ({n})",
+    addedMany: { one: "{n} projeto cadastrado.", other: "{n} projetos cadastrados." },
     cloneTitle: "Clonar a partir de um endereço",
     url: "Endereço do repositório",
     urlHint: "Endereço https:// ou ssh, por exemplo https://github.com/dono/repo.git",

@@ -37,13 +37,13 @@ export function FindProjects(
   const roots = store.getState().hosts.find((h) => h.id === hostId)?.info?.allowedRoots ?? [];
   const [root, setRoot] = useState(roots[0] ?? "");
 
-  /** Registers a folder as a project; false when the host refused (it already said why). */
+  /** Registers a folder as a project; null when the host refused (it already said why). */
   const register = async (path: string) => {
     const project = await store.hostCommand(hostId, "project.add", { path });
-    if (!project) return false;
+    if (!project) return null;
     const known = store.getState().projects[hostId] ?? [];
     store.projectList.remember(hostId, [...known.filter((p) => p.id !== project.id), project]);
-    return true;
+    return project;
   };
   const find = async () => {
     const [found, projects] = await Promise.all([
@@ -56,13 +56,23 @@ export function FindProjects(
     setPicked([]);
   };
   const addPicked = async () => {
-    const added: string[] = [];
+    const added: Array<{ path: string; name: string }> = [];
     await inSequence(picked, async (path) => {
-      if (await register(path)) added.push(path);
+      const project = await register(path);
+      if (project) added.push({ path, name: project.name });
     });
-    if (added.length > 0) props.onAdded();
-    setScan((now) => now && { ...now, repos: now.repos.filter((r) => !added.includes(r.path)) });
-    setPicked((now) => now.filter((path) => !added.includes(path)));
+    if (added.length > 0) {
+      // One answer for the whole batch: a toast per repository would bury the last one.
+      store.success(
+        added.length === 1
+          ? t("projectsUi.registered", { name: added[0]?.name ?? "" })
+          : t("findProjects.addedMany", { n: added.length }),
+      );
+      props.onAdded();
+    }
+    const paths = added.map((one) => one.path);
+    setScan((now) => now && { ...now, repos: now.repos.filter((r) => !paths.includes(r.path)) });
+    setPicked((now) => now.filter((path) => !paths.includes(path)));
   };
   const cloning = useBusy();
   const clone = async () => {
@@ -75,7 +85,11 @@ export function FindProjects(
     if (!cloned) return;
     setUrl("");
     setName("");
-    if (await register(cloned.path)) props.onAdded();
+    const project = await register(cloned.path);
+    if (project) {
+      store.success(t("projectsUi.registered", { name: project.name }));
+      props.onAdded();
+    }
   };
   return (
     <>
