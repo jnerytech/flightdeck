@@ -80,6 +80,7 @@ export const backup = {
     driveSignOut: "Sair",
     driveRefused: "O Google não aceitou a entrada. Tente de novo.",
     driveFailed: "Não foi possível entrar no Google. Verifique a conexão e tente de novo.",
+    driveSignOutFailed: "Não foi possível sair do Google. Tente de novo.",
     folderFailed: "Não foi possível abrir a janela de pastas. Tente de novo.",
     keep: "Arquivos a manter",
     keepInvalid:

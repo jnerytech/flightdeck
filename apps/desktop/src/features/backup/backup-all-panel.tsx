@@ -232,7 +232,7 @@ export function BackupAllPanel(props: Readonly<{ store: AppStore }>) {
                   </Button>
                 </div>
                 {driveNames?.length === 0 && (
-                  <p className="text-muted-foreground text-sm">{t("backupAll.driveNone")}</p>
+                  <InlineNotice tone="info">{t("backupAll.driveNone")}</InlineNotice>
                 )}
                 {driveNames && driveNames.length > 0 && (
                   <fieldset>
