@@ -292,6 +292,14 @@ export const BoardView = memo(function BoardView(props: {
       .then((answer) => {
         // A refused move leaves the card where it is: no focus is owed when it moves for another reason (#4964).
         if (answer === null && sent !== null && refocus.current === sent) refocus.current = null;
+        // An accepted move says what it did: the focus lands on the card, but nothing else names the result (#5440).
+        if (answer !== null)
+          store.success(
+            t("kanban.moved", {
+              column: t(`kanban.columns.${column}` as Key),
+              title: all.find((card) => card.id === cardId)?.title ?? cardId,
+            }),
+          );
       });
   };
   /** A person's move of one card: a column that asks for something asks first (issue #78). */

@@ -379,6 +379,7 @@ export const board = {
         "Os modelos de card do projeto não foram usados: o cards.json não é uma lista de modelos.",
     },
     created: "Card criado: {title}",
+    moved: "Movido para {column}: {title}",
     started: "Card iniciado: {title}",
     openCard: "Abrir",
     columns: {
