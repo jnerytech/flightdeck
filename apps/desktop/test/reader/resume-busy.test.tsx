@@ -36,6 +36,7 @@ async function reader(lang: "en" | "pt-BR", maybeActive = false) {
     nextCursor: null,
     prevCursor: null,
   })) as unknown as typeof store.history.get;
+  store.terminals.embedded = () => true;
   const asked: boolean[] = [];
   let answer: (id: string | null) => void = () => {};
   store.history.resume = ((_host: string, _id: string, force: boolean) => {
@@ -109,6 +110,46 @@ describe("Continue starts one session however often it is pressed (#5428)", () =
           () => (button(t("reader.continue")) as HTMLButtonElement).disabled === false,
         ),
       ).toBe(true);
+    });
+
+    test(`${lang}: while the host answers, Open Claude here is off too`, async () => {
+      const { finish } = await reader(lang);
+      expect(await settleMaybe(() => button(t("reader.continue")) !== null)).toBe(true);
+      await press(button(t("reader.continue")));
+      expect((button(t("claudeHere.resume")) as HTMLButtonElement).disabled).toBe(true);
+      await act(async () => finish(null));
+      expect(
+        await settleMaybe(
+          () => (button(t("claudeHere.resume")) as HTMLButtonElement).disabled === false,
+        ),
+      ).toBe(true);
+    });
+
+    test(`${lang}: a refused start after Continue anyway gives Continue the focus`, async () => {
+      const { finish } = await reader(lang, true);
+      expect(await settleMaybe(() => button(t("reader.continue")) !== null)).toBe(true);
+      await press(button(t("reader.continue")));
+      await press(button(t("reader.continueAnyway")));
+      await act(async () => finish(null));
+      expect(
+        await settleMaybe(() => document.activeElement === button(t("reader.continue")), 1000),
+      ).toBe(true);
+    });
+
+    test(`${lang}: a refused start leaves the focus where the person moved it`, async () => {
+      const { finish } = await reader(lang, true);
+      expect(await settleMaybe(() => button(t("reader.continue")) !== null)).toBe(true);
+      await press(button(t("reader.continue")));
+      await press(button(t("reader.continueAnyway")));
+      const other = button(t("claudeHere.resume")) as HTMLElement;
+      await act(async () => other.focus());
+      await act(async () => finish(null));
+      expect(
+        await settleMaybe(
+          () => (button(t("reader.continue")) as HTMLButtonElement).disabled === false,
+        ),
+      ).toBe(true);
+      expect(document.activeElement === other).toBe(true);
     });
   }
 });
