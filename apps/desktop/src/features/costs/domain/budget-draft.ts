@@ -57,10 +57,16 @@ function limitIssue(draft: Draft, t: T): string | null {
   return null;
 }
 
-/** What is wrong with a limit the person has typed; an empty field is not accused (#5392). */
+/**
+ * What is wrong with a limit the person has typed (#5392). Only a value that more typing cannot
+ * fix is accused: an empty field, or the "0" that starts 0.5, is left to the button's reason.
+ */
 export function limitErrorOf(draft: Draft, t: T): string | null {
-  const typed = draft.unit === "usd" ? draft.limitUsd : draft.limitPct;
-  return typed.trim() === "" ? null : limitIssue(draft, t);
+  const byShare = draft.unit !== "usd";
+  const typed = byShare ? draft.limitPct : draft.limitUsd;
+  const limit = Number(typed);
+  const hopeless = typed.trim() !== "" && (limit < 0 || (byShare && limit > 100));
+  return hopeless ? limitIssue(draft, t) : null;
 }
 
 /** What stops the form from saving, or `null` when it can be saved. */

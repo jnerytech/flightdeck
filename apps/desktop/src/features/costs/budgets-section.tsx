@@ -270,8 +270,8 @@ export function BudgetsSection(
           >
             <Stack gap={4}>
               {/* In the page empty, so the line about a change is announced when it fills in (#5391). */}
-              <output className="empty:sr-only">
-                {done && <InlineNotice tone="info">{done}</InlineNotice>}
+              <output className="wrap-anywhere rounded-md border px-3 py-2 text-muted-foreground text-sm empty:sr-only">
+                {done}
               </output>
               {lookupFailed && (
                 <ErrorState
