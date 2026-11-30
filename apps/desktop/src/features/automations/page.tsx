@@ -18,6 +18,12 @@ import {
   triggerText,
 } from "./domain/automations.ts";
 
+/**
+ * A refused read or row command is answered here: the control comes back on and the person presses it again. The banner's
+ * Try again would re-send it and drop the answer, and a turn on or a delete it repeats later runs unseen (#5051).
+ */
+const NO_BANNER_RETRY = { retry: false } as const;
+
 const RUN_TONE: Record<AutomationRun["status"], string> = {
   ok: "text-status-idle",
   failed: "text-status-error",
@@ -131,8 +137,8 @@ export function AutomationsPage(
   const load = useCallback(async () => {
     // The page has its own error and Try again (the toast's retry would drop the answer).
     const [list, flows] = await Promise.all([
-      store.hostCommand(hostId, "automation.list", { projectId }, { retry: false }),
-      store.hostCommand(hostId, "workflow.list", { projectId }, { retry: false }),
+      store.hostCommand(hostId, "automation.list", { projectId }, NO_BANNER_RETRY),
+      store.hostCommand(hostId, "workflow.list", { projectId }, NO_BANNER_RETRY),
     ]);
     // Without the automations there is no list to show; without the workflows the list still works.
     const workflowsFailed = flows === null ? "workflows" : null;
@@ -172,20 +178,23 @@ export function AutomationsPage(
     );
   const turnOff = (automation: Automation) =>
     guarded(`toggle:${automation.id}`, async () => {
-      const updated = await store.hostCommand(hostId, "automation.toggle", {
-        id: automation.id,
-        enabled: false,
-      });
+      const updated = await store.hostCommand(
+        hostId,
+        "automation.toggle",
+        { id: automation.id, enabled: false },
+        NO_BANNER_RETRY,
+      );
       if (updated) replace(updated);
     });
   const turnOn = (automation: Automation) => {
     setTurningOn(null);
     return guarded(`toggle:${automation.id}`, async () => {
-      const updated = await store.hostCommand(hostId, "automation.toggle", {
-        id: automation.id,
-        enabled: true,
-        confirm: true,
-      });
+      const updated = await store.hostCommand(
+        hostId,
+        "automation.toggle",
+        { id: automation.id, enabled: true, confirm: true },
+        NO_BANNER_RETRY,
+      );
       if (updated) replace(updated);
     });
   };
@@ -196,10 +205,12 @@ export function AutomationsPage(
     const at = rows.findIndex((a) => a.id === automation.id);
     const neighbour = rows[at + 1] ?? rows[at - 1] ?? null;
     return guarded(`remove:${automation.id}`, async () => {
-      const result = await store.hostCommand(hostId, "automation.remove", {
-        id: automation.id,
-        confirm: true,
-      });
+      const result = await store.hostCommand(
+        hostId,
+        "automation.remove",
+        { id: automation.id, confirm: true },
+        NO_BANNER_RETRY,
+      );
       // A refusal leaves the row, so its own Delete gets the focus back once it is on again.
       focusAfter.current = result
         ? { gone: automation.id, next: neighbour?.id ?? null }
@@ -213,7 +224,12 @@ export function AutomationsPage(
       return Promise.resolve();
     }
     return guarded(`history:${automation.id}`, async () => {
-      const result = await store.hostCommand(hostId, "automation.runs", { id: automation.id });
+      const result = await store.hostCommand(
+        hostId,
+        "automation.runs",
+        { id: automation.id },
+        NO_BANNER_RETRY,
+      );
       // The latest state, not the one this press saw: two answers in flight must not drop each other.
       if (result) setHistory((now) => ({ ...now, [automation.id]: result.runs }));
     });
