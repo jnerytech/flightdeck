@@ -1,11 +1,11 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useT } from "@/i18n/context";
 import type { AppStore } from "@/lib/app-store";
 import { ActionButton } from "@/shared/feedback/index.ts";
-import { useBusy } from "@/shared/hooks/index.ts";
+import { focusGone, useBusy } from "@/shared/hooks/index.ts";
 import { Form, FormActions, Inline } from "@/shared/layout/index.ts";
 import type { SecretType } from "./vault";
 
@@ -49,6 +49,13 @@ export function NewSecretForm(
   const [publicKey, setPublicKey] = useState<string | null>(null);
   // What the form says about the key it just made: the form stays open for its public key.
   const [made, setMade] = useState("");
+
+  // Generate clears the name, which turns it off with the focus on it: the next step, Copy public key, takes it (#5190).
+  const copyKey = useRef<HTMLButtonElement>(null);
+  const keyShown = publicKey !== null;
+  useEffect(() => {
+    if (keyShown && focusGone()) copyKey.current?.focus();
+  }, [keyShown]);
 
   const save = async () => {
     const meta = await store.secrets.add({ name: name.trim(), type, value, tags: splitTags(tags) });
@@ -187,6 +194,7 @@ export function NewSecretForm(
             variant="outline"
             size="sm"
             className="self-start"
+            ref={copyKey}
             onClick={() => void store.system.copyText(publicKey)}
           >
             {t("vault.copyPublicKey")}
