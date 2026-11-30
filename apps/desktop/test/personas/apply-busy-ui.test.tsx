@@ -126,6 +126,21 @@ describe.each(["en", "pt-BR"] as const)(
       );
       expect(focused).toBe(true);
     });
+
+    test("a focus the person moved elsewhere meanwhile stays where it is", async () => {
+      const { answer } = mount(language, true);
+      await press(words.trigger);
+      await press(words.clear);
+      button(words.trigger)?.focus();
+      await act(async () => answer());
+      await settle(() => button(words.clear) === null);
+      const pulled = await settleMaybe(
+        () => document.activeElement === screen.queryByLabelText(words.label),
+        500,
+      );
+      expect(pulled).toBe(false);
+      expect(document.activeElement === button(words.trigger)).toBe(true);
+    });
   },
 );
 
@@ -138,6 +153,16 @@ describe.each(["en", "pt-BR"] as const)(
     test("while Back to normal waits, Apply is off but not busy", async () => {
       const { answer } = mount(language, true);
       await press(words.trigger);
+      await settle(
+        () =>
+          (screen.queryByLabelText(words.label) as HTMLSelectElement | null)?.options.length === 2,
+      );
+      await act(async () => {
+        fireEvent.change(screen.queryByLabelText(words.label) as HTMLElement, {
+          target: { value: "host:qa" },
+        });
+      });
+      expect(button(words.apply)?.disabled).toBe(false);
       await press(words.clear);
       const apply = button(words.apply);
       expect([
