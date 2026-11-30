@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { liveScreen, registerDom } from "../dom.ts";
 import { memoryPlatform } from "../fixtures.ts";
-import { settleMaybe } from "../wait.ts";
+import { settle } from "../wait.ts";
 
 registerDom();
 const { act, cleanup, fireEvent, render, within } = await import("@testing-library/react");
 const screen = liveScreen(within);
 const { AppStore } = await import("../../src/lib/app-store.ts");
-const { HostPage } = await import("../../src/features/hosts/page.tsx");
+const { hostScreen } = await import("../../src/app/host-screens.tsx");
 const { TContext } = await import("../../src/i18n/context.tsx");
 
 setDefaultTimeout(20_000);
@@ -35,32 +35,22 @@ const host = {
   sessions: [],
 };
 
-/** The host page with its Settings tab open; `onReconnect` is the host screen's handler. */
-async function settings(language: "en" | "pt-BR", onReconnect: () => Promise<void>) {
+/** The host screen of the app, wired to the store, with its Settings tab open; `reconnect` stands in for the roster's. */
+async function settings(language: "en" | "pt-BR", reconnect: () => Promise<void>) {
   const store = new AppStore(memoryPlatform(false, language).platform, { baseDelayMs: 600_000 });
   cleanups.push(() => store.dispose());
   store.i18n.start();
   store.hostRequest = (async () => ({ ok: false, code: "x", message: "no" })) as never;
   store.hostCommand = (async () => null) as never;
   store.sessionLists.refresh = (async () => {}) as never;
+  store.roster.reconnect = reconnect as never;
   (store as unknown as { update(p: object): void }).update({ hosts: [host] });
   render(
     <TContext.Provider value={store.i18n.t}>
-      <HostPage
-        store={store}
-        host={host as never}
-        onRename={() => null}
-        onReconnect={onReconnect}
-        onOpenAutoApprovals={() => {}}
-        onOpenHistory={() => {}}
-        onOpenSession={() => {}}
-        onOpenProject={() => {}}
-        onSeeAllSessions={() => {}}
-        onSeeAllProjects={() => {}}
-        onNewSession={() => {}}
-        onAddProject={() => {}}
-        onRemove={() => {}}
-      />
+      {hostScreen(
+        { store, go: () => {}, route: { name: "host", host: "h1" } } as never,
+        host as never,
+      )}
     </TContext.Provider>,
   );
   const tab = screen.queryByRole("tab", { name: language === "en" ? "Settings" : "Configurações" });
@@ -96,7 +86,7 @@ for (const language of ["en", "pt-BR"] as const) {
       }).toEqual({ calls: 1, busy: "true", disabled: true });
       // The call resolved: the button is ready again and a press runs it once more.
       await act(async () => resolve());
-      expect(await settleMaybe(() => button()?.disabled === false, 1500)).toBe(true);
+      await settle(() => button()?.disabled === false);
       await act(async () => {
         fireEvent.click(button() as HTMLElement);
       });
