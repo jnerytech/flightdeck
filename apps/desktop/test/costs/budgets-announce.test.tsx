@@ -41,7 +41,7 @@ async function opened(language: Lang, budgets: Budget[] = [budget]) {
   seedHosts(store, [{ id: "h1", name: "alfa", online: true, features: ["costs"] }]);
   store.hostRequest = (() =>
     Promise.resolve({ ok: true, data: { byProject: [] } })) as typeof store.hostRequest;
-  store.budgets.set = (async () => true) as typeof store.budgets.set;
+  store.budgets.set = (async () => null) as typeof store.budgets.set;
   const t = translator(language);
   render(
     <TContext.Provider value={t}>

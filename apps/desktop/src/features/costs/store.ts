@@ -6,6 +6,7 @@ import type {
   QuotaBudgetInput,
 } from "@flightdeck/protocol";
 import type { T } from "../../i18n/index.ts";
+import type { HostResult } from "../../lib/kernel.ts";
 import { budgetLabel, budgetLimitText, estimateNote, share } from "./domain/budgets.ts";
 import { usd } from "./domain/costs.ts";
 
@@ -18,16 +19,19 @@ export interface BudgetsSliceState {
 /** A fresh initial state for each store: its record is never shared between stores. */
 export const initialBudgetsState = (): BudgetsSliceState => ({ budgets: {} });
 
+/** A host's refusal of a budget change, as it came: the panel words it in its own language (#5417). */
+export type BudgetRefusal = Extract<HostResult<never>, { ok: false }>;
+
 /** What the budgets read and ask through the app's store. */
 export interface BudgetsCore {
   state(): BudgetsSliceState;
   update(patch: Partial<BudgetsSliceState>): void;
-  /** Creates or changes a host's budget; null when it refuses (the toast says why). */
-  set(hostId: string, input: BudgetInput): Promise<Budget | null>;
+  /** Creates or changes a host's budget; a refusal comes back as the answer, for the panel to say (#5417). */
+  set(hostId: string, input: BudgetInput): Promise<HostResult<Budget>>;
   /** The same for a budget in terms of a plan quota window. */
-  setQuota(hostId: string, input: QuotaBudgetInput): Promise<Budget | null>;
-  /** Removes a host's budget; null when it refuses. */
-  remove(hostId: string, id: string): Promise<CommandResults["budget.remove"] | null>;
+  setQuota(hostId: string, input: QuotaBudgetInput): Promise<HostResult<Budget>>;
+  /** Removes a host's budget. */
+  remove(hostId: string, id: string): Promise<HostResult<CommandResults["budget.remove"]>>;
   /** The host's name, or undefined when the app does not list it. */
   hostName(hostId: string): string | undefined;
   /** The webhook feed's line for a crossed threshold. */
@@ -45,25 +49,29 @@ export interface BudgetsCore {
 export class BudgetsSlice {
   constructor(private readonly core: BudgetsCore) {}
 
-  /** Creates a budget or changes the one with `input.id`; the list follows the answer. True when the host took it. */
-  async set(hostId: string, input: BudgetInput): Promise<boolean> {
-    const budget = await this.core.set(hostId, input);
-    if (budget) this.keep(hostId, budget, false);
-    return budget !== null;
+  /**
+   * Creates a budget or changes the one with `input.id`; the list follows the answer. Null when the
+   * host took it, else its refusal (#5417).
+   */
+  async set(hostId: string, input: BudgetInput): Promise<BudgetRefusal | null> {
+    return this.took(hostId, await this.core.set(hostId, input), false);
   }
 
   /** The same for a budget in terms of a plan quota window (issue #1248). */
-  async setQuota(hostId: string, input: QuotaBudgetInput): Promise<boolean> {
-    const budget = await this.core.setQuota(hostId, input);
-    if (budget) this.keep(hostId, budget, false);
-    return budget !== null;
+  async setQuota(hostId: string, input: QuotaBudgetInput): Promise<BudgetRefusal | null> {
+    return this.took(hostId, await this.core.setQuota(hostId, input), false);
   }
 
-  /** True when the host removed it. */
-  async remove(hostId: string, budget: Budget): Promise<boolean> {
-    const removed = await this.core.remove(hostId, budget.id);
-    if (removed !== null) this.keep(hostId, budget, true);
-    return removed !== null;
+  /** Null when the host removed it, else its refusal. */
+  async remove(hostId: string, budget: Budget): Promise<BudgetRefusal | null> {
+    const answer = await this.core.remove(hostId, budget.id);
+    return this.took(hostId, answer.ok ? { ok: true, data: budget } : answer, true);
+  }
+
+  private took(hostId: string, answer: HostResult<Budget>, removed: boolean): BudgetRefusal | null {
+    if (!answer.ok) return answer;
+    this.keep(hostId, answer.data, removed);
+    return null;
   }
 
   /** Keeps a host's whole list, as it answered when it connected. */
