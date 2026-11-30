@@ -6,10 +6,9 @@ import {
   SshTarget,
   SshTestResult,
 } from "@flightdeck/protocol";
-import type { DemoIds } from "../../demo-seed.ts";
 import { installHolds } from "../../lib/shots/holds.ts";
 import { sshRewriter, sshScript } from "../../lib/shots/ssh-frames.ts";
-import { hostShots } from "../../lib/shots/table-hosts.ts";
+import { sshShots as sshTable } from "../../lib/shots/table-ssh.ts";
 
 /**
  * #3943: the SSH Connections prints. The demo's hosts are real daemons: their `ssh.list` is empty,
@@ -168,7 +167,7 @@ describe("shots-ssh: the page's WebSocket", () => {
 
 describe("shots-ssh: the table", () => {
   const FIRST = ["ssh-destinos", "ssh-novo", "ssh-importar", "ssh-askpass"];
-  const sshShots = () => hostShots({} as DemoIds).filter((shot) => FIRST.includes(shot.name));
+  const sshShots = () => sshTable().filter((shot) => FIRST.includes(shot.name));
 
   test("the table prints the list, the new-destino form, the import and the askpass prompt", () => {
     expect(sshShots().map((shot) => shot.name)).toEqual([
@@ -203,12 +202,12 @@ const STATES = [
 ];
 
 describe("shots-ssh: the states of #4335", () => {
-  const state = (name: string) => hostShots({} as DemoIds).find((shot) => shot.name === name);
+  const state = (name: string) => sshTable().find((shot) => shot.name === name);
   /** What the print answers in the page for one command, in the host's place. */
   const replyOf = (name: string, command: string): unknown => state(name)?.sshReplies?.[command];
 
   test("the table prints each state after the first four, in this order", () => {
-    const names = hostShots({} as DemoIds)
+    const names = sshTable()
       .map((shot) => shot.name)
       .filter((name) => name.startsWith("ssh-"));
     expect(names.slice(4, 4 + STATES.length)).toEqual(STATES);
@@ -267,10 +266,10 @@ const LIST_STATES = [
 ];
 
 describe("shots-ssh: the list states of #4335", () => {
-  const state = (name: string) => hostShots({} as DemoIds).find((shot) => shot.name === name);
+  const state = (name: string) => sshTable().find((shot) => shot.name === name);
 
   test("the table prints them after the form states, in this order", () => {
-    const names = hostShots({} as DemoIds)
+    const names = sshTable()
       .map((shot) => shot.name)
       .filter((name) => name.startsWith("ssh-"));
     expect(names.slice(4 + STATES.length)).toEqual(LIST_STATES);

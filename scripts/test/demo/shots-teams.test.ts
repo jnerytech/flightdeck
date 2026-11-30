@@ -1,10 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import type { DemoIds } from "../../demo-seed.ts";
 import { DEMO_PAUSED_TEAM, DEMO_QUOTA_TEAM } from "../../lib/e2e/journeys.ts";
 import { narrowSizes } from "../../lib/shots/narrow.ts";
-import { hostShots } from "../../lib/shots/table-hosts.ts";
+import { teamsShots } from "../../lib/shots/table-teams.ts";
 
-const teamShots = () => hostShots({} as DemoIds).filter((shot) => shot.name.startsWith("times-"));
+const teamShots = () => teamsShots().filter((shot) => shot.name.startsWith("times-"));
 
 // #4025: the Teams footer, the paused team and the team the quota paused have prints of their own.
 describe("the Teams prints (#4025)", () => {
@@ -39,7 +38,7 @@ describe("the Teams prints (#4025)", () => {
               return recorder;
             },
     });
-    const shot = hostShots({} as DemoIds).find((s) => s.name === "times-adicionar");
+    const shot = teamsShots().find((s) => s.name === "times-adicionar");
     await shot?.prepare?.(recorder as never);
     expect(calls.some((call) => call.startsWith("locator([data-action='add']"))).toBe(true);
     expect(calls.some((call) => call.startsWith("click("))).toBe(true);

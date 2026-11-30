@@ -1,16 +1,14 @@
 import { describe, expect, test } from "bun:test";
-import type { DemoIds } from "../../demo-seed.ts";
 import {
   keepSaves,
   type OfferWindow,
   offerBackup,
   type SaveWindow,
 } from "../../lib/shots/save-file.ts";
-import { hostShots } from "../../lib/shots/table-hosts.ts";
+import { backupSettingsShots } from "../../lib/shots/table-backup-settings.ts";
 
-const IDS = {} as DemoIds;
 const backupShots = () =>
-  hostShots(IDS).filter((shot) => shot.name.startsWith("configuracoes-backup-"));
+  backupSettingsShots().filter((shot) => shot.name.startsWith("configuracoes-backup-"));
 
 type Handle = {
   createWritable(): Promise<{ write(text: string): Promise<void>; close(): Promise<void> }>;
