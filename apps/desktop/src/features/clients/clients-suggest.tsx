@@ -71,6 +71,7 @@ export function ClientsSuggest(
                   trailing={
                     <Button
                       size="sm"
+                      className="wrap-button"
                       onClick={() => {
                         applySuggestion(store.clients, s);
                         setDone(
