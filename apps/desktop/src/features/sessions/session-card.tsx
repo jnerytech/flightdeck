@@ -60,6 +60,7 @@ export function SessionCard(
         <button
           type="button"
           onClick={props.onOpen}
+          title={props.title}
           className="min-h-6 min-w-0 flex-1 truncate text-left font-medium"
         >
           {props.title}
@@ -67,9 +68,13 @@ export function SessionCard(
         {props.actions}
       </div>
       <div className="flex min-w-0 items-center gap-2 text-muted-foreground text-xs">
-        <span className="min-w-0 truncate">{props.project}</span>
+        <span className="min-w-0 truncate" title={props.project}>
+          {props.project}
+        </span>
         <span aria-hidden="true">·</span>
-        <span className="min-w-0 truncate">{props.host}</span>
+        <span className="min-w-0 truncate" title={props.host}>
+          {props.host}
+        </span>
         {props.persona && (
           <span className="shrink-0 rounded bg-muted px-1 text-foreground">{props.persona}</span>
         )}
