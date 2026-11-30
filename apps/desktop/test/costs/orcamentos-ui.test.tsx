@@ -492,7 +492,8 @@ describe("orcamentos-ui", () => {
 
   /** Issue #3613: a change to the budget list says what happened and leaves the focus on the page. */
   describe("a change to the list is announced and keeps the focus (#3613)", () => {
-    const status = () => section()?.querySelector("[role=status]")?.textContent ?? null;
+    // The region is always in the page and empty when there is no line (#5391).
+    const status = () => section()?.querySelector("output")?.textContent || null;
     const focusedOn = (element: Element | null) =>
       element !== null && document.activeElement === element;
     const editButton = (label: string) => screen.queryByRole("button", { name: `Editar ${label}` });

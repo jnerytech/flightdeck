@@ -23,7 +23,14 @@ import {
 import { Meter } from "@/shared/status/index.ts";
 import { refusalText } from "../../i18n/errors.ts";
 import type { AppStore, HostResult } from "../../lib/app-store.ts";
-import { type Draft, draftOf, EMPTY, MIN_PCT, missingOf } from "./domain/budget-draft.ts";
+import {
+  type Draft,
+  draftOf,
+  EMPTY,
+  limitErrorOf,
+  MIN_PCT,
+  missingOf,
+} from "./domain/budget-draft.ts";
 import { budgetHeadingId } from "./domain/budget-panels.ts";
 import { budgetLabel, budgetLine, budgetsSharingName, projectName } from "./domain/budgets.ts";
 import { periodRange } from "./domain/costs.ts";
@@ -228,6 +235,7 @@ export function BudgetsSection(
   };
   const byShare = draft.unit !== "usd";
   const needs = missingOf(draft, t);
+  const limitError = limitErrorOf(draft, t) ?? undefined;
   const title = t("budgetsUi.title", { host: props.hostName });
   /** The form's name, and its visible title while a budget is edited (#3913). */
   const formName = editing
@@ -261,7 +269,14 @@ export function BudgetsSection(
             className="min-w-0 outline-none focus-visible:outline-2 focus-visible:outline-ring"
           >
             <Stack gap={4}>
-              {done && <InlineNotice tone="info">{done}</InlineNotice>}
+              {/* In the page empty, so the line about a change is announced when it fills in (#5391). */}
+              <output className="empty:sr-only">
+                {done && (
+                  <InlineNotice tone="info" live={false}>
+                    {done}
+                  </InlineNotice>
+                )}
+              </output>
               {lookupFailed && (
                 <ErrorState
                   message={t("budgetsUi.projectsFailed", {
@@ -448,6 +463,7 @@ export function BudgetsSection(
                       <Field
                         label={t("budgetsUi.limitPct")}
                         help={draft.scope === "project" ? t("budgetsUi.estimateHelp") : undefined}
+                        error={limitError}
                       >
                         {(control) => (
                           <Input
@@ -462,7 +478,7 @@ export function BudgetsSection(
                         )}
                       </Field>
                     ) : (
-                      <Field label={t("budgetsUi.limit")}>
+                      <Field label={t("budgetsUi.limit")} error={limitError}>
                         {(control) => (
                           <Input
                             {...control}
@@ -497,12 +513,14 @@ export function BudgetsSection(
                     submit={t(editing ? "budgetsUi.save" : "budgetsUi.create")}
                     busy={saving.busy}
                     disabled={needs !== null}
-                    disabledReason={needs}
+                    disabledReason={needs === limitError ? null : needs}
                     {...(editing
                       ? {
                           cancel: t("budgetsUi.cancelEdit"),
                           onCancel: () => {
                             setDone(null);
+                            // The Cancel button leaves with the edit: the focus goes to the row's Edit (#5390).
+                            if (draft.id) setFocus({ kind: "edit", id: draft.id });
                             setDraft(EMPTY);
                           },
                         }

@@ -46,14 +46,33 @@ export function draftOf(budget: Budget): Draft {
   };
 }
 
-/** What stops the form from saving, or `null` when it can be saved. */
-export function missingOf(draft: Draft, t: T): string | null {
+/** Why the limit is not one the host takes, or `null` when it is. */
+function limitIssue(draft: Draft, t: T): string | null {
   const byShare = draft.unit !== "usd";
   const limit = Number(byShare ? draft.limitPct : draft.limitUsd);
   if (byShare && (draft.limitPct.trim() === "" || !(limit >= MIN_PCT && limit <= 100))) {
     return t("budgetsUi.pctNeeded");
   }
   if (Number.isNaN(limit) || limit <= 0) return t("budgetsUi.limitNeeded");
+  return null;
+}
+
+/**
+ * What is wrong with a limit the person has typed (#5392). Only a value that more typing cannot
+ * fix is accused: an empty field, or the "0" that starts 0.5, is left to the button's reason.
+ */
+export function limitErrorOf(draft: Draft, t: T): string | null {
+  const byShare = draft.unit !== "usd";
+  const typed = byShare ? draft.limitPct : draft.limitUsd;
+  const limit = Number(typed);
+  const hopeless = typed.trim() !== "" && (limit < 0 || (byShare && limit > 100));
+  return hopeless ? limitIssue(draft, t) : null;
+}
+
+/** What stops the form from saving, or `null` when it can be saved. */
+export function missingOf(draft: Draft, t: T): string | null {
+  const limit = limitIssue(draft, t);
+  if (limit) return limit;
   if (draft.scope === "project" && draft.projectKey.trim() === "") {
     return t("budgetsUi.projectNeeded");
   }
