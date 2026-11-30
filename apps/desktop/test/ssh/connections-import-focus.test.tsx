@@ -200,6 +200,21 @@ for (const lang of ["en", "pt-BR"] as const) {
       });
     });
 
+    test("while the host imports, Cancel and the ticks wait, so the preview cannot close under the request (#5239)", async () => {
+      const { d, words } = await open(lang, [entry("web")], ["ssh.import.apply"]);
+      await press(words.import);
+      await settleMaybe(() => screen.queryByRole("button", { name: words.apply }) !== null, 3000);
+      await press(words.apply);
+      await settleMaybe(() => d.sent("ssh.import.apply").length > 0, 3000);
+      await uiIdle();
+      const cancel = screen.queryByRole("button", { name: words.cancel }) as HTMLButtonElement;
+      const tick = document.querySelector<HTMLInputElement>('input[type="checkbox"]');
+      const whileHeld = { cancelDisabled: cancel.disabled, tickDisabled: tick?.disabled === true };
+      d.release("ssh.import.apply");
+      await settleMaybe(() => screen.queryByRole("button", { name: words.apply }) === null, 3000);
+      expect(whileHeld).toEqual({ cancelDisabled: true, tickDisabled: true });
+    });
+
     test("a refused import keeps the preview open with Apply ready again (#5239)", async () => {
       const { words } = await open(lang, [entry("web")], [], ["ssh.import.apply"]);
       await press(words.import);
