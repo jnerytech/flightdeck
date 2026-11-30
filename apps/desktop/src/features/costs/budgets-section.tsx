@@ -107,6 +107,8 @@ export function BudgetsSection(
   }, [startOpen]);
   const shown = !foldable || opened;
   const saving = useBusy();
+  // The confirmation closes at once: Remove stays off until the host answers, so one removal is one request (#5443).
+  const removal = useBusy();
   const budgets = props.budgets ?? [];
   const rootRef = useRef<HTMLElement>(null);
   /** What the last change did: a polite line on the section, not silence (#3613). */
@@ -172,8 +174,9 @@ export function BudgetsSection(
     };
   }, [lookup]);
   // The closing dialog hands the focus back in a timeout of its own: this one comes after it.
+  // A removal under way keeps its Remove off: the focus waits until the host has answered (#5443).
   useEffect(() => {
-    if (!focus) return;
+    if (!focus || removal.busy) return;
     const target = focusTarget(rootRef.current, focus, visible);
     if (!target) {
       // A row the list does not show will not appear later: drop the request. A removed row may still be leaving.
@@ -185,7 +188,7 @@ export function BudgetsSection(
       setFocus(null);
     }, 0);
     return () => clearTimeout(timer);
-  }, [focus, visible]);
+  }, [focus, visible, removal.busy]);
   const keys = [
     ...new Set([
       ...spentOn,
@@ -350,6 +353,7 @@ export function BudgetsSection(
                                 size="sm"
                                 aria-label={t("budgetsUi.remove", { label: rowName(budget) })}
                                 data-action="remove"
+                                disabled={removal.busy}
                                 onClick={() => setRemoving(budget)}
                               >
                                 {t("budgetsUi.removeShort")}
@@ -554,24 +558,26 @@ export function BudgetsSection(
           message={t("budgetsUi.removeMessage", { label: rowName(removing) })}
           confirmLabel={t("budgetsUi.removeConfirm")}
           destructive
-          onConfirm={async () => {
+          onConfirm={() => {
             const gone = removing;
             setRemoving(null);
             setRefused(null);
-            const why = await store.budgets.remove(hostId, gone);
-            if (why !== null) {
-              // The row stays: its Remove takes the focus back from the closed dialog.
-              setRefused({ at: "list", text: refusalText(why.code, why.message, t, why) });
-              setFocus({ kind: "remove", id: gone.id });
-              return;
-            }
-            const at = visible.findIndex((b) => b.id === gone.id);
-            // A budget the list does not show (the client changed meanwhile) leaves the focus where it is.
-            const next = at < 0 ? undefined : (visible[at + 1] ?? visible[at - 1]);
-            // The form held the budget just removed: it goes back to a new one.
-            if (draft.id === gone.id) setDraft(EMPTY);
-            setDone(t("budgetsUi.done.removed", { label: budgetLabel(gone, t) }));
-            setFocus({ kind: "gone", id: gone.id, next: next?.id ?? null });
+            return removal.run(async () => {
+              const why = await store.budgets.remove(hostId, gone);
+              if (why !== null) {
+                // The row stays: its Remove takes the focus back from the closed dialog.
+                setRefused({ at: "list", text: refusalText(why.code, why.message, t, why) });
+                setFocus({ kind: "remove", id: gone.id });
+                return;
+              }
+              const at = visible.findIndex((b) => b.id === gone.id);
+              // A budget the list does not show (the client changed meanwhile) leaves the focus where it is.
+              const next = at < 0 ? undefined : (visible[at + 1] ?? visible[at - 1]);
+              // The form held the budget just removed: it goes back to a new one.
+              if (draft.id === gone.id) setDraft(EMPTY);
+              setDone(t("budgetsUi.done.removed", { label: budgetLabel(gone, t) }));
+              setFocus({ kind: "gone", id: gone.id, next: next?.id ?? null });
+            });
           }}
           onCancel={() => setRemoving(null)}
         />
