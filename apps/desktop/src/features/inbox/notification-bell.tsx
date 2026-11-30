@@ -70,23 +70,26 @@ export function NotificationBell(
    * same words twice in a row carry an invisible mark, so the second is said too (#4523).
    */
   const [arrived, setArrived] = useState({ words: "", marked: false });
-  const mountedAt = useRef(Date.now());
+  const [mountedAt] = useState(() => Date.now());
+  /** Every id the bell has seen: an entry that comes back (Undo of Clear) was heard when it first arrived. */
   const heard = useRef<Set<string> | null>(null);
+  const { inbox: kept } = props;
   useEffect(() => {
     const before = heard.current;
-    heard.current = new Set(inbox.map((entry) => entry.id));
-    if (before === null) return;
-    const fresh = inbox.filter(
-      (entry) => !(entry.read || before.has(entry.id)) && Date.parse(entry.at) >= mountedAt.current,
+    const seen = before ?? new Set<string>();
+    const fresh = kept.filter(
+      (entry) => !(entry.read || seen.has(entry.id)) && Date.parse(entry.at) >= mountedAt,
     );
+    for (const entry of kept) seen.add(entry.id);
+    heard.current = seen;
     const first = fresh[0];
-    if (!first) return;
+    if (before === null || !first) return;
     const words =
       fresh.length === 1
         ? t("inbox.arrived", { title: first.subject ?? first.title })
         : t("inbox.arrivedMany", { n: fresh.length });
     setArrived((now) => ({ words, marked: words === now.words && !now.marked }));
-  }, [inbox, t]);
+  }, [kept, mountedAt, t]);
   const cardExists = (r: Extract<Route, { name: "card" }>) =>
     sessionKey(r.host, r.cardId) in state.cards;
   /** Whether the request of a link still waits for an answer. */
