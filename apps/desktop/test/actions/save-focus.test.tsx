@@ -85,10 +85,8 @@ describe.each(["en", "pt-BR"] as const)("the action form: focus after Save (%s)"
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: t("actionsUi.form.save") }));
     });
-    await settleMaybe(
-      () => screen.queryByRole("button", { name: t("actionsUi.form.save") }) === null,
-      1500,
-    );
+    // The dialog gives the focus back from a timer once it is gone.
+    await settleMaybe(() => document.activeElement === edit(), 1500);
     expect(document.activeElement === edit()).toBe(true);
   });
 });
