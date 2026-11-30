@@ -56,7 +56,11 @@ export function PrWatchPanel(props: Readonly<{ store: AppStore; hostId: string; 
         </label>
         {/* One status region for both states, always mounted: a change of state is announced, and a region that mounts already filled is not (#5301). */}
         <output
-          className={`empty:hidden ${needsYou ? "break-words text-status-needs-you" : "text-muted-foreground"}`}
+          className={
+            needsYou
+              ? "break-words text-status-needs-you empty:hidden"
+              : "text-muted-foreground empty:hidden"
+          }
         >
           {needsYou && t("watchUi.needsYou", { reason: watch?.reason ?? "" })}
           {!needsYou && on && watch?.status === "watching" && t("watchUi.watching")}
