@@ -264,6 +264,20 @@ describe("host-form: the pasted pairing link hides its token (#1548)", () => {
     ]).toEqual(["off", "false", "off"]);
   });
 
+  test("the address and token fields are not offered to autofill or the spellchecker either", () => {
+    setup();
+    const address = screen.queryByLabelText("Address");
+    const token = tokenField();
+    expect([address, token].map((field) => field?.getAttribute("autocomplete"))).toEqual([
+      "off",
+      "off",
+    ]);
+    expect([address, token].map((field) => field?.getAttribute("spellcheck"))).toEqual([
+      "false",
+      "false",
+    ]);
+  });
+
   test("emptying the link field resets the token it carried: a dotted link after it has none", async () => {
     setup();
     await paste(LINK);
