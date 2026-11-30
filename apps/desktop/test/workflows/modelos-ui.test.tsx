@@ -373,6 +373,73 @@ describe("workflow templates on the Workflows screen (issue #79)", () => {
       screen.queryByText("Faça commit em .flightdeck/workflows/alert-fixer.yaml"),
     ).not.toBeNull();
   });
+
+  // #5215: Try again shows the dialog loading while the host has not answered, so a second press has no button to hit.
+  const RETRY = [
+    {
+      language: "en",
+      opener: "Add from a template",
+      retry: "Try again",
+      loading: "Loading templates",
+      failed: "Could not load the templates",
+      list: "Templates",
+    },
+    {
+      language: "pt-BR",
+      opener: "Adicionar de um modelo",
+      retry: "Tentar de novo",
+      loading: "Carregando modelos",
+      failed: "Não deu para carregar os modelos",
+      list: "Modelos",
+    },
+  ] as const;
+  for (const r of RETRY) {
+    test(`(${r.language}) Try again clears the alert and shows the loading state until the host answers`, async () => {
+      let answerRetry: (value: unknown) => void = () => {};
+      let reads = 0;
+      const { asked } = setup({
+        language: r.language,
+        templates: () => {
+          reads += 1;
+          if (reads === 1) return Promise.resolve(null);
+          return new Promise((resolve) => {
+            answerRetry = resolve;
+          });
+        },
+      });
+      await open(r.opener);
+      await settleMaybe(() => screen.queryByText(new RegExp(r.failed)) !== null);
+      await press(r.retry);
+      expect(screen.queryByText(new RegExp(r.failed)) === null).toBe(true); // NOSONAR: the boolean keeps a DOM node out of the failure diff
+      expect(button(r.retry) === null).toBe(true); // NOSONAR: the boolean keeps a DOM node out of the failure diff
+      expect(screen.queryByRole("status", { name: r.loading }) !== null).toBe(true); // NOSONAR: the boolean keeps a DOM node out of the failure diff
+      expect(asked()).toHaveLength(2);
+      await act(async () => answerRetry({ templates: [FIXER, DRAFT] }));
+      await settleMaybe(() => screen.queryByRole("list", { name: r.list }) !== null);
+      expect(screen.queryByRole("status", { name: r.loading }) === null).toBe(true); // NOSONAR: the boolean keeps a DOM node out of the failure diff
+    });
+
+    test(`(${r.language}) a second refusal after Try again brings the alert back`, async () => {
+      let answerRetry: (value: unknown) => void = () => {};
+      let reads = 0;
+      setup({
+        language: r.language,
+        templates: () => {
+          reads += 1;
+          if (reads === 1) return Promise.resolve(null);
+          return new Promise((resolve) => {
+            answerRetry = resolve;
+          });
+        },
+      });
+      await open(r.opener);
+      await settleMaybe(() => screen.queryByText(new RegExp(r.failed)) !== null);
+      await press(r.retry);
+      await act(async () => answerRetry(null));
+      expect(screen.queryByText(new RegExp(r.failed)) !== null).toBe(true); // NOSONAR: the boolean keeps a DOM node out of the failure diff
+      expect(button(r.retry) !== null).toBe(true); // NOSONAR: the boolean keeps a DOM node out of the failure diff
+    });
+  }
 });
 
 describe("adding a template to the project from the app (issue #1221)", () => {
