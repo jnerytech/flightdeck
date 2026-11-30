@@ -246,9 +246,10 @@ export function TranscriptReader(
                     >
                       <Copy aria-hidden="true" />
                     </IconActionButton>
-                    {copied && (
-                      <span className="text-muted-foreground text-xs">{t("reader.copied")}</span>
-                    )}
+                    {/* Always in the page, so a screen reader announces what lands in it (#5200). */}
+                    <output className="text-muted-foreground text-xs empty:sr-only">
+                      {copied && t("reader.copied")}
+                    </output>
                     {store.terminals.embedded(target.hostId) && (
                       <Button
                         variant="outline"
