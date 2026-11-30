@@ -7,11 +7,19 @@ setDefaultTimeout(30_000);
 afterEach(cleanup);
 
 const WORDS = {
-  en: { actions: "Actions for A", move: "Move to In progress", said: "Moved to In progress: A" },
+  en: {
+    actions: "Actions for A",
+    move: "Move to In progress",
+    said: "Moved to In progress: A",
+    down: "Move down",
+    reordered: "Reordered in Backlog: A",
+  },
   "pt-BR": {
     actions: "Ações de A",
     move: "Mover para Em andamento",
     said: "Movido para Em andamento: A",
+    down: "Mover para baixo",
+    reordered: "Reordenado em Backlog: A",
   },
 } as const;
 
@@ -35,6 +43,15 @@ describe("board-move-announce-ui: a card move the host accepted says what it did
       await chooseFromCardMenu({ act, fireEvent, screen }, words.actions, words.move);
       expect(await settleMaybe(() => shown.length > 0)).toBe(true);
       expect(shown).toEqual([words.said]);
+    });
+
+    test(`a move within the column says it reordered the card, not that it changed column (${language})`, async () => {
+      const { store } = setup({ language });
+      await ready();
+      const shown = successes(store);
+      await chooseFromCardMenu({ act, fireEvent, screen }, words.actions, words.down);
+      expect(await settleMaybe(() => shown.length > 0)).toBe(true);
+      expect(shown).toEqual([words.reordered]);
     });
 
     test(`a refused move shows no success (${language})`, async () => {
