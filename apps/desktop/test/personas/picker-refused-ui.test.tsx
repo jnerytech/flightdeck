@@ -102,3 +102,29 @@ describe.each(["en", "pt-BR"] as const)("persona-picker-refused (%s)", (lang) =>
     expect(screen.queryByText(w.failed)).toBeNull();
   });
 });
+
+describe.each(["en", "pt-BR"] as const)("persona-picker-refused: another host (%s)", (lang) => {
+  const w = WORDS[lang];
+
+  test("a refusal of one host is not shown for the next one while its list is on the way", async () => {
+    const store = new AppStore(memoryPlatform(false, lang).platform, { baseDelayMs: 600_000 });
+    store.i18n.start();
+    seedHosts(store, [
+      { id: "h1", name: "alfa", online: true, features: ["personas"] },
+      { id: "h2", name: "beta", online: true, features: ["personas"] },
+    ]);
+    store.hostCommand = ((host: string) =>
+      host === "h1" ? Promise.resolve(null) : new Promise(() => {})) as never;
+    const picker = (hostId: string) => (
+      <TContext.Provider value={store.i18n.t}>
+        <PersonaPicker store={store} hostId={hostId} label="Persona" value="" onChange={() => {}} />
+      </TContext.Provider>
+    );
+    const view = render(picker("h1"));
+    await settleMaybe(() => screen.queryByText(w.failed) !== null, 1500);
+    expect(screen.queryByText(w.failed)).not.toBeNull();
+    view.rerender(picker("h2"));
+    await act(async () => {});
+    expect(screen.queryByText(w.failed)).toBeNull();
+  });
+});
