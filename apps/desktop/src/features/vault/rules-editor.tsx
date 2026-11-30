@@ -1,5 +1,5 @@
 import type { RuleIssue } from "@flightdeck/protocol";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { generatedScopeRules, scopingClient } from "@/features/clients/index.ts";
@@ -48,6 +48,8 @@ function aim(issue: RuleIssue): { rule: number; field: keyof RuleDraft | null } 
   return { rule: Number(index), field: FIELD_OF[rest.join(".")] ?? null };
 }
 
+type Act = "up" | "down" | "remove";
+
 const STATE_KEYS = ["vaultRulesRefused", "hosts"] as const;
 
 const SELECT =
@@ -93,6 +95,32 @@ export function RulesEditor(
   const dragged = useRef<number | null>(null);
   const edit = (i: number, patch: Partial<RuleDraft>) =>
     setDrafts(drafts.map((d, j) => (j === i ? { ...d, ...patch } : d)));
+
+  // A press that takes its own button away (Remove) or turns it off (a move to an end of the list) leaves
+  // the focus on the page body (#5189): the press names the button that takes it, once the list is drawn.
+  const root = useRef<HTMLElement>(null);
+  const handoff = useRef<{ rule: number; act: Act } | "add" | null>(null);
+  const press = (
+    event: { currentTarget: HTMLElement },
+    next: typeof handoff.current,
+    run: () => void,
+  ) => {
+    if (document.activeElement === event.currentTarget) handoff.current = next;
+    run();
+  };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs once per change of the list
+  useEffect(() => {
+    const next = handoff.current;
+    handoff.current = null;
+    if (next === null) return;
+    const target =
+      next === "add"
+        ? root.current?.querySelector<HTMLElement>("[data-act=add]")
+        : root.current?.querySelector<HTMLElement>(
+            `[data-rule="${next.rule}"] [data-act=${next.act}]`,
+          );
+    target?.focus();
+  }, [drafts]);
 
   const save = async () => {
     const result = await store.vaultRules.set(secret.id, drafts.map(ruleOf));
@@ -177,6 +205,7 @@ export function RulesEditor(
 
   return (
     <section
+      ref={root}
       aria-label={t("vaultRulesUi.title", { name: secret.name })}
       className="wrap-anywhere flex flex-col gap-3 rounded-lg border p-4 text-sm"
     >
@@ -198,6 +227,7 @@ export function RulesEditor(
         return (
           <fieldset
             key={draft.id}
+            data-rule={i}
             draggable
             onDragStart={() => {
               dragged.current = i;
@@ -277,8 +307,13 @@ export function RulesEditor(
                 type="button"
                 variant="ghost"
                 size="sm"
+                data-act="up"
                 disabled={i === 0}
-                onClick={() => setDrafts(move(drafts, i, i - 1))}
+                onClick={(event) =>
+                  press(event, i === 1 ? { rule: 0, act: "down" } : null, () =>
+                    setDrafts(move(drafts, i, i - 1)),
+                  )
+                }
               >
                 {t("vaultRulesUi.up", { n })}
               </Button>
@@ -286,8 +321,13 @@ export function RulesEditor(
                 type="button"
                 variant="ghost"
                 size="sm"
+                data-act="down"
                 disabled={i === drafts.length - 1}
-                onClick={() => setDrafts(move(drafts, i, i + 1))}
+                onClick={(event) =>
+                  press(event, i === drafts.length - 2 ? { rule: i + 1, act: "up" } : null, () =>
+                    setDrafts(move(drafts, i, i + 1)),
+                  )
+                }
               >
                 {t("vaultRulesUi.down", { n })}
               </Button>
@@ -295,7 +335,16 @@ export function RulesEditor(
                 type="button"
                 variant="ghost"
                 size="sm"
-                onClick={() => setDrafts(drafts.filter((_, j) => j !== i))}
+                data-act="remove"
+                onClick={(event) =>
+                  press(
+                    event,
+                    drafts.length === 1
+                      ? "add"
+                      : { rule: Math.min(i, drafts.length - 2), act: "remove" },
+                    () => setDrafts(drafts.filter((_, j) => j !== i)),
+                  )
+                }
               >
                 {t("vaultRulesUi.remove", { n })}
               </Button>
@@ -321,6 +370,7 @@ export function RulesEditor(
         <Button
           type="button"
           variant="outline"
+          data-act="add"
           onClick={() => setDrafts([...drafts, newDraft(drafts)])}
         >
           {t("vaultRulesUi.add")}
