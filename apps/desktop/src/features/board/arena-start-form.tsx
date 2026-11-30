@@ -5,7 +5,7 @@ import { Dialog, DialogDescription, DialogHeader, DialogTitle } from "@/componen
 import { Input } from "@/components/ui/input";
 import { useT } from "@/i18n/context";
 import { Form, FormActions, NativeSelect } from "@/shared/layout/index.ts";
-import { AppDialogContent } from "../../shared/feedback/index.ts";
+import { AppDialogContent, useBusy } from "../../shared/feedback/index.ts";
 
 const EFFORTS: EffortLevel[] = ["low", "medium", "high", "xhigh", "max"];
 const MIN = 2;
@@ -27,13 +27,15 @@ export interface ArenaVariantInput {
 /** "Iniciar em arena": 2 to 4 variants of the card's request, each with its own model and effort. */
 export function ArenaStartForm(
   props: Readonly<{
-    onStart(variants: ArenaVariantInput[]): void;
+    /** May return a promise: the form stays open and busy until it settles, and the caller closes it (#5435). */
+    onStart(variants: ArenaVariantInput[]): unknown;
     onClose(): void;
     /** Phase 20: the persona picker of variant `n`, when the host keeps personas. */
     persona?(n: number, value: string, onChange: (value: string) => void): ReactNode;
   }>,
 ) {
   const t = useT();
+  const [busy, run] = useBusy();
   const [drafts, setDrafts] = useState<Draft[]>(() =>
     Array.from({ length: MIN }, () => ({ model: "", effort: "", persona: "" })),
   );
@@ -63,13 +65,13 @@ export function ArenaStartForm(
     );
 
   return (
-    <Dialog open onOpenChange={(open) => !open && props.onClose()}>
+    <Dialog open onOpenChange={(open) => !open && !busy && props.onClose()}>
       <AppDialogContent>
         <DialogHeader>
           <DialogTitle>{t("arenaUi.start")}</DialogTitle>
           <DialogDescription>{t("arenaUi.hint")}</DialogDescription>
         </DialogHeader>
-        <Form variant="dialog" onSubmit={start}>
+        <Form variant="dialog" onSubmit={() => run(start)}>
           <div ref={rows} className="flex flex-col gap-2">
             {drafts.map((draft, i) => {
               const n = i + 1;
@@ -119,6 +121,7 @@ export function ArenaStartForm(
           </div>
           <FormActions
             submit={t("arenaUi.begin")}
+            busy={busy}
             cancel={t("common.cancel")}
             onCancel={props.onClose}
             extra={
