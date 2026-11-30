@@ -97,7 +97,9 @@ export function AutomationsPage(
   const [failed, setFailed] = useState<"automations" | "workflows" | null>(null);
   /** The host refused the workflow list: the form must not read the empty list as "no workflow". */
   const [workflowsUnread, setWorkflowsUnread] = useState(false);
-  const loading = useMinLoading(automations === null && failed === null);
+  /** A Try again read is in flight: the loading state shows even when the list is already on screen. */
+  const [retrying, setRetrying] = useState(false);
+  const loading = useMinLoading(retrying || (automations === null && failed === null));
   /** The requests in flight, as `<kind>:<id>`: a control waits for its answer before it sends again. */
   const inFlight = useRef(new Set<string>());
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set());
@@ -257,7 +259,10 @@ export function AutomationsPage(
             retryLabel={t("automationsUi.retry")}
             onRetry={() => {
               focusPageTitle();
-              void load();
+              // The alert goes while the host answers and the page shows it is reading, so a second press finds no button (#5199).
+              setFailed(null);
+              setRetrying(true);
+              void load().finally(() => setRetrying(false));
             }}
           />
         )}

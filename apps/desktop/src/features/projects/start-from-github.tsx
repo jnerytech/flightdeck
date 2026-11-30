@@ -246,7 +246,7 @@ export function StartFromGithub(
                         checked={issue === item.id}
                         onChange={() => setIssue(item.id)}
                       />
-                      <span className="text-sm">
+                      <span className="check-path text-sm">
                         #{item.id} {item.title}
                       </span>
                     </label>

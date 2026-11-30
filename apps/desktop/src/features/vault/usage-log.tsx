@@ -1,7 +1,8 @@
-import { memo, useState } from "react";
+import { memo, useId, useState } from "react";
 import { useT } from "@/i18n/context";
 import type { AppStore } from "@/lib/app-store";
 import { useStoreSlice } from "@/lib/use-store";
+import { NativeSelect } from "@/shared/layout/index.ts";
 import type { UsageEntry, UsageFilter } from "./vault-usage";
 
 const REQUESTERS = ["you", "claude", "automation", "workflow", "unknown"] as const;
@@ -9,13 +10,12 @@ type Requester = (typeof REQUESTERS)[number];
 const isRequester = (value: string): value is Requester =>
   (REQUESTERS as readonly string[]).includes(value);
 
-const SELECT = "h-9 rounded-md border bg-transparent px-2";
-
 const USAGELOG_KEYS = ["secrets", "vaultUsage", "hosts"] as const;
 
 /** Phase 16: what was asked of the vault, newest first; a line never holds a value. */
 export const UsageLog = memo(function UsageLog(props: { store: AppStore }) {
   const t = useT();
+  const id = useId();
   const { store } = props;
   const state = useStoreSlice(store, USAGELOG_KEYS);
   const [secretId, setSecretId] = useState("");
@@ -34,21 +34,27 @@ export const UsageLog = memo(function UsageLog(props: { store: AppStore }) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-3">
-        <label className="flex flex-col gap-1 text-sm">
+        <label htmlFor={`${id}-secret`} className="flex flex-col gap-1 text-sm">
           {t("vault.filterSecret")}
-          <select className={SELECT} value={secretId} onChange={(e) => setSecretId(e.target.value)}>
+          <NativeSelect
+            inline
+            id={`${id}-secret`}
+            value={secretId}
+            onChange={(e) => setSecretId(e.target.value)}
+          >
             <option value="">{t("vault.all")}</option>
             {state.secrets.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
-        <label className="flex flex-col gap-1 text-sm">
+        <label htmlFor={`${id}-requester`} className="flex flex-col gap-1 text-sm">
           {t("vault.filterRequester")}
-          <select
-            className={SELECT}
+          <NativeSelect
+            inline
+            id={`${id}-requester`}
             value={requester}
             onChange={(e) => setRequester(e.target.value)}
           >
@@ -58,7 +64,7 @@ export const UsageLog = memo(function UsageLog(props: { store: AppStore }) {
                 {t(`vault.requester.${r}`)}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
       </div>
       {entries.length === 0 ? (
@@ -68,7 +74,7 @@ export const UsageLog = memo(function UsageLog(props: { store: AppStore }) {
           {entries.map((entry) => (
             <li
               key={`${entry.at}-${entry.secretId}-${entry.kind}-${entry.detail}`}
-              className="rounded-lg border p-3 text-sm"
+              className="wrap-anywhere rounded-lg border p-3 text-sm"
             >
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <span className="font-medium">{secretName(entry.secretId)}</span>

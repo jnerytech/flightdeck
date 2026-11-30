@@ -32,6 +32,9 @@ const WORDS = {
   },
 };
 
+/** What a host that refuses the list answers to a read (the picker reads quietly: no banner). */
+const REFUSED = { ok: false, code: "bad_thing", message: "No room left" } as const;
+
 /** A terminal tab of a host with no snippet at all; `answer` replaces the host's reply to the list. */
 async function open(language: "en" | "pt-BR", answer?: () => unknown, global = false) {
   const store = new AppStore(memoryPlatform(false, language).platform, { baseDelayMs: 60_000 });
@@ -53,7 +56,7 @@ async function open(language: "en" | "pt-BR", answer?: () => unknown, global = f
     </TContext.Provider>,
   );
   await waitFor(() => screen.queryByText(WORDS[language].live) !== null);
-  if (answer) store.hostCommand = (async () => answer()) as never;
+  if (answer) store.hostRequest = (async () => answer()) as never;
   await act(async () => {
     x.chord(" ");
   });
@@ -71,7 +74,7 @@ describe.each(["en", "pt-BR"] as const)(
     });
 
     test("the host does not answer the list: it says it could not read the snippets", async () => {
-      await open(language, () => null);
+      await open(language, () => REFUSED);
       const w = WORDS[language];
       await settleMaybe(() => screen.queryByText(w.failed) !== null, 1500);
       expect(screen.queryByText(w.failed)).not.toBeNull();
@@ -79,7 +82,7 @@ describe.each(["en", "pt-BR"] as const)(
     });
 
     test("the host's list is refused with the app's own snippets there: they are offered and the failure is said", async () => {
-      await open(language, () => null, true);
+      await open(language, () => REFUSED, true);
       const w = WORDS[language];
       await settleMaybe(() => screen.queryByText(w.failed) !== null, 1500);
       expect(screen.queryByText(w.failed)).not.toBeNull();
@@ -87,9 +90,7 @@ describe.each(["en", "pt-BR"] as const)(
     });
 
     test("the host's list fails with an error: it says it could not read the snippets too", async () => {
-      await open(language, () => {
-        throw new Error("link down");
-      });
+      await open(language, () => ({ ok: false, code: "host_offline", message: "link down" }));
       const w = WORDS[language];
       await settleMaybe(() => screen.queryByText(w.failed) !== null, 1500);
       expect(screen.queryByText(w.failed)).not.toBeNull();

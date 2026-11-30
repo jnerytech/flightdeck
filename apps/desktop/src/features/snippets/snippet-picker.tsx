@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { Dialog, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useT } from "@/i18n/context";
 import type { AppStore } from "@/lib/app-store";
@@ -24,16 +25,17 @@ export function SnippetPicker(
   const { store, hostId } = props;
   const [offers, setOffers] = useState<Offer[] | null>(null);
   const [unread, setUnread] = useState(false);
+  /** How many times the person asked to read again: the list stays on screen meanwhile, so the pressed button keeps the focus. */
+  const [reads, setReads] = useState(0);
 
   useEffect(() => {
     let alive = true;
-    setOffers(null);
+    if (reads === 0) setOffers(null);
     void (async () => {
-      // A host that does not answer, or whose link drops, is a host whose snippets could not be read.
-      const listed = await store
-        .hostCommand(hostId, "snippets.list", { type: "command" })
-        .catch(() => null);
+      // Read quietly: a refusal raised as a banner would carry its own Try again, whose answer this dialog never sees (#5187).
+      const result = await store.hostRequest(hostId, "snippets.list", { type: "command" });
       if (!alive) return;
+      const listed = result.ok ? result.data : null;
       // The use dialog finds a host's snippet in the list the palette keeps: keep it current.
       if (listed) store.snippets.keep(hostId, listed.snippets);
       setUnread(!listed);
@@ -53,7 +55,7 @@ export function SnippetPicker(
     return () => {
       alive = false;
     };
-  }, [store, hostId]);
+  }, [store, hostId, reads]);
 
   return (
     <Dialog open onOpenChange={(open) => !open && props.onClose()}>
@@ -65,6 +67,16 @@ export function SnippetPicker(
           <p role="status" className="text-sm">
             {unread ? t("snippets.pickerFailed") : t("snippets.pickerEmpty")}
           </p>
+        )}
+        {unread && (
+          <Button
+            variant="outline"
+            size="sm"
+            className="self-start"
+            onClick={() => setReads(reads + 1)}
+          >
+            {t("snippets.retry")}
+          </Button>
         )}
         <div role="listbox" aria-label={t("snippets.picker")} className="flex flex-col text-sm">
           {(offers ?? []).map((offer) => (
