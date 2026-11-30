@@ -419,6 +419,33 @@ describe("workflow templates on the Workflows screen (issue #79)", () => {
       expect(screen.queryByRole("status", { name: r.loading }) === null).toBe(true); // NOSONAR: the boolean keeps a DOM node out of the failure diff
     });
 
+    // Try again removes the pressed button: the focus goes to what the read left, not the dialog's frame.
+    test(`(${r.language}) after Try again the focus is on the new Try again, or on the first template`, async () => {
+      let answers: Array<(value: unknown) => void> = [];
+      let reads = 0;
+      setup({
+        language: r.language,
+        templates: () => {
+          reads += 1;
+          if (reads === 1) return Promise.resolve(null);
+          return new Promise((resolve) => {
+            answers = [...answers, resolve];
+          });
+        },
+      });
+      await open(r.opener);
+      await settleMaybe(() => button(r.retry) !== null);
+      (button(r.retry) as HTMLElement).focus();
+      await press(r.retry);
+      await act(async () => answers[0]?.(null));
+      expect(document.activeElement === button(r.retry)).toBe(true); // NOSONAR: the boolean keeps a DOM node out of the failure diff
+      await press(r.retry);
+      await act(async () => answers[1]?.({ templates: [FIXER, DRAFT] }));
+      await settleMaybe(() => screen.queryByRole("list", { name: r.list }) !== null);
+      const first = screen.queryAllByRole("button").find((b) => b.hasAttribute("data-template"));
+      expect(first !== undefined && document.activeElement === first).toBe(true); // NOSONAR: the boolean keeps a DOM node out of the failure diff
+    });
+
     test(`(${r.language}) a second refusal after Try again brings the alert back`, async () => {
       let answerRetry: (value: unknown) => void = () => {};
       let reads = 0;
