@@ -152,7 +152,7 @@ export function RunTimeline(
                   {line}
                 </Button>
               ) : (
-                <span className="px-3 text-muted-foreground text-xs">{line}</span>
+                <span className="wrap-anywhere px-3 text-muted-foreground text-xs">{line}</span>
               )}
               {step.type === "gate" && step.status === "waiting" && props.onRespond && (
                 <GateCard step={step} onRespond={props.onRespond} />

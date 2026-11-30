@@ -10,7 +10,7 @@ export function GateText(props: Readonly<{ message: string; output?: string | nu
   const t = useT();
   return (
     <>
-      <p>{props.message}</p>
+      <p className="wrap-anywhere">{props.message}</p>
       {props.output && (
         <ScrollBlock name={t("approval.gateOutput")} className="max-h-64 overflow-auto p-2">
           {props.output}
