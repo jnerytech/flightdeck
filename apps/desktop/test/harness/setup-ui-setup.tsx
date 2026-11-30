@@ -161,7 +161,16 @@ export function setup(
     <ProjectPage store={store} state={appState} hostId="h1" projectId="p1" go={() => {}} />
   );
   const count = (type: string) => sent.filter(([sentType]) => sentType === type).length;
-  return { view, sent, listOptions, count, signed, errors, releasePreview: () => releasePreview() };
+  return {
+    view,
+    store,
+    sent,
+    listOptions,
+    count,
+    signed,
+    errors,
+    releasePreview: () => releasePreview(),
+  };
 }
 
 export const listing = (text = "What this project would load") =>
