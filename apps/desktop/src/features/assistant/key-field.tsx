@@ -37,8 +37,11 @@ export function KeyField(
   const keyBox = useRef<HTMLInputElement>(null);
   const replaceButton = useRef<HTMLButtonElement>(null);
   const removeButton = useRef<HTMLButtonElement>(null);
+  const retryButton = useRef<HTMLButtonElement>(null);
+  /** Try again was pressed with the focus on it: its button goes while the status is read again (#5372). */
+  const retried = useRef(false);
   /** Where the focus goes once that control exists: the one that had it is gone with the view it was in. */
-  const focusNext = useRef<"key" | "replace" | "remove" | null>(null);
+  const focusNext = useRef<"key" | "replace" | "remove" | "retry" | null>(null);
 
   // Runs after every render: a disabled control (a call is still running) keeps the request until it is enabled.
   useEffect(() => {
@@ -47,19 +50,34 @@ export function KeyField(
       key: keyBox.current,
       replace: replaceButton.current,
       remove: removeButton.current,
+      retry: retryButton.current,
     }[focusNext.current];
     if (target === null || target.disabled) return;
     target.focus();
     focusNext.current = null;
   });
 
+  // Another provider is another field: a request made for the last one does not follow it.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the provider changes
+  useEffect(() => {
+    retried.current = false;
+    focusNext.current = null;
+  }, [provider]);
+
   const read = useCallback(async () => {
+    // Only a focus that fell with the removed Try again button comes back; a control the person moved to keeps it.
+    const lost = () => document.activeElement === null || document.activeElement === document.body;
+    const giveBack = (target: "key" | "replace" | "retry") => {
+      focusNext.current = retried.current && lost() ? target : null;
+      retried.current = false;
+    };
     try {
       const status = await store.assistant.keyStatus(provider);
       setUnread(null);
       setSaved(status.saved ? { ...(status.last4 ? { last4: status.last4 } : {}) } : null);
+      if (retried.current) giveBack(status.saved ? "replace" : "key");
     } catch (error_) {
-      focusNext.current = null;
+      giveBack("retry");
       // What was on screen may no longer be true (a key was just stored or removed): say so, not the old row.
       setSaved("unknown");
       setUnread(failureOf(error_));
@@ -128,9 +146,11 @@ export function KeyField(
       <div role="alert" className="flex items-center gap-2 text-sm">
         <span>{refusalText(t, unread)}</span>
         <Button
+          ref={retryButton}
           variant="outline"
           size="sm"
           onClick={() => {
+            retried.current = document.activeElement === retryButton.current;
             setUnread(null);
             void read();
           }}

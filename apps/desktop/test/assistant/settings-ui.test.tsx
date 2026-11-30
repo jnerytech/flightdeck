@@ -51,7 +51,7 @@ function setup(
   const opened: string[] = [];
   mem.platform.openExternal = async (url) => void opened.push(url);
   const view = render(<AssistantSettings store={store} t={store.i18n.t} />);
-  return { store, fake, opened, view };
+  return { store, fake, opened, view, mem };
 }
 
 const click = (el: HTMLElement | null) =>
@@ -707,4 +707,51 @@ describe("settings: the AI button is named by what the person sees (issue #4167)
     expect(id).not.toBeNull();
     expect(document.getElementById(id as string)?.querySelector("table")).not.toBeNull();
   });
+});
+
+describe("assistant-settings-ui: a choice the storage refuses (#5373)", () => {
+  const cases = [
+    {
+      lang: "en" as const,
+      wand: "Show the AI button on text fields",
+      said: "The browser would not save your choices, so they last until the app closes.",
+    },
+    {
+      lang: "pt-BR" as const,
+      wand: "Mostrar o botão de IA nos campos de texto",
+      said: "O navegador não quis guardar suas escolhas; elas valem até fechar o app.",
+    },
+  ];
+
+  /** Settings drawn with a storage that refuses every write, as a full or blocked one does. */
+  function refusing(lang: "en" | "pt-BR") {
+    const view = setup({ lang });
+    view.mem.platform.storage.setItem = () => {
+      throw new Error("QuotaExceededError");
+    };
+    return view;
+  }
+  const wand = (name: string) => screen.queryByRole("checkbox", { name }) as HTMLInputElement;
+
+  for (const { lang, wand: name, said } of cases) {
+    test(`a refused write takes effect and says the choices last until the app closes (${lang})`, async () => {
+      refusing(lang);
+      const before = screen.queryByText(said) !== null;
+      const wasOn = wand(name).checked;
+      expect(wand(name)).not.toBeNull();
+      await click(wand(name));
+      expect({
+        before,
+        switched: wand(name).checked !== wasOn,
+        said: screen.queryByText(said)?.getAttribute("aria-live"),
+      }).toEqual({ before: false, switched: true, said: "polite" });
+    });
+
+    test(`a storage that keeps the choice says nothing (${lang})`, async () => {
+      setup({ lang });
+      expect(wand(name)).not.toBeNull();
+      await click(wand(name));
+      expect(screen.queryByText(said)).toBeNull();
+    });
+  }
 });

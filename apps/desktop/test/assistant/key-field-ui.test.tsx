@@ -211,6 +211,70 @@ describe("key-field-ui: a removal the store refuses", () => {
   });
 });
 
+describe("key-field-ui: Try again keeps the focus (#5372)", () => {
+  test("a status read that works puts the focus on Replace, not on the page", async () => {
+    await uncaught(async () => {
+      let attempts = 0;
+      await mount({
+        keyStatus: () => {
+          attempts++;
+          if (attempts === 1) throw { reason: "assistant_key_store" };
+        },
+      });
+      await settle(() => button("Try again") !== null);
+      await act(async () => button("Try again")?.focus());
+      await click(button("Try again"));
+      await settle(() => button("Replace") !== null);
+      expect(focused(button("Replace"))).toBe(true);
+    });
+  });
+
+  test("a status read that fails again gives the focus back to Try again", async () => {
+    await uncaught(async () => {
+      let attempts = 0;
+      await mount({
+        keyStatus: () => {
+          attempts++;
+          if (attempts < 3) throw { reason: "assistant_key_store" };
+        },
+      });
+      await settle(() => button("Try again") !== null);
+      await act(async () => button("Try again")?.focus());
+      await click(button("Try again"));
+      await settle(() => attempts === 2);
+      await settle(() => button("Try again") !== null);
+      expect(focused(button("Try again"))).toBe(true);
+    });
+  });
+
+  test("a control the person moved to meanwhile keeps the focus", async () => {
+    await uncaught(async () => {
+      let attempts = 0;
+      const hold = gate();
+      await mount({
+        keyStatus: async () => {
+          attempts++;
+          if (attempts === 1) throw { reason: "assistant_key_store" };
+          await hold.done;
+        },
+      });
+      await settle(() => button("Try again") !== null);
+      const other = document.createElement("button");
+      document.body.append(other);
+      try {
+        await act(async () => button("Try again")?.focus());
+        await click(button("Try again"));
+        await act(async () => other.focus());
+        hold.open();
+        await settle(() => button("Replace") !== null);
+        expect(focused(other)).toBe(true);
+      } finally {
+        other.remove();
+      }
+    });
+  });
+});
+
 describe("key-field-ui: a status that cannot be read", () => {
   test("says why and offers Try again, which reads the status again", async () => {
     await uncaught(async () => {
