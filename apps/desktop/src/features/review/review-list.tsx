@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useT } from "@/i18n/context";
 import { ActionButton } from "@/shared/feedback/index.ts";
+import { focusLost } from "@/shared/hooks/index.ts";
 import { Inline, Stack } from "@/shared/layout/index.ts";
 import { FindingSeverity } from "./finding-severity.tsx";
 
@@ -47,6 +48,18 @@ export function ReviewList(
       if (pencil.dataset.edit === id) pencil.focus();
     }
   }, [editingId]);
+  // Send review goes with the last draft: once the host answered and took the review, a focus that
+  // fell to the page goes to the list, where the sent comments are (#5247). A focus moved on stays.
+  // It is checked when the send settles, not when the drafts change, so a refused send, or a later
+  // removal of the last draft, does not move the focus.
+  const sentFocus = useRef(false);
+  const [settled, setSettled] = useState(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `settled` is the trigger; `drafts` is read as of that render
+  useEffect(() => {
+    if (!sentFocus.current) return;
+    sentFocus.current = false;
+    if (drafts === 0 && focusLost()) list.current?.focus();
+  }, [settled]);
   const endEdit = (id: string) => {
     back.current = id;
     setEditing(null);
@@ -184,7 +197,17 @@ export function ReviewList(
       </ul>
       {drafts > 0 && (
         <Inline gap={2}>
-          <ActionButton onClick={() => props.onSend()}>
+          <ActionButton
+            onClick={async (event) => {
+              // Only when the button holds the focus: there is none to give back otherwise.
+              sentFocus.current = document.activeElement === event.currentTarget;
+              try {
+                await props.onSend();
+              } finally {
+                setSettled((n) => n + 1);
+              }
+            }}
+          >
             {t("changes.send", { n: drafts })}
           </ActionButton>
           {props.onCompose && (
