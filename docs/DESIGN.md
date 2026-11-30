@@ -106,8 +106,8 @@ buttons `align-items: stretch`, so a line stacked inside a button has the button
 - A destructive action asks first with `ConfirmDialog`, with the verb on the button ("Remove", not
   "OK"). Only the irreversible action is `variant="destructive"`.
 - An async button shows it is busy within 100 ms.
-- Every pointer target is at least 24 × 24 px (`hit-24`, `hit-inline`, `hit-control`,
-  `hit-switch`).
+- Every pointer target is at least 24 × 24 px (`hit-24`, `hit-inline`; a checkbox, a radio and a
+  switch get it from the base rule in `targets.css`, and the layout guard fails a print under it).
 
 **Fields.**
 - Every field has a visible label (a `<label for>`, through `Field`). A placeholder is never the

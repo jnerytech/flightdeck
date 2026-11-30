@@ -122,7 +122,7 @@ export function CardTile(
       <div className="flex items-start justify-between gap-2">
         <span className="flex min-w-0 items-start gap-2">
           {props.selecting && (
-            // #1354: a 16 px box in a 24 px target; not a Tab stop, `x` is its key (#1198).
+            // #1354: a 24 px box; not a Tab stop, `x` is its key (#1198).
             <span className="card-check hit-control">
               <input
                 type="checkbox"

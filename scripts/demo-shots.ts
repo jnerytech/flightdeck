@@ -303,9 +303,12 @@ function seedStorage(seed: StorageSeed): void {
   }
 }
 
-/** The layout findings that fail a print: sideways scroll, a gap, a region without room. */
+/** The layout findings that fail a print: sideways scroll, a gap, a region without room, a control under 24 px. */
 const blocksPrint = (finding: Finding) =>
-  finding.rule === "sideways" || finding.rule === "gap" || finding.rule.startsWith("region-");
+  finding.rule === "sideways" ||
+  finding.rule === "gap" ||
+  finding.rule === "small-target" ||
+  finding.rule.startsWith("region-");
 
 /** Where and how the prints of one theme and language are taken. */
 interface PrintSetup {

@@ -249,10 +249,10 @@ describe("needs-you-rows: every button that stacks lines gives them its width", 
   // leaves: any button with flex-col and a cut line ran past its box. The base layer resets it.
   test("the base layer sets align-items: stretch on buttons", async () => {
     const css = readStyles(new URL("../../src/styles.css", import.meta.url));
-    const base = css.slice(
-      css.indexOf("@layer base {"),
-      css.indexOf("\n}\n", css.indexOf("@layer base {")),
-    );
-    expect(/\n {2}button \{\n {4}align-items: stretch;\n {2}\}/.test(base)).toBe(true);
+    // Any `@layer base` block counts: more than one stylesheet has one (targets.css, #5411).
+    const bases = [...css.matchAll(/@layer base \{[\s\S]*?\n\}\n/g)].map((found) => found[0]);
+    expect(
+      bases.some((base) => /\n {2}button \{\n {4}align-items: stretch;\n {2}\}/.test(base)),
+    ).toBe(true);
   });
 });

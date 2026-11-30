@@ -34,6 +34,7 @@ const CONTRACT: ReadonlySet<Rule> = new Set([
   "region-missing",
   "scroll-split",
   "gap",
+  "small-target",
 ]);
 
 /**

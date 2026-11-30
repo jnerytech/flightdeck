@@ -18,10 +18,44 @@
   min-height: 1.5rem;
 }
 
-/* A small switch: the box is 24 px tall, the padding is not painted, so the track keeps its look. */
-@utility hit-switch {
+/*
+ * The floor for every checkbox, radio and switch (#5411 to #5414, the third round of 13 and 18 px
+ * controls): a control is a 24 px target unless a screen opts out, and the layout guard
+ * (`small-target`, `scripts/lib/styles/layout-guards.ts`) fails a print when one is smaller.
+ */
+@layer base {
+  input[type="checkbox"],
+  input[type="radio"] {
+    min-width: 1.5rem;
+    min-height: 1.5rem;
+  }
+}
+
+/*
+ * A switch is a 24 px box whose transparent border is not painted, so its track keeps its look:
+ * the border above and below is what the track leaves of 24 px, the 1 px padding at the sides is
+ * the inset its thumb had from the old border. It is not in the base layer: the Switch's own
+ * utilities (`border`, `shadow-xs`) would win over it.
+ */
+[data-slot="switch"] {
   min-height: 1.5rem;
-  padding-block: 0.25rem;
-  background-clip: content-box;
+  border-inline-width: 0;
+  padding-inline: 1px;
+  background-clip: padding-box;
+  /* focus-visible:border-ring would colour the 3 px bands above and below; the ring shadow is the focus cue. */
+  border-color: transparent;
+}
+
+/* The resting shadow goes with the padding; a focused switch keeps its ring, which is a shadow too. */
+[data-slot="switch"]:not(:focus-visible) {
   box-shadow: none;
+}
+
+/* Whole px: a border is snapped to the pixel, a padding is not. The default track is 1.15 rem (about 18 px), the small one 0.875 rem. */
+[data-slot="switch"][data-size="default"] {
+  border-block-width: 0.1875rem;
+}
+
+[data-slot="switch"][data-size="sm"] {
+  border-block-width: 0.3125rem;
 }
