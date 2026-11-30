@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { liveScreen, registerDom } from "../dom.ts";
 import { memoryPlatform, seedHosts } from "../fixtures.ts";
-import { waiter } from "../wait.ts";
+import { settleMaybe, waiter } from "../wait.ts";
 
 registerDom();
 const { act, cleanup, fireEvent, render, within } = await import("@testing-library/react");
@@ -101,6 +101,30 @@ describe.each(["en", "pt-BR"] as const)(
       await press(words.clear);
       await press(words.clear);
       expect(sent.filter((type) => type === "session.clearPersona").length).toBe(1);
+    });
+  },
+);
+
+// #5108: Back to normal leaves the screen when the host answers; the focus goes to the picker, not to the page.
+describe.each(["en", "pt-BR"] as const)(
+  "persona switch on an open session: focus after Back to normal (%s)",
+  (language) => {
+    const words = WORDS[language];
+
+    test("the focus lands on the picker once the answer removes the button", async () => {
+      const { answer } = mount(language, true);
+      await press(words.trigger);
+      const clear = button(words.clear);
+      expect(clear).not.toBeNull();
+      clear?.focus();
+      await press(words.clear);
+      await act(async () => answer());
+      await settle(() => button(words.clear) === null);
+      const focused = await settleMaybe(
+        () => document.activeElement === screen.queryByLabelText(words.label),
+        1000,
+      );
+      expect(focused).toBe(true);
     });
   },
 );
