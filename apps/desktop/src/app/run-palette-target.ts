@@ -113,9 +113,19 @@ export function runPaletteTarget(
     }
     case "start-card": {
       // The same question as the card's own Start (issue #78): only where In progress confirms.
-      const start = () =>
-        void store.hostCommand(target.hostId, "card.start", { cardId: target.cardId });
       const card = store.getState().cards[`${target.hostId}/${target.cardId}`];
+      // A refused start is reported by the banner with no Retry (a retry would start the card without
+      // saying so); an accepted one is said, as on the card's own page (#5459).
+      const start = () =>
+        void store
+          .hostCommand(target.hostId, "card.start", { cardId: target.cardId }, { retry: false })
+          .then((answer) => {
+            if (answer !== null) {
+              store.success(
+                store.i18n.t("kanban.started", { title: card?.title ?? target.cardId }),
+              );
+            }
+          });
       if (card) ui.askStart(card, projectContracts(store, target.hostId, card.projectId), start);
       else start();
       return;
