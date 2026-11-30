@@ -28,7 +28,7 @@ function Chain(
           <Stack gap={1}>
             <Inline gap={2} className="text-sm">
               {props.depth > 0 && <span aria-hidden="true">↳</span>}
-              <span className="font-medium">{card.title}</span>
+              <span className="min-w-0 wrap-anywhere font-medium">{card.title}</span>
               <Badge variant="outline">{t(`kanban.columns.${card.column}` as Key)}</Badge>
               {card.prState && <Badge variant="outline">{t(`pr.${card.prState}` as Key)}</Badge>}
               {!props.waiting.has(card.id) && (
@@ -231,7 +231,9 @@ export function CardDeps(
             <h3 className="font-medium text-sm">{t("deps.blockingTitle")}</h3>
             <Stack as="ul" gap={1} className="text-sm">
               {holding.map((other) => (
-                <li key={other.id}>{other.title}</li>
+                <li key={other.id} className="min-w-0 wrap-anywhere">
+                  {other.title}
+                </li>
               ))}
             </Stack>
           </Stack>

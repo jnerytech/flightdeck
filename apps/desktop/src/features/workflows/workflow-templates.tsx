@@ -271,7 +271,9 @@ function TemplateFile(
       {template.checkFilled === false && (
         <InlineNotice tone="warn">{t("workflowsUi.templates.checkPlaceholder")}</InlineNotice>
       )}
-      <p className="text-sm">{t("workflowsUi.templates.path", { path: template.path })}</p>
+      <p className="wrap-anywhere text-sm">
+        {t("workflowsUi.templates.path", { path: template.path })}
+      </p>
       <section
         aria-label={t("workflowsUi.templates.file", { path: template.path })}
         // The file can be longer than the dialog: it scrolls, and a keyboard can reach it.
@@ -338,7 +340,7 @@ function TemplateFile(
         role="status"
       >
         {adding.added && (
-          <p className="text-sm">
+          <p className="wrap-anywhere text-sm">
             {t("workflowsUi.templates.added", { branch: adding.added.branch })}
           </p>
         )}
