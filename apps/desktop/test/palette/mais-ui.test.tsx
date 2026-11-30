@@ -33,8 +33,8 @@ const live = (id: string, status: string) => ({
   updatedAt: "2026-11-04T10:00:00Z",
 });
 
-function world(over: Record<string, unknown> = {}) {
-  const mem = memoryPlatform(false, "en");
+function world(over: Record<string, unknown> = {}, lang: "en" | "pt-BR" = "en") {
+  const mem = memoryPlatform(false, lang);
   const store = new AppStore(mem.platform, { baseDelayMs: 600_000 });
   store.i18n.start();
   store.palette.load = (async () => {}) as never;
@@ -309,6 +309,26 @@ describe("paleta-mais-ui: a long section shows eight rows and a more button (iss
     expect(options()).toHaveLength(30);
     expect(screen.queryByRole("button", { name: /more$/ })).toBeNull();
   });
+
+  test.each(["en", "pt-BR"] as const)(
+    "a click on the more button leaves the focus in the search box (%s, #5248)",
+    async (lang) => {
+      open(world({ cards: many }, lang));
+      await type("card");
+      const more = screen.getByRole("button", { name: /22/ });
+      more.focus();
+      await act(async () => {
+        fireEvent.click(more);
+      });
+      expect(options()).toHaveLength(28);
+      expect(screen.queryByRole("button", { name: /\b2\b/ }) !== null, "no more button left").toBe(
+        true,
+      );
+      // A boolean, so a failed diff never prints a DOM node.
+      const inField = document.activeElement === input(); // NOSONAR: the boolean keeps a DOM node out of the failure diff
+      expect(inField, "the focus stayed on the more button").toBe(true);
+    },
+  );
 
   test("the more button sits after the section's listbox, which holds only options (axe aria-required-children)", async () => {
     open(world({ cards: many }));
