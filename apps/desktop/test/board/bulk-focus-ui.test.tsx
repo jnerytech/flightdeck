@@ -24,6 +24,8 @@ afterEach(cleanup);
  */
 const WORDS = { en: "Start 2", "pt-BR": "Iniciar 2" } as const;
 
+const boardEl = () => document.querySelector("[data-slot='board-columns']");
+
 /** A board whose host holds card.start until `release` is called, with cards A and B selected. */
 async function running(language: "en" | "pt-BR") {
   const rig = setup({ language });
@@ -41,6 +43,10 @@ async function running(language: "en" | "pt-BR") {
   await click(button(bar(language === "en" ? "Selection" : "Seleção"), WORDS[language]));
   await settleMaybe(() => dialog() !== null);
   await click(button(dialog(), WORDS[language]));
+  // The confirm gives the focus back to the board from a timer once it is gone. A test that moves the focus
+  // before that lands has it taken away again, so the run starts from the board holding it.
+  await settleMaybe(() => dialog() === null && document.activeElement === boardEl());
+  expect(document.activeElement === boardEl()).toBe(true);
   return { release: () => act(async () => release()), restore: rig.restore };
 }
 
