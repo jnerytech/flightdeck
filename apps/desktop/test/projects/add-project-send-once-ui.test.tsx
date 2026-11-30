@@ -123,6 +123,7 @@ describe.each(["en", "pt-BR"] as const)("add-project-send-once-ui (%s)", (langua
     const page = setup(language);
     const row = screen.queryByRole("region", { name: words.suggested })?.querySelector("button");
     expect(row).not.toBeNull();
+    expect(screen.queryByText(words.needed) !== null).toBe(true);
     await act(async () => {
       fireEvent.click(row as HTMLElement);
     });
