@@ -1,5 +1,5 @@
 import type { PluginChange, PluginUpdatePreview } from "@flightdeck/protocol";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -10,8 +10,9 @@ import {
 } from "@/components/ui/dialog";
 import { useT } from "@/i18n/context";
 import type { AppStore } from "@/lib/app-store";
-import { AppDialogContent, InlineNotice } from "@/shared/feedback/index.ts";
-import { LoadingState } from "@/shared/layout/index.ts";
+import { ActionButton, AppDialogContent, InlineNotice } from "@/shared/feedback/index.ts";
+import { useRetryFocus } from "@/shared/hooks/index.ts";
+import { ErrorState, LoadingState, Stack } from "@/shared/layout/index.ts";
 import { InventoryView } from "./inventory-view.tsx";
 
 const KINDS = ["hooks", "monitors", "skills", "agents", "commands", "mcpServers"] as const;
@@ -33,15 +34,25 @@ export function UpdateDialog(
   const { store, hostId, plugin } = props;
   const [preview, setPreview] = useState<PluginUpdatePreview | null | undefined>(undefined);
   const [change, setChange] = useState<PluginChange | null>(null);
-  const [busy, setBusy] = useState(false);
+  const retryFocus = useRetryFocus();
 
-  useEffect(() => {
-    void store.hostCommand(hostId, "plugins.previewUpdate", { plugin: plugin.id }).then(setPreview);
+  // The dialog says a refusal itself, with its own Try again: a toast's retry would run the preview and drop its answer.
+  const load = useCallback(async () => {
+    setPreview(
+      await store.hostCommand(
+        hostId,
+        "plugins.previewUpdate",
+        { plugin: plugin.id },
+        { retry: false },
+      ),
+    );
   }, [store, hostId, plugin.id]);
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   const update = async (acceptCommand?: string) => {
     if (!preview) return;
-    setBusy(true);
     // With a device enrolled, each call is signed in the system's dialog; a no sends nothing (#3516).
     let made: Awaited<ReturnType<typeof store.approval.pluginUpdatePayload>>;
     try {
@@ -51,16 +62,11 @@ export function UpdateDialog(
         ...(acceptCommand ? { acceptCommand } : {}),
       });
     } catch (error) {
-      setBusy(false);
       store.reportError(error instanceof Error ? error.message : String(error));
       return;
     }
-    if (made.kind === "declined") {
-      setBusy(false);
-      return;
-    }
+    if (made.kind === "declined") return;
     const result = await store.hostCommand(hostId, "plugins.update", made.payload);
-    setBusy(false);
     if (!result) return;
     setChange(result);
     if (result.outcome === "ok") {
@@ -76,46 +82,55 @@ export function UpdateDialog(
           <DialogTitle>{t("pluginsUi.update", { name: plugin.name })}</DialogTitle>
           <DialogDescription>{t("pluginsUi.updateHint")}</DialogDescription>
         </DialogHeader>
-        {preview === undefined && <LoadingState label={t("agent.loading")} />}
-        {preview === null && (
-          <InlineNotice tone="error">{t("pluginsUi.noUpdatePreview")}</InlineNotice>
-        )}
-        {preview && (
-          <div className="flex flex-col gap-3 wrap-anywhere">
-            {preview.unchanged ? (
-              <p className="text-sm">{t("pluginsUi.upToDate")}</p>
-            ) : (
-              <>
-                <p className="text-sm">
-                  {preview.from.version} → {preview.to.version}
-                </p>
-                <ul className="flex flex-col gap-1 text-sm">
-                  {KINDS.flatMap((kind) => [
-                    ...preview.diff[kind].added.map((item) => ({ way: "in", kind, item })),
-                    ...preview.diff[kind].removed.map((item) => ({ way: "out", kind, item })),
-                  ]).map(({ way, kind, item }) => (
-                    <li key={`${way}/${kind}/${item}`}>
-                      {way === "in" ? t("pluginsUi.diffIn") : t("pluginsUi.diffOut")} ·{" "}
-                      {t(`pluginsUi.diff.${kind}`)}: {item}
-                    </li>
-                  ))}
-                </ul>
-                <InventoryView inventory={preview.inventory} />
-              </>
+        {/* One holder for every state of the preview, so the focus can move once Try again is answered. */}
+        <div
+          ref={retryFocus.holder}
+          tabIndex={-1}
+          className="outline-none focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          <Stack gap={3}>
+            {preview === undefined && <LoadingState label={t("agent.loading")} />}
+            {preview === null && (
+              <ErrorState
+                message={t("pluginsUi.noUpdatePreview")}
+                retryLabel={t("pluginsUi.retry")}
+                onRetry={() => void retryFocus.retry(load)}
+              />
             )}
-          </div>
-        )}
+            {preview && (
+              <div className="flex flex-col gap-3 wrap-anywhere">
+                {preview.unchanged ? (
+                  <p className="text-sm">{t("pluginsUi.upToDate")}</p>
+                ) : (
+                  <>
+                    <p className="text-sm">
+                      {preview.from.version} → {preview.to.version}
+                    </p>
+                    <ul className="flex flex-col gap-1 text-sm">
+                      {KINDS.flatMap((kind) => [
+                        ...preview.diff[kind].added.map((item) => ({ way: "in", kind, item })),
+                        ...preview.diff[kind].removed.map((item) => ({ way: "out", kind, item })),
+                      ]).map(({ way, kind, item }) => (
+                        <li key={`${way}/${kind}/${item}`}>
+                          {way === "in" ? t("pluginsUi.diffIn") : t("pluginsUi.diffOut")} ·{" "}
+                          {t(`pluginsUi.diff.${kind}`)}: {item}
+                        </li>
+                      ))}
+                    </ul>
+                    <InventoryView inventory={preview.inventory} />
+                  </>
+                )}
+              </div>
+            )}
+          </Stack>
+        </div>
         {change?.outcome === "needs-command-confirmation" && change.shownCommand && (
           <div className="flex flex-col gap-2 rounded-lg border p-3 text-sm">
             <p>{t("pluginsUi.commandShown")}</p>
             <code className="break-all">{change.shownCommand.command}</code>
-            <Button
-              size="sm"
-              disabled={busy}
-              onClick={() => void update(change.shownCommand?.sha256)}
-            >
+            <ActionButton size="sm" onClick={() => update(change.shownCommand?.sha256)}>
               {t("pluginsUi.acceptCommand")}
-            </Button>
+            </ActionButton>
           </div>
         )}
         {change && (change.outcome === "failed" || change.outcome === "rolled-back") && (
@@ -129,9 +144,7 @@ export function UpdateDialog(
             !preview.unchanged &&
             change?.outcome !== "needs-command-confirmation" &&
             change?.outcome !== "rolled-back" && (
-              <Button disabled={busy} onClick={() => void update()}>
-                {t("pluginsUi.updateConfirm")}
-              </Button>
+              <ActionButton onClick={() => update()}>{t("pluginsUi.updateConfirm")}</ActionButton>
             )}
         </DialogFooter>
       </AppDialogContent>
