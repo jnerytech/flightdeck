@@ -38,6 +38,7 @@ export const costs = {
       tokenLimit: "Monthly token limit",
       costLimit: "Monthly cost limit (US$)",
       addPerson: "Add person",
+      remove: "Remove",
       removePerson: "Remove {name}",
       removeAsk:
         "Remove {name}? Their host grouping and limits are lost; the hosts stay. This cannot be undone.",
