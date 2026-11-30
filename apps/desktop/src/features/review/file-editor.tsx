@@ -151,6 +151,25 @@ export function FileEditor(
     wasConflict.current = conflict;
   }, [conflict]);
 
+  /**
+   * A save, a reload or an overwrite is out: the three buttons are busy and off until the host
+   * answers, so a second press sends nothing and Save never carries the hash of a file that was
+   * just overwritten (#5256).
+   */
+  const [working, setWorking] = useState(false);
+  const started = useRef(false);
+  const whileWorking = async (work: () => Promise<void>) => {
+    if (started.current) return;
+    started.current = true;
+    setWorking(true);
+    try {
+      await work();
+    } finally {
+      started.current = false;
+      setWorking(false);
+    }
+  };
+
   const write = async (expectedHash: string) => {
     const editor = view.current;
     if (!editor) return;
@@ -212,12 +231,22 @@ export function FileEditor(
               <div className="flex flex-col gap-2">
                 <InlineNotice>{t("changes.conflict")}</InlineNotice>
                 <div className="flex gap-2">
-                  <Button variant="outline" size="sm" onClick={() => void load()}>
+                  <ActionButton
+                    variant="outline"
+                    size="sm"
+                    pending={working}
+                    onClick={() => whileWorking(load)}
+                  >
                     {t("changes.reload")}
-                  </Button>
-                  <Button variant="outline" size="sm" onClick={() => void overwrite()}>
+                  </ActionButton>
+                  <ActionButton
+                    variant="outline"
+                    size="sm"
+                    pending={working}
+                    onClick={() => whileWorking(overwrite)}
+                  >
                     {t("changes.overwrite")}
-                  </Button>
+                  </ActionButton>
                 </div>
               </div>
             )}
@@ -230,7 +259,9 @@ export function FileEditor(
         <DialogFooter>
           {phase.name === "ready" && (
             // Busy while the write is out: a second press would carry the old hash and read as a conflict (#4922).
-            <ActionButton onClick={() => write(phase.hash)}>{t("changes.save")}</ActionButton>
+            <ActionButton pending={working} onClick={() => whileWorking(() => write(phase.hash))}>
+              {t("changes.save")}
+            </ActionButton>
           )}
           <Button variant="outline" onClick={requestClose}>
             {t("changes.close")}
