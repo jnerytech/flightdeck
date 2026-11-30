@@ -1,6 +1,6 @@
 import type { PersonaSwitchResult, SessionPersona } from "@flightdeck/protocol";
 import { ChevronDown, ChevronRight } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n/context";
 import type { AppStore } from "@/lib/app-store";
@@ -25,6 +25,7 @@ export function PersonaSwitch(
   const { store, hostId, target } = props;
   const [value, setValue] = useState("");
   const [open, setOpen] = useState(false);
+  const picker = useRef<HTMLDivElement>(null);
   // One command at a time: Apply and Back to normal would send opposite instructions if both ran.
   const command = useBusy();
   // What an apply or a clear answered (a terminal session has no events to follow); else the
@@ -45,7 +46,10 @@ export function PersonaSwitch(
       ...target,
       language: store.i18n.lang,
     });
-    if (done) setAnswered({ persona: null, delivery: done.delivery });
+    if (!done) return;
+    setAnswered({ persona: null, delivery: done.delivery });
+    // Back to normal leaves the screen with the answer: the focus goes to the picker for the next persona (#5108).
+    picker.current?.querySelector("select")?.focus();
   };
   return (
     <div className="flex flex-col gap-1 text-sm">
@@ -61,7 +65,7 @@ export function PersonaSwitch(
       </Button>
       {open && (
         <>
-          <div className="flex flex-wrap items-end gap-2">
+          <div ref={picker} className="flex flex-wrap items-end gap-2">
             <PersonaPicker
               store={store}
               hostId={hostId}
