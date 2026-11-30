@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { IconTip } from "@/shared/feedback/index.ts";
+import { composing } from "@/shared/lib/index.ts";
 import type { T } from "../../i18n/index.ts";
 import { type FindFlags, findPatternProblem } from "./domain/terminal-view.ts";
 import type { FindResults } from "./xterm-screen.ts";
@@ -59,6 +60,7 @@ export function TerminalFind(
         value={needle}
         onChange={(e) => props.onChange(e.target.value)}
         onKeyDown={(e) => {
+          if (composing(e.nativeEvent)) return;
           const flag = e.altKey && !e.ctrlKey ? FIND_KEYS[e.key.toLowerCase()] : undefined;
           if (flag) {
             e.preventDefault();

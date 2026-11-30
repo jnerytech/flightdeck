@@ -3,6 +3,7 @@ import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { T } from "@/i18n/index";
+import { composing } from "@/shared/lib/index.ts";
 
 const optionClass = (active: boolean, chosen: boolean) =>
   `cursor-pointer wrap-anywhere px-3 py-1.5 text-sm hover:bg-accent ${active ? "bg-accent" : ""} ${chosen ? "font-medium" : ""}`;
@@ -96,6 +97,8 @@ export function ModelPicker(props: Readonly<ModelPickerProps>) {
   const chosen = options.find((option) => option.id === value);
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    // The arrows, Enter and Esc of an input-method composition are the method's own.
+    if (composing(event.nativeEvent)) return;
     const last = rows.length - 1;
     if (event.key === "ArrowDown") setActive(active >= last ? 0 : active + 1);
     else if (event.key === "ArrowUp") setActive(active <= 0 ? last : active - 1);

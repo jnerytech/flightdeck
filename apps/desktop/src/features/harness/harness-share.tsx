@@ -4,6 +4,7 @@ import { refusalText } from "@/i18n/errors";
 import type { AppStore } from "@/lib/app-store";
 import { ActionButton, ConfirmDialog } from "@/shared/feedback/index.ts";
 import { Field, Stack } from "@/shared/layout/index.ts";
+import { composing } from "@/shared/lib/index.ts";
 import { templateIdFrom } from "./domain/harness.ts";
 
 export interface HarnessShareProps {
@@ -103,7 +104,7 @@ export function HarnessShare(props: Readonly<HarnessShareProps>) {
                 maxLength={80}
                 onChange={(event) => setTitle(event.target.value)}
                 onKeyDown={(event) => {
-                  if (event.key === "Enter" && id !== "") {
+                  if (event.key === "Enter" && id !== "" && !composing(event.nativeEvent)) {
                     event.preventDefault();
                     void share();
                   }

@@ -35,6 +35,26 @@ describe("terminal-ui: the search bar", () => {
     expect(x.finds.at(-1)).toBe("clear");
   });
 
+  test("Enter and Esc that belong to an input-method composition neither search nor close (#5278)", async () => {
+    const { x } = await setup();
+    await settle(() => state("Ao vivo"));
+    act(() => void x.chord("F"));
+    const box = screen.queryByRole("searchbox", { name: "Buscar no terminal" });
+    expect(box).not.toBeNull();
+    await act(async () => {
+      fireEvent.change(box as HTMLElement, { target: { value: "erro" } });
+    });
+    const before = x.finds.length;
+    await act(async () => {
+      for (const flag of [{ isComposing: true }, { keyCode: 229 }]) {
+        fireEvent.keyDown(box as HTMLElement, { key: "Enter", ...flag });
+        fireEvent.keyDown(box as HTMLElement, { key: "Escape", ...flag });
+      }
+    });
+    expect(x.finds.slice(before).filter((f) => f.startsWith("next:") || f === "clear")).toEqual([]);
+    expect(screen.queryByRole("searchbox", { name: "Buscar no terminal" }) !== null).toBe(true); // NOSONAR: the boolean keeps a DOM node out of the failure diff
+  });
+
   test("the search box takes the free width of its row, so the buttons wrap under it in a narrow window (#4790)", async () => {
     const { x } = await setup();
     await settle(() => state("Ao vivo"));

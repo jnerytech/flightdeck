@@ -133,6 +133,25 @@ describe("model-picker: one list of models for every provider", () => {
     expect(search().value).toBe("");
   });
 
+  test("keys that belong to an input-method composition move, pick and clear nothing (#5278)", async () => {
+    const { changes } = setup();
+    await type("llama");
+    const kept = (init: { key: string; isComposing?: boolean; keyCode?: number }) =>
+      act(async () => {
+        fireEvent.keyDown(search(), init);
+      });
+    for (const flag of [{ isComposing: true }, { keyCode: 229 }]) {
+      await kept({ key: "ArrowDown", ...flag });
+      await kept({ key: "Enter", ...flag });
+      await kept({ key: "Escape", ...flag });
+    }
+    expect({
+      picked: changes,
+      filter: search().value,
+      active: search().getAttribute("aria-activedescendant"),
+    }).toEqual({ picked: [], filter: "llama", active: null });
+  });
+
   test("loading and failing are said, and Try again asks for the list once more", async () => {
     const loading = setup({ options: null });
     expect(screen.queryByRole("status")?.textContent).toBe("Loading models…");

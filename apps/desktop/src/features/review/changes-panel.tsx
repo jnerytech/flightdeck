@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils";
 import { ActionButton, ConfirmDialog, InlineNotice } from "@/shared/feedback/index.ts";
 import { useBreakpoint, useRetryFocus } from "@/shared/hooks/index.ts";
 import { Inline, LoadingState, Stack } from "@/shared/layout/index.ts";
-import { formatBytes } from "@/shared/lib/index.ts";
+import { composing, formatBytes } from "@/shared/lib/index.ts";
 import type { AppStore } from "../../lib/app-store.ts";
 import { DiffView, showFileDiff } from "./diff-view.tsx";
 import { prCommentsByPath, type Selection, select } from "./domain/review.ts";
@@ -313,6 +313,7 @@ export function ChangesPanel(
         onChange={(e) => setBody(e.target.value)}
         aria-describedby={hintId}
         onKeyDown={(e) => {
+          if (composing(e.nativeEvent)) return;
           if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
             e.preventDefault();
             void addComment();
