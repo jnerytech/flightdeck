@@ -18,13 +18,17 @@ export function InlineNotice(
     tone?: keyof typeof TONE;
     /** So a control can point at the note with aria-describedby. */
     id?: string;
+    /** `false` when an `<output>` around it is the live region, so it is not said twice (#5391). */
+    live?: boolean;
     children: ReactNode;
   }>,
 ) {
+  let role: "alert" | "status" | undefined = props.tone === "error" ? "alert" : "status";
+  if (props.live === false) role = undefined;
   return (
     <p // NOSONAR: the role follows the tone (status or alert), which <output> cannot do
       id={props.id}
-      role={props.tone === "error" ? "alert" : "status"}
+      role={role}
       // A word longer than the line (a name, a URL, a path) breaks inside the box (#4618).
       className={cn(
         "wrap-anywhere rounded-md border px-3 py-2 text-sm",
