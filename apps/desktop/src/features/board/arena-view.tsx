@@ -38,6 +38,10 @@ export function ArenaView(
   }>,
 ) {
   const t = useT();
+  const { variants } = props.arena;
+  const done = variants.filter((variant) => !variantBusy(variant)).length;
+  // How many had stopped when the comparison appeared: a comparison that is already final says nothing (#5436).
+  const first = useRef(done);
   return (
     <section
       ref={props.holder}
@@ -45,7 +49,11 @@ export function ArenaView(
       aria-label={t("arenaUi.comparison")}
       className="grid gap-3 focus-visible:outline-2 focus-visible:outline-ring @2xl:grid-cols-2 @7xl:grid-cols-4"
     >
-      {props.arena.variants.map((variant) => (
+      {/* Always in the page, so a screen reader says each variant that finishes under the open comparison. */}
+      <output data-slot="arena-progress" className="sr-only">
+        {done === first.current ? "" : t("arenaUi.progress", { done, total: variants.length })}
+      </output>
+      {variants.map((variant) => (
         <VariantColumn key={variant.id} variant={variant} {...props} />
       ))}
     </section>

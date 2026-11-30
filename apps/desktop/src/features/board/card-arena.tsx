@@ -60,14 +60,17 @@ export function CardArena(
     return () => clearInterval(timer);
   }, [store, hostId, cardId, enabled, variants, moment, busy]);
 
+  // The form stays open while the host starts the variants: a refusal keeps what was typed (#5435).
   const start = async (list: ArenaVariantInput[]) => {
-    setForm(false);
     const picked = list.map(({ persona, ...rest }) => {
       const ref = persona ? store.personas.ref(persona) : null;
       return { ...rest, ...(ref ? { persona: ref } : {}) };
     });
     const made = await store.hostCommand(hostId, "card.startArena", { cardId, variants: picked });
-    if (made) landing.current = "comparison";
+    if (made) {
+      landing.current = "comparison";
+      setForm(false);
+    }
     setArena(made);
   };
 
@@ -120,7 +123,7 @@ export function CardArena(
       <>
         {form && (
           <ArenaStartForm
-            onStart={(list) => void start(list)}
+            onStart={start}
             onClose={() => setForm(false)}
             {...(props.personas && {
               persona: (n: number, value: string, onChange: (value: string) => void) => (
