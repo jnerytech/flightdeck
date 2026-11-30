@@ -133,6 +133,19 @@ for (const lang of ["en", "pt-BR"] as const) {
       expect(host.sent.length).toBe(before);
     });
 
+    test("Overwrite and Save pressed in one go send one write", async () => {
+      const host = await atConflict(lang);
+      const overwrite = button(host.w.overwrite) as HTMLElement;
+      const save = button(host.w.save) as HTMLElement;
+      // Both clicks land before React renders the disabled state.
+      await act(async () => {
+        fireEvent.click(overwrite);
+        fireEvent.click(save);
+      });
+      await settleMaybe(() => host.sent.filter((type) => type === "write").length > 1, 300);
+      expect(host.sent.filter((type) => type === "write").length).toBe(1);
+    });
+
     test("Overwrite pressed while a Reload runs sends nothing", async () => {
       const host = await atConflict(lang);
       host.holdReads();
