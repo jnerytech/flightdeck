@@ -22,11 +22,17 @@ const info = (status: TelemetryOptInStatus["status"]): TelemetryOptInStatus => (
 /** A host that answers each command from a queue; the last answer repeats. `null` is a refusal. */
 function host(answers: Record<string, Array<TelemetryOptInStatus | null>>) {
   const calls: string[] = [];
+  const hostCommand = async (_hostId: string, type: string) => {
+    calls.push(type);
+    const queue = answers[type] ?? [];
+    return queue.length > 1 ? queue.shift() : queue[0];
+  };
   const store = {
-    hostCommand: async (_hostId: string, type: string) => {
-      calls.push(type);
-      const queue = answers[type] ?? [];
-      return queue.length > 1 ? queue.shift() : queue[0];
+    hostCommand,
+    // The status is read through the quiet request: a refusal is an answer, not a banner (#5225).
+    hostRequest: async (hostId: string, type: string) => {
+      const data = await hostCommand(hostId, type);
+      return data ? { ok: true, data } : { ok: false, code: "refused", message: "refused" };
     },
   } as never;
   return { store, calls };
@@ -97,14 +103,14 @@ for (const w of LANGS) {
     });
 
     test("a retry keeps the error and its button until the host answers, so the focus stays", async () => {
-      let answer: (value: TelemetryOptInStatus | null) => void = () => {};
+      let answer: (value: { ok: true; data: TelemetryOptInStatus }) => void = () => {};
       let calls = 0;
       const store = {
-        hostCommand: () => {
+        hostRequest: () => {
           calls += 1;
           return calls === 1
-            ? Promise.resolve(null)
-            : new Promise<TelemetryOptInStatus | null>((resolve) => {
+            ? Promise.resolve({ ok: false, code: "refused", message: "refused" })
+            : new Promise<{ ok: true; data: TelemetryOptInStatus }>((resolve) => {
                 answer = resolve;
               });
         },
@@ -114,7 +120,7 @@ for (const w of LANGS) {
       await press(w.retry);
       expect(screen.queryByRole("alert")).not.toBeNull();
       expect(screen.queryByRole("button", { name: w.retry })).not.toBeNull();
-      await act(async () => answer(info("absent")));
+      await act(async () => answer({ ok: true, data: info("absent") }));
       await settle(() => status() === w.notInstalled);
       expect(screen.queryByRole("alert")).toBeNull();
     });

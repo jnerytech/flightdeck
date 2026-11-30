@@ -224,14 +224,14 @@ export function AutoApprovalsPage(props: Readonly<{ store: AppStore; hostId: str
               {shown.map((d) => (
                 <li key={d.id} className="flex flex-col gap-1 rounded-md border p-3 text-sm">
                   <span className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium">{d.toolName}</span>
+                    <span className="wrap-anywhere font-medium">{d.toolName}</span>
                     <Badge variant="outline">{t(`approval.risk.${d.risk}` as Key)}</Badge>
                     <Badge variant={d.decision === "allow" ? "secondary" : "outline"}>
                       {d.decision === "allow"
                         ? t("autoApprovalsUi.allow")
                         : t("autoApprovalsUi.ask")}
                     </Badge>
-                    <span className="text-muted-foreground text-xs">
+                    <span className="wrap-anywhere text-muted-foreground text-xs">
                       {d.by === "ai"
                         ? t("autoApprovalsUi.byAi", { model: d.model ?? "" })
                         : t("autoApprovalsUi.byRule")}
@@ -240,7 +240,7 @@ export function AutoApprovalsPage(props: Readonly<{ store: AppStore; hostId: str
                       {store.formatDateTime(d.at)}
                     </span>
                   </span>
-                  <span className="text-muted-foreground">{d.reason}</span>
+                  <span className="wrap-anywhere text-muted-foreground">{d.reason}</span>
                 </li>
               ))}
             </ul>

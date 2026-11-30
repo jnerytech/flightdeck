@@ -2,11 +2,13 @@ import type { TelemetryOptInStatus } from "@flightdeck/protocol";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n/context";
+import { refusalText } from "@/i18n/errors";
 import { ConfirmDialog } from "@/shared/feedback/index.ts";
 import { useRetryFocus } from "@/shared/hooks/index.ts";
 import { ErrorState, Inline, Panel, Stack } from "@/shared/layout/index.ts";
 import type { Key } from "../../i18n/index.ts";
 import type { AppStore } from "../../lib/app-store.ts";
+import type { HostResult } from "../../lib/kernel.ts";
 import { optinActions } from "./domain/optin-actions.ts";
 
 const LABELS: Record<TelemetryOptInStatus["status"], Key> = {
@@ -26,7 +28,9 @@ export function TelemetrySection(props: Readonly<{ store: AppStore; hostId: stri
   const { store, hostId } = props;
   const reasonId = useId();
   const [info, setInfo] = useState<TelemetryOptInStatus | null>(null);
-  const [failed, setFailed] = useState(false);
+  // Why the host refused the status read: the row says so itself, with its own Try again (#5225).
+  // Kept as the refusal and written at render, so a language change rewrites it.
+  const [failed, setFailed] = useState<Extract<HostResult<unknown>, { ok: false }> | null>(null);
   const [confirming, setConfirming] = useState<"install" | "uninstall" | null>(null);
   // The write that is out, if any: the row says so and no second one starts (#5029).
   const [working, setWorking] = useState<"install" | "uninstall" | null>(null);
@@ -37,14 +41,15 @@ export function TelemetrySection(props: Readonly<{ store: AppStore; hostId: stri
   const latest = useRef(0);
   const load = useCallback(async () => {
     const mine = ++latest.current;
-    const result = await store.hostCommand(hostId, "telemetry.status", {});
+    // The quiet request: a banner would repeat the row's alert, with a Retry that drops the answer.
+    const result = await store.hostRequest(hostId, "telemetry.status", {});
     if (mine !== latest.current) return;
-    setInfo(result ?? null);
-    setFailed(!result);
+    setInfo(result.ok ? result.data : null);
+    setFailed(result.ok ? null : result);
   }, [store, hostId]);
   useEffect(() => {
     setInfo(null);
-    setFailed(false);
+    setFailed(null);
     void load();
   }, [load]);
 
@@ -106,10 +111,10 @@ export function TelemetrySection(props: Readonly<{ store: AppStore; hostId: stri
         <Stack gap={2}>
           <p className="text-muted-foreground text-xs">{t("telemetry.optinHint")}</p>
           {/* Always mounted, so a status that appears later is announced. */}
-          <output className="text-sm">{failed ? "" : t(statusKey)}</output>
-          {failed && (
+          <output className="text-sm">{failed === null ? t(statusKey) : ""}</output>
+          {failed !== null && (
             <ErrorState
-              message={t("telemetry.optinFailed")}
+              message={`${t("telemetry.optinFailed")} ${refusalText(failed.code, failed.message, t, failed)}`}
               retryLabel={t("telemetry.retry")}
               onRetry={() => void retryFocus.retry(load)}
             />
