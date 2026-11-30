@@ -496,6 +496,7 @@ export const board = {
     adjustmentPlaceholder: "O que ajustar",
     askAdjustment: "Pedir ajuste",
     runs: "Execuções",
+    noRuns: "Nenhuma execução ainda.",
     runEnded: "encerrada",
     runActive: "ativa",
     runQueued: "na fila",

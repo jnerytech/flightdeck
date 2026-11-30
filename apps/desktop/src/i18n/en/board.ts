@@ -498,6 +498,7 @@ export const board = {
     adjustmentPlaceholder: "What to adjust",
     askAdjustment: "Ask for an adjustment",
     runs: "Runs",
+    noRuns: "No runs yet.",
     runEnded: "ended",
     runActive: "active",
     runQueued: "queued",
