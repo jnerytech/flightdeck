@@ -65,4 +65,16 @@ describe.each(["en", "pt-BR"] as const)("board-bulk-focus-ui (%s)", (language) =
     expect([selected().length, onBoard]).toEqual([0, true]);
     restore();
   });
+
+  test("a focus on Clear selection, which goes with the selection, lands on the board", async () => {
+    const { release, restore } = await running(language);
+    const name = language === "en" ? "Clear selection" : "Limpar seleção";
+    button(bar(language === "en" ? "Selection" : "Seleção"), name).focus();
+    await release();
+    await settleMaybe(() => selected().length === 0);
+    const onBoard =
+      document.activeElement === document.querySelector("[data-slot='board-columns']");
+    expect([selected().length, onBoard]).toEqual([0, true]);
+    restore();
+  });
 });
