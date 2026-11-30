@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { liveScreen, registerDom } from "../dom.ts";
 import { memoryPlatform, seedHosts } from "../fixtures.ts";
-import { settleMaybe, waiter } from "../wait.ts";
+import { settleMaybe, stays, waiter } from "../wait.ts";
 
 registerDom();
 const { act, cleanup, fireEvent, render, within } = await import("@testing-library/react");
@@ -42,10 +42,11 @@ const make = (name: string) => ({
 });
 
 /** The Snippets page over a fake host with `eco` and `status`; its list follows the search. `refuse` makes the read fail. */
-function mount(language: "en" | "pt-BR", refuse = false) {
+function mount(language: "en" | "pt-BR", refuse = false, withHost = true) {
   const store = new AppStore(memoryPlatform(false, language).platform, { baseDelayMs: 600_000 });
   store.i18n.start();
-  seedHosts(store, [{ id: "h1", name: "alfa", online: true, features: ["snippets"] }]);
+  if (withHost)
+    seedHosts(store, [{ id: "h1", name: "alfa", online: true, features: ["snippets"] }]);
   store.hostCommand = (async (_host: string, _type: string, payload: { query?: string }) => {
     if (refuse) return null;
     const all = [make("eco"), make("status")];
@@ -95,5 +96,10 @@ describe.each(["en", "pt-BR"] as const)("snippets-ui: the result is announced (%
     mount(language, true);
     await settle(() => screen.queryByRole("alert") !== null);
     expect(said()).toBe("");
+  });
+
+  test("with no host nothing was searched: the status line stays empty beside the no-host state", async () => {
+    mount(language, false, false);
+    await stays(() => said() === "", 400, "the status line stayed empty");
   });
 });
