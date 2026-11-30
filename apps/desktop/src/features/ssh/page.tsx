@@ -60,7 +60,7 @@ function useFocusBackAfterForm(editing: EditingTarget) {
 /**
  * Closing the import preview (Apply, Cancel or Close) unmounts the focused button, and the focus falls
  * to the page. It goes back to Import, the button that opened it, unless the person moved it elsewhere
- * meanwhile (#5227).
+ * meanwhile (#5227); to the open form's first field when Import is hidden under it (#5240).
  */
 function useFocusBackAfterImport(importing: readonly unknown[] | null) {
   const wasOpen = useRef(false);
@@ -73,7 +73,11 @@ function useFocusBackAfterImport(importing: readonly unknown[] | null) {
     wasOpen.current = false;
     const now = document.activeElement;
     if (now !== null && now !== document.body) return;
-    document.querySelector<HTMLElement>("[data-import-target]")?.focus();
+    // Import is hidden while a form is open: the focus goes to the form's first field.
+    (
+      document.querySelector<HTMLElement>("[data-import-target]") ??
+      document.querySelector<HTMLElement>("[data-form-first]")
+    )?.focus();
   }, [importing]);
 }
 
@@ -129,6 +133,7 @@ export const ConnectionsPage = memo(function ConnectionsPage(props: {
     retry,
     error,
     importing,
+    applying,
     setImporting,
     importMessage,
     removing,
@@ -187,7 +192,12 @@ export const ConnectionsPage = memo(function ConnectionsPage(props: {
         hostId &&
         editing === null && (
           <>
-            <ActionButton data-import-target variant="outline" onClick={startImport}>
+            <ActionButton
+              data-import-target
+              variant="outline"
+              pending={applying}
+              onClick={startImport}
+            >
               {t("connections.importAction")}
             </ActionButton>
             <Button data-new-target onClick={() => setEditing("new")}>
@@ -205,7 +215,8 @@ export const ConnectionsPage = memo(function ConnectionsPage(props: {
       {importing && (
         <ImportPanel
           entries={importing}
-          onApply={(aliases) => void applyImport(aliases)}
+          applying={applying}
+          onApply={applyImport}
           onClose={() => setImporting(null)}
         />
       )}

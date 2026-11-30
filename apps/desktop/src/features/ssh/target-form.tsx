@@ -181,6 +181,7 @@ export const TargetForm = memo(function TargetForm(props: {
             <Input
               {...control}
               autoFocus
+              data-form-first
               value={name}
               onChange={(event) => setName(event.target.value)}
             />

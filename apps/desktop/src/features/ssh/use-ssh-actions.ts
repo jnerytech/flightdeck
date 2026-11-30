@@ -47,6 +47,8 @@ export function useSshActions(props: {
   latest.current = hostId;
   const [importing, setImporting] = useState<SshImportEntry[] | null>(null);
   const [importMessage, setImportMessage] = useState<string[]>([]);
+  /** The host is importing the ticked names: the preview stays open and Import waits (#5239). */
+  const [applying, setApplying] = useState(false);
   const [removing, setRemoving] = useState<SshTarget | null>(null);
   const [keyCheck, setKeyCheck] = useState<KeyCheck | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -145,9 +147,15 @@ export function useSshActions(props: {
 
   const applyImport = async (aliases: string[]) => {
     if (!hostId) return;
-    setImporting(null);
+    setApplying(true);
     const result = await store.hostCommand(hostId, "ssh.import.apply", { aliases });
+    // Cleared with the preview in one render: Import is enabled again when the focus goes back to it.
+    setApplying(false);
+    // The page moved to another host meanwhile: this answer is not about what it shows now.
+    if (latest.current !== hostId) return;
+    // A refusal keeps the preview, with the ticks, for another try.
     if (!result) return;
+    setImporting(null);
     setImportMessage([
       t("connections.import.created", { n: result.created.length }),
       ...result.skipped.map((skip) =>
@@ -176,6 +184,7 @@ export function useSshActions(props: {
     retry,
     error,
     importing,
+    applying,
     setImporting,
     importMessage,
     removing,
