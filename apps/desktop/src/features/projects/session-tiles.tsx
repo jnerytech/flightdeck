@@ -386,9 +386,11 @@ export function SessionTiles(
             held.current = { key: rows[at]?.key as string, keys: rows.map((r) => r.key) };
         }}
         onBlur={(e) => {
-          // The focus went to another place of the page: nothing to keep. A tile that is removed leaves no target.
-          if (e.relatedTarget && !grid.current?.contains(e.relatedTarget as Node))
-            held.current = null;
+          // The focus left on purpose (to another place, or to the page background): nothing to keep.
+          // A tile that is removed is no longer in the page, and that is the case to keep.
+          const target = e.target as Node;
+          const away = e.relatedTarget && !grid.current?.contains(e.relatedTarget as Node);
+          if (away || (!e.relatedTarget && target.isConnected)) held.current = null;
         }}
       >
         {rows.map((row) => (
