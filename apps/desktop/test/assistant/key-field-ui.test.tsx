@@ -193,6 +193,24 @@ describe("key-field-ui: the focus follows the button that went away", () => {
   });
 });
 
+describe("key-field-ui: a removal the store refuses", () => {
+  test("the focus goes back to Remove, not to the page (#5118)", async () => {
+    await uncaught(async () => {
+      await mount({
+        deleteKey: () => {
+          throw { reason: "assistant_key_store" };
+        },
+      });
+      await settle(() => button("Remove") !== null);
+      await click(button("Remove"));
+      await click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Remove" }));
+      await settle(() => screen.queryByRole("alert") !== null);
+      await settle(() => screen.queryByRole("alertdialog") === null);
+      expect(focused(button("Remove"))).toBe(true);
+    });
+  });
+});
+
 describe("key-field-ui: a status that cannot be read", () => {
   test("says why and offers Try again, which reads the status again", async () => {
     await uncaught(async () => {
