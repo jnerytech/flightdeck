@@ -162,6 +162,28 @@ describe.each(["en", "pt-BR"] as const)("leaving the palette without a choice (%
     expect(closed).toEqual(["close"]);
   });
 
+  test("Enter that commits a composition does not submit the history search (#5264)", async () => {
+    mount(lang);
+    const field = screen.queryByLabelText(WORDS[lang].input) as HTMLInputElement;
+    let kept = true;
+    await act(async () => {
+      kept = fireEvent.keyDown(field, { key: "Enter", isComposing: true });
+    });
+    expect(kept).toBe(false);
+  });
+
+  test("Escape from a composition in a field behind the palette does not close it either (#5264)", async () => {
+    const { closed } = mount(lang);
+    await act(async () => {
+      fireEvent.keyDown(document.body, { key: "Escape", isComposing: true });
+    });
+    expect(closed).toEqual([]);
+    await act(async () => {
+      fireEvent.keyDown(document.body, { key: "Escape" });
+    });
+    expect(closed).toEqual(["close"]);
+  });
+
   test("a click on the page behind closes it and the focus goes back to what opened it", async () => {
     const { opener, closed } = mount(lang);
     await act(async () => {
