@@ -20,7 +20,8 @@ afterEach(async () => {
 
 // Issue #5139: Approve and Deny sit in the request box of a tile. The box leaves once the host resolves
 // the request, and a refused answer turns the buttons off while it travels: the focus fell to the page
-// either way. It goes to the tile, the tab stop that Alt+arrows move between.
+// either way. A taken answer leaves it on the tile, the tab stop that Alt+arrows move between; a refused
+// or failed one gives it back to the button that was pressed, so Enter tries again.
 const WORDS = {
   en: { approve: "Approve", deny: "Deny" },
   "pt-BR": { approve: "Aprovar", deny: "Negar" },
@@ -44,7 +45,7 @@ function Live(props: { store: InstanceType<typeof AppStore>; hostId: string; pro
 type Patch = { update(patch: object): void };
 
 /** One tile of a live session that waits on a plain request; the answer is what `answer` says. */
-async function open(lang: "en" | "pt-BR", answer: "taken" | "refused") {
+async function open(lang: "en" | "pt-BR", answer: "taken" | "refused" | "failed") {
   const d = makeDaemon(cleanups);
   const server = d.listen();
   const store = new AppStore(memoryPlatform(false, lang).platform, {
@@ -85,7 +86,13 @@ async function open(lang: "en" | "pt-BR", answer: "taken" | "refused") {
     });
   // The host's answer is the only thing faked: a taken one lets the request go, as the host's event does.
   store.respondTo = async () => {
-    if (answer === "refused") return { ok: false, reason: "host is busy" };
+    if (answer !== "taken") {
+      // A browser drops the focus of a button that turns off while the answer travels.
+      (document.activeElement as HTMLElement | null)?.blur();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      if (answer === "failed") throw new Error("socket closed");
+      return { ok: false, reason: "host is busy" };
+    }
     set({ ...waits, pending: [], items: [{ ...waits.items[0], resolution: "allow" }] });
     return { ok: true };
   };
@@ -101,8 +108,12 @@ describe("the focus after a tile's request is answered (#5139)", () => {
       ["approve", "taken"],
       ["deny", "taken"],
       ["approve", "refused"],
+      ["deny", "refused"],
+      ["approve", "failed"],
+      ["deny", "failed"],
     ] as const) {
-      test(`${lang}: ${button} (${answer}): the focus is on the tile, not the page`, async () => {
+      const where = answer === "taken" ? "the tile" : "the button again";
+      test(`${lang}: ${button} (${answer}): the focus is on ${where}, not the page`, async () => {
         await open(lang, answer);
         const tile = screen.getByRole("region", { name: "solo" });
         const press = within(tile).getByRole("button", { name: WORDS[lang][button] });
@@ -110,7 +121,8 @@ describe("the focus after a tile's request is answered (#5139)", () => {
         await act(async () => {
           fireEvent.click(press);
         });
-        expect(await settleMaybe(() => document.activeElement === tile, 2000)).toBe(true);
+        const target = answer === "taken" ? tile : press;
+        expect(await settleMaybe(() => document.activeElement === target, 2000)).toBe(true);
       });
     }
   }
