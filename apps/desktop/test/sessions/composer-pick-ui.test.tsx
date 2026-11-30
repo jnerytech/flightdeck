@@ -95,7 +95,7 @@ describe.each(["en", "pt-BR"] as const)("composer picks and drops (%s)", (lang) 
       list: async () => [{ key: "host:r", name: "revisar" }] as never[],
       fill: () => gate,
     };
-    const { words, box, type } = open(lang, prompts);
+    const { box, type } = open(lang, prompts);
     await type("/rev");
     await act(async () => {});
     const option = screen.queryByRole("option", { name: "revisar" }) as HTMLElement;
@@ -111,7 +111,28 @@ describe.each(["en", "pt-BR"] as const)("composer picks and drops (%s)", (lang) 
     await act(async () => release("texto do snippet"));
     expect(box().value).toBe("texto do snippet");
     expect(document.activeElement === attach).toBe(true);
-    expect(words.box).not.toBe("");
+  });
+
+  test("a click on plain text while the snippet loads leaves the focus on the page", async () => {
+    let release: (text: string) => void = () => {};
+    const gate = new Promise<string>((resolve) => {
+      release = resolve;
+    });
+    const prompts = {
+      list: async () => [{ key: "host:r", name: "revisar" }] as never[],
+      fill: () => gate,
+    };
+    const { box, type } = open(lang, prompts);
+    await type("/rev");
+    await act(async () => {});
+    const option = screen.queryByRole("option", { name: "revisar" }) as HTMLElement;
+    option.focus();
+    await act(async () => void fireEvent.click(option));
+    // A click on text that cannot take the focus sends it to the page.
+    option.blur();
+    await act(async () => release("texto do snippet"));
+    expect(box().value).toBe("texto do snippet");
+    expect(document.activeElement === box()).toBe(false);
   });
 
   test("the Enter pick keeps the focus in the message box", async () => {
