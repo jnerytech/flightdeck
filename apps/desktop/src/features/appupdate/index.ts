@@ -3,7 +3,7 @@
  * background, the install and the one on quit. Another domain imports from here, never a file inside.
  */
 
-export { type ReleaseNotesResult, releaseNotes } from "./release-notes.ts";
+export { RELEASES_PAGE, type ReleaseNotesResult, releaseNotes } from "./release-notes.ts";
 export {
   AppUpdateSlice,
   type AppUpdateState,

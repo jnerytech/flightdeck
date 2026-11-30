@@ -28,7 +28,7 @@ import { UI_RULES } from "./ui-risk.ts";
 import { WORKFLOW_RULES } from "./workflow-risk.ts";
 import { WORKTREE_RULES } from "./worktree-risk.ts";
 
-/** The rules of the `flightdeckd` verbs that change or send something, in the order `risk.ts` reads them. */
+/** The rules of the `flightdeckd` verbs that change or send something, in the order `dangerous-risk.ts` reads them. */
 export const FLIGHTDECK_VERB_RULES = [
   ...PROJECT_RULES,
   ...AGENTCFG_RULES,

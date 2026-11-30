@@ -360,11 +360,10 @@ export function WebhooksSection(props: Readonly<{ store: AppStore }>) {
                         </Inline>
                       }
                     />
-                    {results[target.id] && (
-                      <output className="block text-muted-foreground text-xs">
-                        {results[target.id]}
-                      </output>
-                    )}
+                    {/* Mounted empty and filled when a test ends, so a screen reader announces it (#5344). */}
+                    <output className="block text-muted-foreground text-xs empty:sr-only">
+                      {results[target.id] ?? ""}
+                    </output>
                   </Stack>
                 </li>
               ))}
