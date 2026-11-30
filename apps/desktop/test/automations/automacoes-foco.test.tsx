@@ -28,6 +28,10 @@ const WORDS = {
     save: "Save",
     cancel: "Cancel",
     name: "Automation name",
+    remove: (n: string) => `Delete ${n}`,
+    confirmRemove: "Delete",
+    saved: (n: string) => `Saved ${n}. It is off until you turn it on.`,
+    removed: (n: string) => `Removed ${n}`,
   },
   "pt-BR": {
     row: (n: string) => `Automação ${n}`,
@@ -41,6 +45,10 @@ const WORDS = {
     save: "Salvar",
     cancel: "Cancelar",
     name: "Nome da automação",
+    remove: (n: string) => `Excluir ${n}`,
+    confirmRemove: "Excluir",
+    saved: (n: string) => `${n} salva. Fica desligada até você ligar.`,
+    removed: (n: string) => `${n} excluída`,
   },
 } as const;
 
@@ -305,5 +313,39 @@ describe.each(["en", "pt-BR"] as const)("the Automations page, the keyboard focu
       300,
       "Cancel took the focus from the button that opened the form",
     );
+  });
+
+  /** The polite live region of the page: what a screen reader announces, and what a sighted person reads. */
+  const said = (text: string) =>
+    [...document.querySelectorAll("[aria-live=polite]")].some((el) => el.textContent === text);
+
+  test("a saved automation is announced, and the message goes when New is pressed (#5228)", async () => {
+    await saveFirstFrom(true);
+    expect(said(w.saved("first")), "Save closed the form and said nothing").toBe(true);
+    await act(async () => {
+      fireEvent.click(buttonOf(w.newOne) as HTMLElement);
+    });
+    expect(said(w.saved("first")), "an old answer stayed beside a new question").toBe(false);
+  });
+
+  test("a removed automation is announced, and a refused removal says nothing (#5228)", async () => {
+    let removal: unknown = null;
+    await page(lang, (type) => (type === "automation.remove" ? removal : lists(type)));
+    await settle(() => buttonOf(w.remove("nightly")) !== null);
+    const remove = async () => {
+      await act(async () => {
+        fireEvent.click(buttonOf(w.remove("nightly")) as HTMLElement);
+      });
+      await act(async () => {
+        fireEvent.click(buttonOf(w.confirmRemove) as HTMLElement);
+      });
+    };
+    await remove();
+    await settle(() => !(buttonOf(w.remove("nightly")) as HTMLButtonElement).disabled);
+    expect(said(w.removed("nightly")), "a refused removal said it went").toBe(false);
+    removal = { automations: [] };
+    await remove();
+    await settleMaybe(() => said(w.removed("nightly")), 1500);
+    expect(said(w.removed("nightly")), "a removal went and said nothing").toBe(true);
   });
 });
