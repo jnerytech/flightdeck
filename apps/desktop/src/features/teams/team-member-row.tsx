@@ -99,11 +99,15 @@ export function TeamMemberRow(
             {t(member.role === "coordinator" ? "teamsUi.coordinator" : "teamsUi.worker")}
           </Badge>
           {member.persona && (
-            <Badge variant="outline">
+            <Badge variant="outline" className="wrap-badge">
               {listed?.find((p) => p.id === member.persona)?.name ?? member.persona}
             </Badge>
           )}
-          {member.model && <Badge variant="outline">{member.model}</Badge>}
+          {member.model && (
+            <Badge variant="outline" className="wrap-badge">
+              {member.model}
+            </Badge>
+          )}
         </div>
         <div data-slot="member-end" className="member-end">
           {member.sessionState ? (
