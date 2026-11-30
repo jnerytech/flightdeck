@@ -11,10 +11,11 @@ export function useComposerImages(enabled: boolean | undefined) {
   const [refusal, setRefusal] = useState<ImageRefusal | null>(null);
   const attach = async (files: File[]) => {
     const images = files.filter((file) => file.type.startsWith("image/"));
-    if (!enabled || images.length === 0) return;
+    if (!enabled || files.length === 0) return;
     let have = attached.length;
     const taken: SessionImage[] = [];
-    let turned: ImageRefusal | null = null;
+    // A file that is no image at all (a PDF) is turned away as a wrong type, like an unsupported image (#5274).
+    let turned: ImageRefusal | null = images.length < files.length ? "type" : null;
     await inSequence(images, async (file) => {
       const why = refuseImage(file, have);
       if (why) turned = why;

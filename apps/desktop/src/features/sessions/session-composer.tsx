@@ -367,7 +367,8 @@ export function SessionComposer(props: Readonly<SessionComposerProps>) {
       {picking &&
         props.pickPath?.((path) => {
           setPicking(false);
-          if (path) setText((before) => `${before}@${path} `);
+          // A mention after a word needs a space of its own, or it reads as part of the word (#5273).
+          if (path) setText((before) => `${before}${/\S$/.test(before) ? " " : ""}@${path} `);
           box.current?.focus();
         })}
     </>
