@@ -297,6 +297,31 @@ describe("host-health-ui: one section for the dependencies and the doctor", () =
       ["en", "Turn on start at boot", "Turn it on"],
       ["pt-BR", "Ligar início no boot", "Ligar"],
     ] as const)(
+      "Check again takes the old refusal away (%s, #5321)",
+      async (lang, turnOnName, confirmName) => {
+        const { view, store } = setup({
+          lang,
+          deps: missingService,
+          features: ["serviceInstall"],
+          refuse: { code: "refused", message: "the unit directory is read-only" },
+        });
+        render(view);
+        await act(async () => void fireEvent.click(byName(turnOnName) as HTMLElement));
+        const dialog = screen.queryByRole("alertdialog");
+        const confirm = dialog ? within(dialog).queryByRole("button", { name: confirmName }) : null;
+        await act(async () => void (confirm && fireEvent.click(confirm)));
+        expect(screen.queryByRole("alert")).not.toBeNull();
+        await act(
+          async () => void fireEvent.click(byName(store.i18n.t("hostDeps.check")) as HTMLElement),
+        );
+        expect(screen.queryByRole("alert") === null).toBe(true); // NOSONAR: the boolean keeps a DOM node out of the failure diff
+      },
+    );
+
+    test.each([
+      ["en", "Turn on start at boot", "Turn it on"],
+      ["pt-BR", "Ligar início no boot", "Ligar"],
+    ] as const)(
       "while the install is out the row action is off, so a second press sends nothing (%s, #5321)",
       async (lang, turnOnName, confirmName) => {
         const { view, calls, release } = setup({
