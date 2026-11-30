@@ -130,3 +130,24 @@ describe("the budgets form keeps the focus and says what it did", () => {
     });
   }
 });
+
+describe("limitErrorOf accuses only a limit that more typing cannot fix (#5392)", () => {
+  test("a quota share: above 100 and negative are flagged, an empty or a half-typed one is not", async () => {
+    const { EMPTY, limitErrorOf } = await import("../../src/features/costs/domain/budget-draft.ts");
+    const t = translator("en");
+    const share = (limitPct: string) => limitErrorOf({ ...EMPTY, unit: "five_hour", limitPct }, t);
+    expect({
+      empty: share(""),
+      halfTyped: share("0"),
+      inRange: share("50"),
+      above: share("120"),
+      negative: share("-1"),
+    }).toEqual({
+      empty: null,
+      halfTyped: null,
+      inRange: null,
+      above: t("budgetsUi.pctNeeded"),
+      negative: t("budgetsUi.pctNeeded"),
+    });
+  });
+});
