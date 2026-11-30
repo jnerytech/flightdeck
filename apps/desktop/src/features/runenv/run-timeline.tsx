@@ -166,19 +166,32 @@ export function RunTimeline(
     const id = setInterval(rerender, 1000);
     return () => clearInterval(id);
   }, [ticking]);
+  const title = t("runUi.title", {
+    name: run.workflowName,
+    status: t(`runUi.status.${run.status}` as Key),
+  });
+  // The title changes when the host pushes a new status: a person who waits on the run hears it (#5410).
+  // A run that is already over when the card opens says nothing, and neither does another run
+  // that takes the same place. The text is the current title, so a language switch never leaves
+  // the old one behind.
+  const [changed, setChanged] = useState(false);
+  const shown = useRef({ id: run.id, status: run.status });
+  useEffect(() => {
+    if (shown.current.id !== run.id) setChanged(false);
+    else if (shown.current.status !== run.status) setChanged(true);
+    shown.current = { id: run.id, status: run.status };
+  }, [run.id, run.status]);
   return (
-    <section aria-label={t("runUi.run")} className="flex flex-col gap-3">
+    <section aria-label={t("runUi.run")} className="relative flex flex-col gap-3">
       <h3
         data-run-title
         // Where the focus lands once the gate it was on is answered: from code, never the Tab key.
         tabIndex={-1}
         className="font-semibold text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        {t("runUi.title", {
-          name: run.workflowName,
-          status: t(`runUi.status.${run.status}` as Key),
-        })}
+        {title}
       </h3>
+      <output className="sr-only">{changed ? title : ""}</output>
       {typeof props.costUsd === "number" && (
         <p className="text-muted-foreground text-xs">
           {t("runUi.costLine")}{" "}
