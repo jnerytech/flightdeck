@@ -135,6 +135,9 @@ export function HostWorktrees(props: Readonly<{ store: AppStore; host: HostView 
     (d) => d.totalBytes > 0 && d.freeBytes / d.totalBytes < LOW_DISK,
   );
   const count = all.length;
+  let emptyText = "";
+  if (count === 0) emptyText = t("worktrees.empty");
+  else if (shown.length === 0) emptyText = t("worktrees.noMatch");
   let removeLabel = t("worktrees.remove", { n: chosen.length });
   if (chosen.length === 0) removeLabel = t("worktrees.removeNone");
   else if (chosen.length === 1) removeLabel = t("worktrees.removeOne");
@@ -287,82 +290,75 @@ export function HostWorktrees(props: Readonly<{ store: AppStore; host: HostView 
                   </select>
                 </label>
               </fieldset>
-              {count === 0 ? (
-                <p className="text-muted-foreground text-sm">{t("worktrees.empty")}</p>
-              ) : (
+              {/* In the page empty, and filled when the list has nothing to show, so a screen reader hears it (#5380).
+              A filter can hide every row: the select buttons and the list would sit over nothing. */}
+              <output className="text-muted-foreground text-sm empty:sr-only">{emptyText}</output>
+              {shown.length > 0 && (
                 <>
-                  {shown.length === 0 ? (
-                    // A filter can hide every row: the select buttons and the list would sit over nothing.
-                    <p className="text-muted-foreground text-sm">{t("worktrees.noMatch")}</p>
-                  ) : (
-                    <>
-                      <div className="flex flex-wrap gap-2">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() =>
-                            setPicked(removable.filter((i) => i.suggested).map((i) => i.path))
-                          }
-                        >
-                          {t("worktrees.selectSuggested")}
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => setPicked(removable.map((i) => i.path))}
-                        >
-                          {t("worktrees.selectAll")}
-                        </Button>
-                      </div>
-                      <ul className="flex flex-col">
-                        {shown.map((item) => (
-                          <Row
-                            key={item.path}
-                            item={item}
-                            t={t}
-                            lang={lang}
-                            checked={picked.includes(item.path)}
-                            onToggle={() => toggle(item.path)}
-                          />
-                        ))}
-                      </ul>
-                      {/* The reason is a line of the panel, not ActionButton's box hung off the button: at 390 px
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        setPicked(removable.filter((i) => i.suggested).map((i) => i.path))
+                      }
+                    >
+                      {t("worktrees.selectSuggested")}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setPicked(removable.map((i) => i.path))}
+                    >
+                      {t("worktrees.selectAll")}
+                    </Button>
+                  </div>
+                  <ul className="flex flex-col">
+                    {shown.map((item) => (
+                      <Row
+                        key={item.path}
+                        item={item}
+                        t={t}
+                        lang={lang}
+                        checked={picked.includes(item.path)}
+                        onToggle={() => toggle(item.path)}
+                      />
+                    ))}
+                  </ul>
+                  {/* The reason is a line of the panel, not ActionButton's box hung off the button: at 390 px
                       that box covered the next group (#3999, as #3862 for the host overview). */}
-                      <ActionButton
-                        ref={removeButton}
-                        variant="destructive"
-                        size="sm"
-                        className="self-start"
-                        disabled={chosen.length === 0 || removing}
-                        aria-describedby={chosen.length === 0 ? reasonId : undefined}
-                        onClick={() => {
-                          confirmed.current = false;
-                          setConfirming(true);
-                        }}
-                      >
-                        {removeLabel}
-                      </ActionButton>
-                      {chosen.length === 0 && (
-                        <p id={reasonId} className="text-muted-foreground text-xs">
-                          {t("worktrees.removeNeeds")}
-                        </p>
-                      )}
-                    </>
+                  <ActionButton
+                    ref={removeButton}
+                    variant="destructive"
+                    size="sm"
+                    className="self-start"
+                    disabled={chosen.length === 0 || removing}
+                    aria-describedby={chosen.length === 0 ? reasonId : undefined}
+                    onClick={() => {
+                      confirmed.current = false;
+                      setConfirming(true);
+                    }}
+                  >
+                    {removeLabel}
+                  </ActionButton>
+                  {chosen.length === 0 && (
+                    <p id={reasonId} className="text-muted-foreground text-xs">
+                      {t("worktrees.removeNeeds")}
+                    </p>
                   )}
                 </>
               )}
             </>
           )}
-          {notice.length > 0 && (
-            <output className="flex flex-col gap-1 text-sm">
-              {notice.map((line) => (
-                // A host message may name a long path with no break point (#4876).
-                <span key={line} className="break-words">
-                  {line}
-                </span>
-              ))}
-            </output>
-          )}
+          {/* In the page empty, so what a removal did is announced when it fills in (#5381). */}
+          <output className="flex flex-col gap-1 text-sm empty:sr-only">
+            {notice.map((line) => (
+              // A host message may name a long path with no break point (#4876).
+              <span key={line} className="break-words">
+                {line}
+              </span>
+            ))}
+          </output>
           {confirming && (
             <ConfirmDialog
               message={t("worktrees.confirm", {
