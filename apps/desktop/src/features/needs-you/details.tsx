@@ -1,8 +1,8 @@
-import type { ReactNode, RefObject } from "react";
+import { type ReactNode, type RefObject, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ApprovalCard, GateText } from "@/features/permissions/ui.ts";
 import { CONTINUATION, type Finish } from "@/features/sessions/index.ts";
-import { ActionButton } from "@/shared/feedback/index.ts";
+import { ActionButton, InlineNotice } from "@/shared/feedback/index.ts";
 import { Inline, Stack } from "@/shared/layout/index.ts";
 import { formatAgo } from "../../i18n/format.ts";
 import type { Key, T } from "../../i18n/index.ts";
@@ -107,15 +107,27 @@ function WatchDetail(
 function LoopDetail(props: Readonly<{ alert: LoopAlert; store: AppStore }>) {
   const { alert, store } = props;
   const { t } = store.i18n;
+  // The host refused (or could not be read): said next to the button, which can be pressed again (#5216).
+  const [refused, setRefused] = useState(false);
+  const release = async () => {
+    setRefused(false);
+    const done = await store.messaging.releasePair(alert.hostId, loopPairKey(alert));
+    if (!done) setRefused(true);
+  };
   return (
     <DetailColumn>
       <h2 className="font-semibold text-base">{t("needsYou.loopTitle")}</h2>
       <p className="break-words text-sm">{alert.message}</p>
       <div>
-        <Button onClick={() => void store.messaging.releasePair(alert.hostId, loopPairKey(alert))}>
-          {t("needsYou.release")}
-        </Button>
+        <ActionButton onClick={release}>{t("needsYou.release")}</ActionButton>
       </div>
+      {refused && (
+        <InlineNotice tone="error">
+          {t("messagingRulesUi.releaseFailed", {
+            pair: t("messagingRulesUi.pair", { a: alert.from, b: alert.to }),
+          })}
+        </InlineNotice>
+      )}
     </DetailColumn>
   );
 }
@@ -309,7 +321,14 @@ export function Detail(
   if (chosen.kind === "quiet")
     return <QuietDetail alert={chosen.alert} store={store} go={go} onActed={props.onQuietActed} />;
   if (chosen.kind === "watch") return <WatchDetail alert={chosen.alert} store={store} go={go} />;
-  if (chosen.kind === "loop") return <LoopDetail alert={chosen.alert} store={store} />;
+  if (chosen.kind === "loop")
+    return (
+      <LoopDetail
+        key={`${chosen.alert.hostId}/${loopPairKey(chosen.alert)}`}
+        alert={chosen.alert}
+        store={store}
+      />
+    );
   if (chosen.kind === "finished")
     return <FinishedDetail finish={chosen.finish} store={store} go={go} />;
   return (
