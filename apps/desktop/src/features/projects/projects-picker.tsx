@@ -67,11 +67,19 @@ export function ProjectsPicker(
       {!board && (
         <ul aria-label={t("projectsUi.list")} className="flex flex-col">
           {projects.map((project) => (
-            <li key={project.id} className="flex items-center gap-3">
-              <Button variant="ghost" onClick={() => props.onOpenWorkflows(project)}>
-                {t("projectsUi.workflows", { name: project.name })}
-              </Button>
-              <span className="text-muted-foreground text-xs">{`${project.path} · ${project.baseBranch}`}</span>
+            <li key={project.id}>
+              <div data-slot="project-head" className="project-head">
+                <Button
+                  variant="ghost"
+                  className="wrap-button"
+                  onClick={() => props.onOpenWorkflows(project)}
+                >
+                  {t("projectsUi.workflows", { name: project.name })}
+                </Button>
+                <span data-slot="project-path" className="project-path">
+                  {`${project.path} · ${project.baseBranch}`}
+                </span>
+              </div>
             </li>
           ))}
         </ul>
