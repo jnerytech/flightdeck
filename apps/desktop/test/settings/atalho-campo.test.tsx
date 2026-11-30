@@ -168,12 +168,16 @@ describe.each(["en", "pt-BR"] as const)(
       act(async () => void fireEvent.change(field(), { target: { value: key } }));
     const saveButton = () =>
       within(region()).queryByRole("button", { name: /^(Save|Salvar)/ }) as HTMLButtonElement;
+    /** The person presses Save: the form submits, and the host answers later with the new saved key. */
+    const submit = () =>
+      act(async () => void fireEvent.submit(saveButton().closest("form") as HTMLFormElement));
 
     test("the focus on Save shortcut moves to the field when the saved key makes the button off", async () => {
       const { saveAs } = setup(language);
       await typeKey("Ctrl+Alt+G");
       expect(saveButton().disabled).toBe(false);
       saveButton().focus();
+      await submit();
       await act(async () => saveAs("Ctrl+Alt+G"));
       expect([saveButton().disabled, document.activeElement === field()]).toEqual([true, true]);
     });
@@ -184,11 +188,21 @@ describe.each(["en", "pt-BR"] as const)(
       saveButton().focus();
       const open = within(region()).queryByRole("button", { name: w.open }) as HTMLElement;
       open.focus();
+      await submit();
       await act(async () => saveAs("Ctrl+Alt+G"));
       expect([document.activeElement === open, document.activeElement === field()]).toEqual([
         true,
         false,
       ]);
+    });
+
+    test("a saved key that nobody pressed Save for (the settings load, another window) takes no focus", async () => {
+      const { saveAs } = setup(language);
+      await act(async () => saveAs("Ctrl+Alt+G"));
+      expect([
+        document.activeElement === document.body,
+        document.activeElement === field(),
+      ]).toEqual([true, false]);
     });
   },
 );
