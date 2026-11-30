@@ -292,4 +292,28 @@ describe("ArenaView", () => {
     };
     expect(found).toEqual({ column: true, label: true, notice: true, check: true, path: true });
   });
+
+  // The model is typed in the start form and the persona is named by a person: neither has spaces to break at (#5170).
+  for (const lang of ["en", "pt-BR"] as const) {
+    test(`${lang}: a long model and persona name wrap inside the variant's column (#5170)`, () => {
+      const model = `claude-${"x".repeat(60)}`;
+      const persona = `persona-${"y".repeat(60)}`;
+      const arena: Arena = {
+        cardId: "c1",
+        variants: [variant({ model, persona, effort: "high" })],
+      };
+      render(
+        <TContext.Provider value={translator(lang)}>
+          <ArenaView
+            arena={arena}
+            loadDiff={async () => null}
+            onChoose={() => {}}
+            personaName={(id) => id}
+          />
+        </TContext.Provider>,
+      );
+      const line = screen.queryByText((text) => text.includes(model));
+      expect(line?.className.includes("wrap-anywhere"), "the model line wraps anywhere").toBe(true);
+    });
+  }
 });

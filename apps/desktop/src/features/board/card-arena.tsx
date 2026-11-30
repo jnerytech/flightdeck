@@ -1,5 +1,5 @@
 import type { Arena, ArenaVariant, Card } from "@flightdeck/protocol";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { PersonaPicker } from "@/features/personas/ui.ts";
 import { useT } from "@/i18n/context";
@@ -33,6 +33,12 @@ export function CardArena(
   const [arena, setArena] = useState<Arena | null>(null);
   const [form, setForm] = useState(false);
   const [choosing, setChoosing] = useState<ArenaVariant | null>(null);
+  // The press that started or settled the arena removes the button that held the focus: the comparison
+  // (after Start) or the line naming the choice (after Choose) takes it, if nothing else has it (#5168).
+  const [chosen, setChosen] = useState<string | null>(null);
+  const landing = useRef<"comparison" | "chosen" | null>(null);
+  const comparison = useRef<HTMLElement>(null);
+  const chosenLine = useRef<HTMLDivElement>(null);
   // The comparison follows the card: again whenever it moves on while it has variants.
   const variants = card.arenaVariants ?? 0;
   // The variants run on their own and the card does not change with them: read the comparison
@@ -53,30 +59,50 @@ export function CardArena(
 
   const start = async (list: ArenaVariantInput[]) => {
     setForm(false);
-    const chosen = list.map(({ persona, ...rest }) => {
+    const picked = list.map(({ persona, ...rest }) => {
       const ref = persona ? store.personas.ref(persona) : null;
       return { ...rest, ...(ref ? { persona: ref } : {}) };
     });
-    setArena(await store.hostCommand(hostId, "card.startArena", { cardId, variants: chosen }));
+    const made = await store.hostCommand(hostId, "card.startArena", { cardId, variants: picked });
+    if (made) landing.current = "comparison";
+    setArena(made);
   };
 
   const choose = async () => {
     const variant = choosing;
     setChoosing(null);
     if (!variant) return;
-    const chosen = await store.hostCommand(hostId, "card.chooseVariant", {
+    const done = await store.hostCommand(hostId, "card.chooseVariant", {
       cardId,
       variantId: variant.id,
       confirm: true,
     });
-    if (chosen) setArena(null);
+    if (!done) return;
+    landing.current = "chosen";
+    setChosen(variant.label);
+    setArena(null);
   };
+  useLayoutEffect(() => {
+    const target = landing.current;
+    if (!target) return;
+    const lost = !document.activeElement || document.activeElement === document.body;
+    if (target === "comparison" ? arena : chosen !== null) {
+      landing.current = null;
+      if (lost) (target === "comparison" ? comparison : chosenLine).current?.focus();
+    }
+  }, [arena, chosen]);
 
   const startable =
     enabled && variants === 0 && !card.arenaOf && !card.worktreePath && !card.queued && !arena;
   return props.children({
     start: startable && (
-      <Button variant="outline" onClick={() => setForm(true)}>
+      <Button
+        variant="outline"
+        onClick={() => {
+          setChosen(null);
+          setForm(true);
+        }}
+      >
         {t("arenaUi.start")}
       </Button>
     ),
@@ -108,9 +134,20 @@ export function CardArena(
             onCancel={() => setChoosing(null)}
           />
         )}
+        {chosen !== null && !arena && (
+          <div
+            role="status"
+            ref={chosenLine}
+            tabIndex={-1}
+            className="rounded-sm text-sm focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            {t("arenaUi.chosen", { name: chosen })}
+          </div>
+        )}
         {arena && (
           <ArenaView
             arena={arena}
+            holder={comparison}
             loadDiff={(variantId) => store.hostCommand(hostId, "card.diff", { cardId: variantId })}
             onChoose={setChoosing}
             personaName={props.personaName}

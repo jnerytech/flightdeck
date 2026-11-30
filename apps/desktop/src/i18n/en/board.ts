@@ -336,6 +336,7 @@ export const board = {
     choose: "Choose variant {name}",
     chooseMessage:
       "Variant {name} becomes the card's work and carries on as a normal card. The other variants are stopped and removed.",
+    chosen: "Variant {name} chosen. The card carries on with it.",
     chooseConfirm: "Choose variant",
     diffLoading: "Loading the changes…",
     diffFailed: "Could not load the changes.",
