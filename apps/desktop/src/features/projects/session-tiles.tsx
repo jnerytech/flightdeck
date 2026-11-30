@@ -53,28 +53,39 @@ function TileRequest(
   const { busy, run } = useBusy();
   const summary = inputSummary(pending.input);
   const box = useRef<HTMLFieldSetElement>(null);
-  /** The focus was on a button of this box when the answer left: the box goes with the answer, or its buttons turn off (#5139). */
-  const hadFocus = useRef(false);
   const { tile } = props;
+  /** The button of this box that held the focus as the answer left, until the answer is settled (#5139). */
+  const pressed = useRef<HTMLElement | null>(null);
+  /** The host refused the answer, or it failed: the box stays and its buttons turn on again. */
+  const refused = useRef(false);
+  // Back from busy with the box still here: the answer was refused. A button that turned off lost the
+  // focus; it goes back to the one that was pressed, so Enter tries again. Approve may have taken it already.
+  useEffect(() => {
+    if (busy || !refused.current) return;
+    const button = pressed.current;
+    refused.current = false;
+    pressed.current = null;
+    if (button?.isConnected && focusLost()) button.focus();
+  }, [busy]);
   // The answer was taken: the host resolves the request and the box leaves, and the focus with it.
   useEffect(
     () => () => {
-      if (hadFocus.current && focusLost()) tile.current?.focus();
+      if (pressed.current && focusLost()) tile.current?.focus();
     },
     [tile],
   );
   const answer = (decision: "allow" | "deny", extra: { held?: boolean } = {}) => {
-    hadFocus.current = Boolean(box.current?.contains(document.activeElement));
+    const active = document.activeElement;
+    pressed.current = box.current?.contains(active) ? (active as HTMLElement) : null;
     run(async () => {
-      const result = await store.respondTo(hostId, pending.requestId, decision, extra);
-      // A refusal keeps the box, with its buttons off while the answer travelled.
-      if (result?.ok === false) {
-        if (hadFocus.current && (focusLost() || box.current?.contains(document.activeElement))) {
-          tile.current?.focus();
-        }
-        hadFocus.current = false;
+      try {
+        const result = await store.respondTo(hostId, pending.requestId, decision, extra);
+        refused.current = result?.ok === false;
+        return result;
+      } catch (error) {
+        refused.current = true;
+        throw error;
       }
-      return result;
     });
   };
   return (

@@ -88,8 +88,9 @@ async function open(lang: "en" | "pt-BR", answer: "taken" | "refused" | "failed"
   store.respondTo = async () => {
     if (answer !== "taken") {
       // A browser drops the focus of a button that turns off while the answer travels.
-      (document.activeElement as HTMLElement | null)?.blur();
-      await new Promise((resolve) => setTimeout(resolve, 20));
+      const held = document.activeElement as HTMLButtonElement | null;
+      held?.blur();
+      await settleMaybe(() => held?.disabled === true, 2000);
       if (answer === "failed") throw new Error("socket closed");
       return { ok: false, reason: "host is busy" };
     }
