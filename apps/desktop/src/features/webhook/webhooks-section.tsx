@@ -249,6 +249,8 @@ export function WebhooksSection(props: Readonly<{ store: AppStore }>) {
 
   const test = async (target: WebhookTarget) => {
     setTestingId(target.id);
+    // The last answer is not the state of the webhook while a new test is out (#5347).
+    setResults(({ [target.id]: _last, ...rest }) => rest);
     let result: { ok: boolean; httpStatus: number | null; at: string };
     try {
       result = await store.webhooks.test(target.id);
