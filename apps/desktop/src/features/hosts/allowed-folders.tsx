@@ -23,7 +23,9 @@ export function AllowedFolders(props: Readonly<{ store: AppStore; host: HostView
       <p className="text-muted-foreground text-xs">{t("hostPage.rootsHint")}</p>
       <ul aria-label={t("hostPage.rootsList")} className="flex flex-col gap-1 font-mono text-xs">
         {roots.map((root) => (
-          <li key={root}>{root}</li>
+          <li key={root} className="wrap-anywhere">
+            {root}
+          </li>
         ))}
       </ul>
       <FieldRow>
