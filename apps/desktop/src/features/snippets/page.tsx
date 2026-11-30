@@ -7,7 +7,7 @@ import { selectedClient, tagsFirst } from "@/features/clients/index.ts";
 import { useT } from "@/i18n/context";
 import { useStoreSlice } from "@/lib/use-store";
 import { ActionButton, ConfirmDialog } from "@/shared/feedback/index.ts";
-import { focusLost, useMinLoading } from "@/shared/hooks/index.ts";
+import { focusLost, useMinLoading, useRetryFocus } from "@/shared/hooks/index.ts";
 import {
   EmptyState,
   ErrorState,
@@ -51,6 +51,13 @@ export const SnippetsPage = memo(function SnippetsPage(props: {
     (h) => h.status === "online" && hasFeature(h.hostInfo?.features, "snippets", false),
   );
   const hostId = host?.id;
+  // The editor holds what the person typed: a host that goes away keeps it on screen, and its Save says why it cannot go (#5181).
+  const lastHost = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (hostId) lastHost.current = hostId;
+  }, [hostId]);
+  const editorHost = hostId ?? lastHost.current;
+  const retryFocus = useRetryFocus();
   const [project, setProject] = useState("");
   const [query, setQuery] = useState("");
   const [type, setType] = useState<"" | "command" | "prompt">("");
@@ -247,11 +254,11 @@ export const SnippetsPage = memo(function SnippetsPage(props: {
       {hostId && importing && (
         <HistoryImport store={store} hostId={hostId} onImported={() => void reload()} />
       )}
-      {hostId && editing !== null && (
+      {editorHost && editing !== null && (
         <SnippetEditor
           key={editing === "new" ? "new" : editing.id}
           store={store}
-          hostId={hostId}
+          hostId={editorHost}
           project={project === GLOBAL ? "" : project}
           snippet={editing === "new" ? null : editing}
           {...(clientTag ? { defaultTags: clientTag } : {})}
@@ -335,91 +342,94 @@ export const SnippetsPage = memo(function SnippetsPage(props: {
           )}
         </div>
       )}
-      {loading && <LoadingState label={t("snippets.loading")} />}
-      {failed && (
-        <ErrorState
-          message={t("snippets.loadFailed")}
-          retryLabel={t("snippets.retry")}
-          onRetry={() => {
-            // A retry shows the loading shape again, so the person sees it was taken.
-            setSnippets(null);
-            void reload();
-          }}
-        />
-      )}
-      {cards?.length === 0 && <EmptyState icon={SquareCode} {...emptyStateFor()} />}
-      {cards && cards.length > 0 && (
-        <ul ref={listRef} aria-label={t("snippets.list")} className="flex flex-col gap-2">
-          {ordered.map((snippet) => (
-            <li key={snippet.id} className="flex flex-col gap-2 rounded-lg border p-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <span data-name className="min-w-0 break-words font-medium">
-                  {snippet.name}
-                </span>
-                <span className="text-muted-foreground text-sm">
-                  {t(`snippets.kind.${snippet.type}`)}
-                </span>
-                <span className="rounded bg-muted px-1.5 text-xs">
-                  {t(`snippets.origin.${originOf(snippet)}`)}
-                </span>
-                {snippet.tags.map((tag) => (
-                  <span key={tag} className="min-w-0 break-words rounded bg-muted px-1.5 text-xs">
-                    {tag}
+      <div ref={retryFocus.holder}>
+        {loading && <LoadingState label={t("snippets.loading")} />}
+        {failed && (
+          <ErrorState
+            message={t("snippets.loadFailed")}
+            retryLabel={t("snippets.retry")}
+            onRetry={() => {
+              // A retry shows the loading shape again, so the person sees it was taken.
+              setSnippets(null);
+              // The pressed button leaves with the refusal: the focus goes to the new one, or into the list (#5180).
+              void retryFocus.retry(reload);
+            }}
+          />
+        )}
+        {cards?.length === 0 && <EmptyState icon={SquareCode} {...emptyStateFor()} />}
+        {cards && cards.length > 0 && (
+          <ul ref={listRef} aria-label={t("snippets.list")} className="flex flex-col gap-2">
+            {ordered.map((snippet) => (
+              <li key={snippet.id} className="flex flex-col gap-2 rounded-lg border p-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span data-name className="min-w-0 break-words font-medium">
+                    {snippet.name}
                   </span>
-                ))}
-              </div>
-              <p className="break-all font-mono text-muted-foreground text-sm">
-                {snippet.run ?? snippet.text}
-              </p>
-              <div className="flex gap-2">
-                <ActionButton
-                  variant="outline"
-                  size="sm"
-                  aria-label={t(snippet.favorite ? "snippets.unfavorite" : "snippets.favorite", {
-                    name: snippet.name,
-                  })}
-                  onClick={() => favorite(snippet)}
-                >
-                  <Star className={snippet.favorite ? "fill-current" : ""} aria-hidden />
-                </ActionButton>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  aria-label={t("snippets.useFor", { name: snippet.name })}
-                  onClick={() =>
-                    store.snippets.choose({
-                      hostId: snippet.scope === "global" ? null : (hostId ?? null),
-                      snippetId: snippet.id,
-                      snippet,
-                    })
-                  }
-                >
-                  {t("snippets.useSnippet")}
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  aria-label={t("snippets.editFor", { name: snippet.name })}
-                  data-edit={snippet.id}
-                  onClick={() => setEditing(snippet)}
-                >
-                  {t("snippets.edit")}
-                </Button>
-                <ActionButton
-                  variant="outline"
-                  size="sm"
-                  aria-label={t("snippets.removeFor", { name: snippet.name })}
-                  data-remove={snippet.id}
-                  pending={removingNow === snippet.id}
-                  onClick={() => setRemoving(snippet)}
-                >
-                  {t("snippets.remove")}
-                </ActionButton>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
+                  <span className="text-muted-foreground text-sm">
+                    {t(`snippets.kind.${snippet.type}`)}
+                  </span>
+                  <span className="rounded bg-muted px-1.5 text-xs">
+                    {t(`snippets.origin.${originOf(snippet)}`)}
+                  </span>
+                  {snippet.tags.map((tag) => (
+                    <span key={tag} className="min-w-0 break-words rounded bg-muted px-1.5 text-xs">
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+                <p className="break-all font-mono text-muted-foreground text-sm">
+                  {snippet.run ?? snippet.text}
+                </p>
+                <div className="flex gap-2">
+                  <ActionButton
+                    variant="outline"
+                    size="sm"
+                    aria-label={t(snippet.favorite ? "snippets.unfavorite" : "snippets.favorite", {
+                      name: snippet.name,
+                    })}
+                    onClick={() => favorite(snippet)}
+                  >
+                    <Star className={snippet.favorite ? "fill-current" : ""} aria-hidden />
+                  </ActionButton>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    aria-label={t("snippets.useFor", { name: snippet.name })}
+                    onClick={() =>
+                      store.snippets.choose({
+                        hostId: snippet.scope === "global" ? null : (hostId ?? null),
+                        snippetId: snippet.id,
+                        snippet,
+                      })
+                    }
+                  >
+                    {t("snippets.useSnippet")}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    aria-label={t("snippets.editFor", { name: snippet.name })}
+                    data-edit={snippet.id}
+                    onClick={() => setEditing(snippet)}
+                  >
+                    {t("snippets.edit")}
+                  </Button>
+                  <ActionButton
+                    variant="outline"
+                    size="sm"
+                    aria-label={t("snippets.removeFor", { name: snippet.name })}
+                    data-remove={snippet.id}
+                    pending={removingNow === snippet.id}
+                    onClick={() => setRemoving(snippet)}
+                  >
+                    {t("snippets.remove")}
+                  </ActionButton>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
       {removing && (
         <ConfirmDialog
           message={t("snippets.removeMessage", { name: removing.name })}
