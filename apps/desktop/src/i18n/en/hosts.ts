@@ -465,6 +465,8 @@ export const hosts = {
     unauthorized: "The host refused the token. Pair this host again.",
     pairLabel: "New pairing link or token",
     pairGone: "That host is no longer in the list.",
+    pairNotSaved:
+      "The new token could not be saved on this computer, so the host keeps the old one. Unlock or fix the system credential store and try again.",
     pairTesting: "Testing…",
     pairAgain: "Pair again",
     refused: "Nothing answered at {url}. The daemon is probably not running.",
