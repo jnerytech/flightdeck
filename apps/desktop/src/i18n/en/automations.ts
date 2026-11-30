@@ -189,6 +189,9 @@ export const automations = {
     editButton: "Edit",
     remove: "Remove {name}",
     removeButton: "Remove",
+    trustDone: "{name} trusted",
+    saveDone: "Saved {name}",
+    removeDone: "Removed {name}",
     removeMessage: "Remove the action {name}? Its runs stay in the history.",
     form: {
       newTitle: "New action",

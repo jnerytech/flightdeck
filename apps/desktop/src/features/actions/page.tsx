@@ -124,6 +124,8 @@ export function ActionsPage(
   const loading = useMinLoading(actions === null && !loadFailed);
   /** Why the last Remove, Trust or Runs was refused (#4986): the toast's retry would drop the answer. */
   const [refused, setRefused] = useState<string | null>(null);
+  /** What the last Trust, Save or Remove did, said by an `output` that is in the page from the start (#5466). */
+  const [done, setDone] = useState<string | null>(null);
   /** The row a removal hands the focus to (`source:name`), or none for the New action button (#4987). */
   const landing = useRef<{ key: string | null } | null>(null);
   const newButton = useRef<HTMLButtonElement>(null);
@@ -137,6 +139,12 @@ export function ActionsPage(
     );
     (row?.querySelector("button") ?? newButton.current)?.focus();
   });
+
+  /** Opens the form with the last result emptied, so a second save of the same action is said again. */
+  const openForm = (what: ActionInfo | "new") => {
+    setDone(null);
+    setEditing(what);
+  };
 
   const load = useCallback(async () => {
     // A retry shows the loading shape again, so the person sees it was taken.
@@ -171,6 +179,7 @@ export function ActionsPage(
   const remove = async (action: ActionInfo) => {
     setRemoving(null);
     setRefused(null);
+    setDone(null);
     const result = await store.hostRequest(hostId, "actions.remove", {
       projectId,
       name: action.name,
@@ -182,10 +191,12 @@ export function ActionsPage(
     landing.current = { key: next ? `${next.source}:${next.name}` : null };
     setActions(result.data.actions);
     setErrors(problemsOf(result.data, t));
+    setDone(t("actionsUi.removeDone", { name: action.name }));
   };
   const trust = async (action: ActionInfo) => {
     setTrusting(null);
     setRefused(null);
+    setDone(null);
     const result = await store.hostRequest(hostId, "actions.trust", {
       projectId,
       name: action.name,
@@ -200,13 +211,14 @@ export function ActionsPage(
         a.name === updated.name && a.source === updated.source ? updated : a,
       ),
     );
+    setDone(t("actionsUi.trustDone", { name: updated.name }));
   };
 
   return (
     <Page
       title={t("actionsUi.title", { project: props.projectName })}
       actions={
-        <Button ref={newButton} size="sm" onClick={() => setEditing("new")}>
+        <Button ref={newButton} size="sm" onClick={() => openForm("new")}>
           <Plus aria-hidden="true" />
           {t("actionsUi.new")}
         </Button>
@@ -228,13 +240,19 @@ export function ActionsPage(
           />
         )}
         {refused && <InlineNotice tone="error">{refused}</InlineNotice>}
-        {actions?.length === 0 && (
-          <EmptyState
-            icon={Terminal}
-            title={t("actionsUi.empty")}
-            action={<Button onClick={() => setEditing("new")}>{t("actionsUi.emptyAction")}</Button>}
-          />
-        )}
+        <output data-slot="actions-result" className="sr-only">
+          {done}
+        </output>
+        {/* In the page from the first render, so what fills it after the load is announced (#5465). */}
+        <output data-slot="actions-empty" className="empty:sr-only">
+          {actions?.length === 0 && (
+            <EmptyState
+              icon={Terminal}
+              title={t("actionsUi.empty")}
+              action={<Button onClick={() => openForm("new")}>{t("actionsUi.emptyAction")}</Button>}
+            />
+          )}
+        </output>
         {errors.length > 0 && (
           // An alert: what a remove or a save leaves in the file is announced as it appears.
           <section role="alert">
@@ -313,7 +331,7 @@ export function ActionsPage(
                       variant="ghost"
                       size="sm"
                       aria-label={t("actionsUi.edit", { name: action.name })}
-                      onClick={() => setEditing(action)}
+                      onClick={() => openForm(action)}
                     >
                       {t("actionsUi.editButton")}
                     </Button>
@@ -368,6 +386,7 @@ export function ActionsPage(
           onSaved={(saved) => {
             setEditing(null);
             setRefused(null);
+            setDone(t("actionsUi.saveDone", { name: saved.name }));
             // A new action may have been opened from the empty state's button, gone by now (#5196): the saved row
             // takes the focus. An edit keeps its Edit button, which the dialog gives the focus back to.
             if (editing === "new") landing.current = { key: `${saved.source}:${saved.name}` };
