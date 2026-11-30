@@ -104,7 +104,7 @@ function VariantColumn(
         {variant.queued && <Badge variant="outline">{t("arenaUi.queued")}</Badge>}
         {variant.sessionStatus && <StatusBadge status={variant.sessionStatus} />}
       </div>
-      <p className="text-muted-foreground text-xs">
+      <p className="wrap-anywhere text-muted-foreground text-xs">
         {variant.model ?? t("arenaUi.modelDefault")}
         {variant.effort && ` · ${t("arenaUi.effortValue", { effort: variant.effort })}`}
         {variant.persona &&
