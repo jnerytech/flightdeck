@@ -161,6 +161,19 @@ describe("tree-cap-ui: the filter field (issue #689)", () => {
     expect((field() as HTMLInputElement | null)?.value).toBe("");
     expect(projectsOnTree()).toEqual(["h", "g", "f", "e", "d"]);
   });
+
+  test("an Escape that belongs to an input-method composition leaves the filter alone (#5304)", async () => {
+    render(setup(EIGHT).view());
+    await type("a");
+    await act(async () => {
+      fireEvent.keyDown(field() as HTMLElement, { key: "Escape", isComposing: true });
+      fireEvent.keyDown(field() as HTMLElement, { key: "Escape", keyCode: 229 });
+    });
+    expect({ typed: (field() as HTMLInputElement | null)?.value, rows: projectsOnTree() }).toEqual({
+      typed: "a",
+      rows: ["a"],
+    });
+  });
 });
 
 describe("tree-cap-ui: the fold at the start (issue #689)", () => {

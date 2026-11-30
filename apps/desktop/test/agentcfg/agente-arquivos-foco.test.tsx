@@ -241,6 +241,17 @@ describe.each(["en", "pt-BR"] as const)(
       });
     });
 
+    test("an Escape that belongs to an input-method composition leaves the name form open (#5304)", async () => {
+      const w = await mount(lang);
+      await press(w.add);
+      await edit(w.agentName, "draft");
+      await act(async () => {
+        fireEvent.keyDown(field(w.agentName) as HTMLElement, { key: "Escape", isComposing: true });
+        fireEvent.keyDown(field(w.agentName) as HTMLElement, { key: "Escape", keyCode: 229 });
+      });
+      expect(field(w.agentName)?.value).toBe("draft");
+    });
+
     test("Escape in the name field closes the form like Cancel and reaches no parent", async () => {
       const w = await mount(lang);
       let reached = false;

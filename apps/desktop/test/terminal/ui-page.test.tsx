@@ -344,6 +344,21 @@ describe("terminal-ui: the terminal screen", () => {
     expect(path).toEqual(["Selecionar tudo", "Colar", "Colar"]);
   });
 
+  test("an Esc that belongs to an input-method composition leaves the menu open (#5304)", async () => {
+    const { x } = await setup();
+    const menu = await openMenu(x, true);
+    const before = x.focuses();
+    await act(async () => {
+      const target = document.activeElement ?? menu;
+      fireEvent.keyDown(target, { key: "Escape", isComposing: true });
+      fireEvent.keyDown(target, { key: "Escape", keyCode: 229 });
+    });
+    expect([
+      screen.queryByRole("menu", { name: "Terminal" }) !== null,
+      x.focuses() - before,
+    ]).toEqual([true, 0]);
+  });
+
   test("Esc closes the menu and gives the focus back to the terminal", async () => {
     const { x } = await setup();
     const menu = await openMenu(x, true);

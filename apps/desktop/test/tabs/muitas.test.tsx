@@ -261,6 +261,25 @@ describe("abas-muitas: with many tabs the strip stays readable", () => {
     expect(screen.queryByRole("listbox")).toBeNull();
   });
 
+  test("Enter and the arrows of an input-method composition pick and move nothing (#5304)", async () => {
+    const { store } = await openList();
+    const field = screen.queryByRole("combobox", { name: "Filtrar abas" }) as HTMLElement;
+    const before = store.tabs.active.router.current.name;
+    await act(async () => {
+      fireEvent.change(field, { target: { value: "deploy" } });
+    });
+    await act(async () => {
+      for (const flag of [{ isComposing: true }, { keyCode: 229 }]) {
+        fireEvent.keyDown(field, { key: "Enter", ...flag });
+        fireEvent.keyDown(field, { key: "ArrowDown", ...flag });
+      }
+    });
+    expect({
+      route: store.tabs.active.router.current.name,
+      open: screen.queryByRole("listbox") !== null,
+    }).toEqual({ route: before, open: true });
+  });
+
   test("a row's close button and Delete on the highlighted row close that tab; the list stays (#576)", async () => {
     const { store } = await openList();
     const rows = screen.queryAllByRole("option");
