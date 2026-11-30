@@ -54,7 +54,7 @@ function Changes(props: Readonly<{ before: string; after: string; t: T }>) {
   return (
     <fieldset
       aria-label={t("assistantWand.changes")}
-      className="min-w-0 whitespace-pre-wrap text-sm"
+      className="min-w-0 whitespace-pre-wrap wrap-anywhere text-sm"
     >
       {parts.map((part) => {
         if (part.kind === "add") return <ins key={part.key}>{part.text}</ins>;
@@ -196,7 +196,9 @@ function Preview({ wand, t, focusField }: PanelProps) {
           <>
             <Stack gap={1}>
               <span className="text-muted-foreground text-xs">{t("assistantWand.before")}</span>
-              <p className="whitespace-pre-wrap text-muted-foreground text-sm">{state.original}</p>
+              <p className="whitespace-pre-wrap wrap-anywhere text-muted-foreground text-sm">
+                {state.original}
+              </p>
             </Stack>
             <Stack gap={1}>
               <span className="text-muted-foreground text-xs">{t("assistantWand.after")}</span>
@@ -208,7 +210,7 @@ function Preview({ wand, t, focusField }: PanelProps) {
                   onChange={(event) => wand.setProposal(event.target.value)}
                 />
               ) : (
-                <p className="whitespace-pre-wrap text-sm">{state.proposal}</p>
+                <p className="whitespace-pre-wrap wrap-anywhere text-sm">{state.proposal}</p>
               )}
             </Stack>
           </>
