@@ -38,7 +38,12 @@ const serve = (mode: "ok" | "refuse") => {
 /** A roster over stand-ins: the order of what it did, and the secrets it kept. */
 function roster(
   hosts: Array<{ id: string; name: string; url: string }> = [],
-  options: { deleteRefused?: boolean; readRefused?: boolean; setRefused?: boolean } = {},
+  options: {
+    deleteRefused?: boolean;
+    readRefused?: boolean;
+    setRefused?: boolean;
+    persistRefused?: boolean;
+  } = {},
 ) {
   const log: string[] = [];
   const secrets = new Map<string, string>();
@@ -65,7 +70,10 @@ function roster(
       log.push(`list ${config.name}`);
       listed.push(config);
     },
-    persist: () => void log.push("persist"),
+    persist: () => {
+      log.push("persist");
+      if (options.persistRefused) throw new Error("storage full");
+    },
     connect: (config, token) => void log.push(`connect ${config.id} ${token}`),
     stop: (hostId) => void log.push(`stop ${hostId}`),
     markUnauthorized: (hostId) => void log.push(`unauthorized ${hostId}`),
@@ -118,6 +126,15 @@ describe("host roster (#1596)", () => {
       listed: 0,
       log: ["remember tok-4"],
     });
+  });
+
+  test("a failure after the token was saved is not reported as a token the store would not keep (#5093)", async () => {
+    const { slice, secrets } = roster([], { persistRefused: true });
+    const result = await slice.testAndAdd({ name: "ok", url: serve("ok"), token: "tok-6" }).then(
+      (answer) => ({ answer }),
+      (error: Error) => ({ threw: error.message }),
+    );
+    expect({ result, kept: secrets.size }).toEqual({ result: { threw: "storage full" }, kept: 1 });
   });
 
   test("a host that answers is added after the test, and one that refuses the token is not", async () => {
