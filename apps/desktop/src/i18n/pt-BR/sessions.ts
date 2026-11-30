@@ -104,6 +104,8 @@ export const sessions = {
     choose: "Escolha um pedido para ver os detalhes.",
     leftOne: "Resta 1",
     leftMany: "Restam {n}",
+    arrivedOne: "1 pedido espera por você",
+    arrivedMany: "{n} pedidos esperam por você",
     resize: "Redimensionar a lista",
     back: "Voltar à lista",
     loopTitle: "Laço pausado",
