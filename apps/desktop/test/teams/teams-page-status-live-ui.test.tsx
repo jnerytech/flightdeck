@@ -70,6 +70,7 @@ async function openPage(language: "en" | "pt-BR", withTeam: boolean, held?: Prom
 
 const status = () => document.querySelector("[data-slot='teams-status']");
 const said = () => status()?.textContent ?? null;
+const empty = () => document.querySelector("[data-slot='teams-empty']");
 
 describe.each(["en", "pt-BR"] as const)("teams page status line (%s)", (language) => {
   test("an empty output is in the page before the host answers", async () => {
@@ -78,17 +79,17 @@ describe.each(["en", "pt-BR"] as const)("teams page status line (%s)", (language
       release = resolve;
     });
     await openPage(language, false, held);
-    const before = [status()?.tagName, said()];
+    const before = [status()?.tagName, said(), empty()?.tagName, empty()?.textContent];
     await act(async () => {
       release();
     });
-    expect(before).toEqual(["OUTPUT", ""]);
+    expect(before).toEqual(["OUTPUT", "", "OUTPUT", ""]);
   });
 
   test("a host with no team says so in that output", async () => {
     const words = await openPage(language, false);
-    await settleMaybe(() => said() === words.empty, 3000);
-    expect(said()).toBe(words.empty);
+    await settleMaybe(() => empty()?.textContent?.includes(words.empty) === true, 3000);
+    expect(empty()?.textContent?.includes(words.empty)).toBe(true);
   });
 
   test("a deleted team's note is said by that output", async () => {
