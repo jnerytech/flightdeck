@@ -235,7 +235,8 @@ export const SnippetsPage = memo(function SnippetsPage(props: {
   };
   /** What a screen reader hears once a read ends: how many snippets, or that none was found: the visible empty state keeps the reason. A refusal speaks through its own alert (#5426). */
   const outcome = (): string => {
-    if (loading || failed || !cards) return "";
+    // No host and no Globals: nothing was asked, so there is no result to say.
+    if (loading || failed || !cards || (!hostId && project !== GLOBAL)) return "";
     return cards.length > 0 ? t("snippets.found", { n: cards.length }) : t("snippets.foundNone");
   };
   return (
