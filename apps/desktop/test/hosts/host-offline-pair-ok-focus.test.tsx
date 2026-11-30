@@ -27,7 +27,7 @@ const HOST = {
 const CONNECTING = { ...(HOST as object), status: "connecting" } as never;
 
 /** The banner of a host that turns to connecting once the try works, as the roster does. */
-function Page(props: Readonly<{ answer: string | null }>) {
+function Page(props: Readonly<{ answer: string | null; gate?: Promise<void> }>) {
   const [host, setHost] = useState(HOST);
   return (
     <>
@@ -38,6 +38,7 @@ function Page(props: Readonly<{ answer: string | null }>) {
         formatTime={() => ""}
         onCopy={async () => true}
         onPairAgain={async () => {
+          await props.gate;
           if (props.answer === null) setHost(CONNECTING);
           return props.answer;
         }}
@@ -48,10 +49,10 @@ function Page(props: Readonly<{ answer: string | null }>) {
 
 describe.each(["en", "pt-BR"] as const)("host-offline-pair-ok-focus (%s)", (lang) => {
   const t = translator(lang);
-  const open = async (answer: string | null) => {
+  const open = async (answer: string | null, gate?: Promise<void>) => {
     render(
       <TContext.Provider value={t}>
-        <Page answer={answer} />
+        <Page answer={answer} gate={gate} />
       </TContext.Provider>,
     );
     const field = screen.queryByLabelText(t("hostOffline.pairLabel")) as HTMLInputElement;
@@ -79,7 +80,9 @@ describe.each(["en", "pt-BR"] as const)("host-offline-pair-ok-focus (%s)", (lang
   });
 
   test("a try that works does not take the focus from a control the person moved to meanwhile", async () => {
-    await open(null);
+    // The host's answer is held until the person has moved on, so the order is fixed.
+    let answer = () => {};
+    await open(null, new Promise<void>((resolve) => (answer = resolve)));
     const elsewhere = screen.queryByRole("button", { name: "Elsewhere" }) as HTMLElement;
     const button = screen.queryByRole("button", {
       name: t("hostOffline.pairAgain"),
@@ -87,8 +90,9 @@ describe.each(["en", "pt-BR"] as const)("host-offline-pair-ok-focus (%s)", (lang
     await act(async () => {
       button.focus();
       fireEvent.click(button);
-      elsewhere.focus();
     });
+    elsewhere.focus();
+    await act(async () => answer());
     expect(document.activeElement === elsewhere).toBe(true);
   });
 
