@@ -50,11 +50,17 @@ const entry = (alias: string, exists = false): SshImportEntry => ({
   exists,
 });
 
-async function open(lang: "en" | "pt-BR", importEntries: SshImportEntry[], hold: string[] = []) {
+async function open(
+  lang: "en" | "pt-BR",
+  importEntries: SshImportEntry[],
+  hold: string[] = [],
+  refuse: string[] = [],
+) {
   const d = sshDaemon(cleanups, {
     targets: [sshTarget({ id: "t1", name: "vps" })],
     importEntries,
     hold,
+    refuse,
   });
   const store = new AppStore(memoryPlatform(false, lang).platform, { baseDelayMs: 60_000 });
   cleanups.push(() => store.dispose());
@@ -131,14 +137,38 @@ for (const lang of ["en", "pt-BR"] as const) {
       const { words } = await open(lang, [entry("web")]);
       await press(words.import);
       await settleMaybe(() => screen.queryByRole("button", { name: words.cancel }) !== null, 3000);
-      await press(words.cancel);
+      const cancel = screen.queryByRole("button", { name: words.cancel }) as HTMLElement;
       const other = document.querySelector<HTMLElement>("[data-new-target]");
-      other?.focus();
+      // The person is on New destination by the time the preview is gone: one step, so the effects see it.
+      await act(async () => {
+        fireEvent.click(cancel);
+        other?.focus();
+      });
       await uiIdle();
       expect({ import: onImport(words.import), other: document.activeElement === other }).toEqual({
         import: false,
         other: true,
       });
+    });
+
+    test("a refused read leaves Import ready and holding the focus (#5226)", async () => {
+      const { words } = await open(lang, [entry("web")], [], ["ssh.import.preview"]);
+      await press(words.import);
+      await settleMaybe(
+        () =>
+          screen.queryByRole("button", { name: words.import })?.getAttribute("aria-busy") !==
+          "true",
+        3000,
+      );
+      await uiIdle();
+      const button = screen.queryByRole("button", {
+        name: words.import,
+      }) as HTMLButtonElement | null;
+      expect({
+        ready: button !== null && !button.disabled,
+        focused: onImport(words.import),
+        preview: screen.queryByRole("button", { name: words.apply }) !== null,
+      }).toEqual({ ready: true, focused: true, preview: false });
     });
   });
 }
