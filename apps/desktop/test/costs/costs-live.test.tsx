@@ -30,7 +30,7 @@ type Lang = "en" | "pt-BR";
 let seq = 0;
 
 /** A daemon with costs and the app on the Costs screen; `days` are the days that have spend. */
-async function costsPage(lang: Lang, days: Array<{ day: string; cost: number }>) {
+async function costsPage(lang: Lang, days: Array<{ day: string; cost: number }>, refuse = false) {
   const d = makeDaemon(cleanups, { costs: true });
   for (const { day, cost } of days) {
     d.eventStore.db
@@ -48,6 +48,17 @@ async function costsPage(lang: Lang, days: Array<{ day: string; cost: number }>)
     day: utcDay,
   });
   cleanups.push(() => store.dispose());
+  if (refuse) {
+    const ask = store.hostCommand.bind(store);
+    (store as unknown as { hostCommand: unknown }).hostCommand = async (
+      hostId: string,
+      type: string,
+      payload: unknown,
+    ) =>
+      type === "costs.summary"
+        ? null
+        : (ask as (...a: unknown[]) => unknown)(hostId, type, payload);
+  }
   render(<App store={store} />);
   await act(async () => {
     await store.roster.add({ name: "alfa", url: server.url, token: TOKEN });
@@ -65,14 +76,20 @@ async function costsPage(lang: Lang, days: Array<{ day: string; cost: number }>)
 // reader person heard nothing. One always-present live region says what each read found.
 describe("the Costs page says what a read found (#5444)", () => {
   for (const lang of ["en", "pt-BR"] as const) {
-    test(`${lang}: a period with no cost is announced, and the region was there before the read`, async () => {
+    test(`${lang}: a period with no cost is announced, by a region that was on the page first`, async () => {
       const { t, live, said } = await costsPage(lang, []);
-      const before = live();
-      await settle(() => said() === t("costsUi.empty"));
+      await settle(() => live() !== null);
+      const region = live();
+      await settle(() => said() === t("costsUi.liveEmpty"));
+      expect(live() === region).toBe(true);
+      expect(said()).toBe(t("costsUi.liveEmpty"));
+    });
+
+    test(`${lang}: a host that refuses the read is not announced as a period with no cost`, async () => {
+      const { t, live, said } = await costsPage(lang, [], true);
+      await settle(() => screen.queryByText(t("costsUi.failed")) !== null);
       expect(live() !== null).toBe(true);
-      expect(said()).toBe(t("costsUi.empty"));
-      // The same node: a region added together with its text is not announced.
-      expect(before === null || before === live()).toBe(true);
+      expect(said()).toBe("");
     });
 
     test(`${lang}: switching to a period with more spend announces its total`, async () => {
