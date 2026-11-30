@@ -59,7 +59,7 @@ export function MaintenanceSection(props: Readonly<{ store: AppStore; hostId: st
   const backup = async () => {
     // The last outcome goes first, so a repeated one is announced again and a refusal leaves none.
     setResult(null);
-    const made = await store.hostCommand(hostId, "maintenance.backup", {});
+    const made = await store.hostCommand(hostId, "maintenance.backup", {}, { retry: false });
     // Status first, so the message and the new numbers show up together.
     await refresh();
     if (made) setResult(t("maintenance.backupDone", { path: made.path }));
@@ -70,7 +70,7 @@ export function MaintenanceSection(props: Readonly<{ store: AppStore; hostId: st
     if (!dryRun) setCleaning(true);
     let counts: PruneCounts | null;
     try {
-      counts = await store.hostCommand(hostId, "maintenance.prune", { dryRun });
+      counts = await store.hostCommand(hostId, "maintenance.prune", { dryRun }, { retry: false });
       await refresh();
     } finally {
       setCleaning(false);
@@ -140,7 +140,7 @@ export function MaintenanceSection(props: Readonly<{ store: AppStore; hostId: st
           noStatus
         )}
         {/* Always in the tree (empty, it takes no room but is not hidden), so a screen reader hears the outcome when it fills in. */}
-        <output className="block text-sm empty:sr-only">{result}</output>
+        <output className="block wrap-anywhere text-sm empty:sr-only">{result}</output>
         <Inline gap={2}>
           <ActionButton variant="outline" size="sm" onClick={() => backup()}>
             {t("maintenance.backup")}
