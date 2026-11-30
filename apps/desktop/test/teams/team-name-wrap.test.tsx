@@ -70,7 +70,11 @@ test("the notice that repeats a long team name wraps inside the card (#4618)", a
     () => screen.queryAllByRole("status").some((el) => el.textContent?.includes(NAME)),
     3000,
   );
-  const notice = screen.queryAllByRole("status").find((el) => el.textContent?.includes(NAME));
+  // The line sits in the card's output, which is the live region (#5449).
+  const notice = screen
+    .queryAllByRole("status")
+    .find((el) => el.textContent?.includes(NAME))
+    ?.querySelector("p");
   expect(
     notice?.className.split(/\s+/).includes("wrap-anywhere"),
     `the notice's classes are "${notice?.className}"`,

@@ -181,6 +181,7 @@ export const personas = {
       idle: "Ociosa",
       ended: "Encerrada",
     },
+    memberState: "{name}: {state}",
     noSessionYet: "Aguardando uma sessão",
     coordinator: "coordenadora",
     worker: "executora",

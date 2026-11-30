@@ -73,6 +73,8 @@ export function useTeamActions(
     if (!text.trim() || sending.current) return false;
     sending.current = true;
     setSendingNow(true);
+    // The line empties first, so the same counts a second time are announced again (#5449).
+    setNotice(null);
     try {
       const result = // The text stays in the field after a refusal, so the form's own button is the retry: a toast Retry would send it twice (#5243).
         await store.hostCommand(hostId, "teams.message", { team: team.id, text }, { retry: false });

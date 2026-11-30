@@ -124,12 +124,12 @@ describe("times-ui: the teams of a host", () => {
     await click("Mandar a todos", row("t1"));
     await settle(() =>
       /\d+ entregues/.test(
-        within(row("t1") as HTMLElement).queryByRole("status")?.textContent ?? "",
+        (row("t1") as HTMLElement).querySelector("[data-slot='team-result']")?.textContent ?? "",
       ),
     );
-    expect(within(row("t1") as HTMLElement).queryByRole("status")?.textContent).toMatch(
-      /\d+ entregues/,
-    );
+    expect(
+      (row("t1") as HTMLElement).querySelector("[data-slot='team-result']")?.textContent,
+    ).toMatch(/\d+ entregues/);
     const sent = await client.data<{ messages: Array<{ text: string; kind: string }> }>(
       "messages.list",
       {},
