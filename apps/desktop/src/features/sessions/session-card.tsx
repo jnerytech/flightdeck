@@ -76,7 +76,12 @@ export function SessionCard(
           {props.host}
         </span>
         {props.persona && (
-          <span className="shrink-0 rounded bg-muted px-1 text-foreground">{props.persona}</span>
+          <span
+            className="min-w-0 truncate rounded bg-muted px-1 text-foreground"
+            title={props.persona}
+          >
+            {props.persona}
+          </span>
         )}
         {props.asleep && (
           <span className="inline-flex shrink-0 items-center gap-1">

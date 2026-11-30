@@ -235,7 +235,10 @@ export function ProjectGroup(
                     </span>
                   )}
                   {row.persona && (
-                    <span className="shrink-0 rounded bg-muted px-1 text-xs">
+                    <span
+                      className="min-w-0 truncate rounded bg-muted px-1 text-xs"
+                      title={row.persona.name}
+                    >
                       {row.persona.name}
                     </span>
                   )}
