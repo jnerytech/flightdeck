@@ -227,7 +227,11 @@ function onTab(e: KeyboardEvent<HTMLInputElement>, k: KeyContext) {
 
 /** The keys of the text field: Alt+1…6, the arrows, Enter, Tab and Esc inside the actions. */
 function handleKey(e: KeyboardEvent<HTMLInputElement>, k: KeyContext) {
-  if (composing(e.nativeEvent)) return;
+  if (composing(e.nativeEvent)) {
+    // The Enter that commits a composition must not also submit the form around the field.
+    if (e.key === "Enter") e.preventDefault();
+    return;
+  }
   const alt = /^[1-6]$/.test(e.key) && e.altKey && k.emptyQuery && !k.inActions;
   if (alt) {
     // Alt+1…6 open the recent entries; nowhere outside the palette do they mean anything.
