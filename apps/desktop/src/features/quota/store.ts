@@ -1,5 +1,6 @@
 import type { QuotaState } from "@flightdeck/protocol";
-import type { Key, T } from "../../i18n/index.ts";
+import type { T } from "../../i18n/index.ts";
+import { windowName } from "./domain/quota.ts";
 import { QuotaNotices } from "./notices.ts";
 
 /** The plan quota's part of the app's state (#1596): each host's windows and its pause guard. */
@@ -76,8 +77,7 @@ export class QuotaSlice {
         continue;
       }
       const t = this.core.t();
-      const known = window.window === "five_hour" || window.window === "seven_day";
-      const label = known ? t(`quota.windows.${window.window}` as Key) : window.window;
+      const label = windowName(t, window.window);
       const percent = Math.round((window.utilization ?? 0) * 100);
       // A rejected window the host gave no use for has no percent to tell (#4304).
       const refused = window.status === "rejected" && window.utilization === null;

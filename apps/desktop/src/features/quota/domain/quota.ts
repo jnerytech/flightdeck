@@ -5,6 +5,19 @@ import type { Key, T } from "../../../i18n/index.ts";
 /** How many hours of samples each window's chart shows. */
 export const HISTORY_HOURS: Record<string, number> = { five_hour: 24, seven_day: 168 };
 
+/** The windows the dictionaries name; the CLI may report others, which keep their own word. */
+const NAMED_WINDOWS: readonly string[] = [
+  "five_hour",
+  "seven_day",
+  "seven_day_opus",
+  "seven_day_sonnet",
+];
+
+/** What a person reads for a quota window: its name, or the word the host sent when it has none. */
+export function windowName(t: T, window: string): string {
+  return NAMED_WINDOWS.includes(window) ? t(`account.windows.${window}` as Key) : window;
+}
+
 /** "no ritmo atual, a janela de 5 h esgota às 16:00", or why it does not. */
 export function projectionText(
   window: string,

@@ -163,4 +163,37 @@ describe("quota-notices: the guard on Never silences the thresholds, not the pla
     expect([told("en"), told("pt-BR")]).toContain(bodies()[0] as string);
     store.dispose();
   });
+
+  // #5258: the CLI also reports a window per model; the notice names it, and keeps a word it does not know.
+  // The store speaks the platform's language, so either dictionary's name passes.
+  test.each([
+    ["seven_day_sonnet", true],
+    ["weekly_mystery", false],
+  ])(
+    "a notice for the %s window names it, or keeps the host's word (#5258)",
+    async (window, named) => {
+      const { store, refresh, bodies } = hosts(() => ({
+        pauseAt: 0.95,
+        windows: [
+          {
+            window,
+            utilization: 0.98,
+            status: "allowed",
+            resetsAt: new Date(RESET).toISOString(),
+            readAt: "2026-11-07T12:00:00.000Z",
+          },
+        ],
+      }));
+      await refresh();
+      const body = bodies()[0] ?? "";
+      const names = (["en", "pt-BR"] as const).map((lang) =>
+        named ? translator(lang)("account.windows.seven_day_sonnet") : window,
+      );
+      expect({ named: names.some((n) => body.includes(n)), word: body.includes(window) }).toEqual({
+        named: true,
+        word: !named,
+      });
+      store.dispose();
+    },
+  );
 });
