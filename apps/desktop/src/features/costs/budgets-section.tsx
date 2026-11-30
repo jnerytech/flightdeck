@@ -1,14 +1,15 @@
 import type { Budget } from "@flightdeck/protocol";
 import { ChevronDown, ChevronRight } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useT } from "@/i18n/context";
 import { useStoreSlice } from "@/lib/use-store";
 import { hasFeature } from "@/lib/version";
 import { ConfirmDialog, InlineNotice } from "@/shared/feedback/index.ts";
-import { useBusy } from "@/shared/hooks/index.ts";
+import { useBusy, useRetryFocus } from "@/shared/hooks/index.ts";
 import {
+  ErrorState,
   Field,
   Form,
   FormActions,
@@ -125,38 +126,39 @@ export function BudgetsSection(
   const rowName = (b: Budget) =>
     sameName.has(b.id) ? `${budgetLabel(b, t)} (${b.projectKey})` : budgetLabel(b, t);
   const [spentOn, setSpentOn] = useState<string[]>([]);
+  // Try again removes its own button when the read works: the focus goes into the panel, not the page body (#5164).
+  const retryFocus = useRetryFocus();
+  // The newest read wins: an answer that arrives after a host change or a newer read is dropped.
+  const latest = useRef(0);
   // The keys a project budget can name are the ones the host has seen: those with usage in the
   // last 30 days and those a budget already uses.
-  useEffect(() => {
-    let live = true;
+  const lookup = useCallback(async () => {
+    const mine = ++latest.current;
     setLookupFailed(null);
+    let result: HostResult<{ byProject: { projectKey: string }[] }>;
+    try {
+      result = await store.hostRequest(hostId, "costs.summary", periodRange("30d", store.today()));
+    } catch (error) {
+      result = {
+        ok: false,
+        code: "internal",
+        message: error instanceof Error ? error.message : String(error),
+      };
+    }
+    if (mine !== latest.current) return;
+    if (result.ok) {
+      setLookupFailed(null);
+      setSpentOn(result.data.byProject.map((p) => p.projectKey));
+    } else setLookupFailed(result);
+  }, [store, hostId]);
+  useEffect(() => {
     setDone(null);
     setFocus(null);
-    void (async () => {
-      let result: HostResult<{ byProject: { projectKey: string }[] }>;
-      try {
-        result = await store.hostRequest(
-          hostId,
-          "costs.summary",
-          periodRange("30d", store.today()),
-        );
-      } catch (error) {
-        result = {
-          ok: false,
-          code: "internal",
-          message: error instanceof Error ? error.message : String(error),
-        };
-      }
-      if (!live) return;
-      if (result.ok) {
-        setLookupFailed(null);
-        setSpentOn(result.data.byProject.map((p) => p.projectKey));
-      } else setLookupFailed(result);
-    })();
+    void lookup();
     return () => {
-      live = false;
+      latest.current++;
     };
-  }, [store, hostId]);
+  }, [lookup]);
   // The closing dialog hands the focus back in a timeout of its own: this one comes after it.
   useEffect(() => {
     if (!focus) return;
@@ -253,255 +255,263 @@ export function BudgetsSection(
         }
       >
         {shown && (
-          <Stack gap={4}>
-            {done && <InlineNotice tone="info">{done}</InlineNotice>}
-            {lookupFailed && (
-              <InlineNotice tone="error">
-                {t("budgetsUi.projectsFailed", {
-                  reason: refusalText(lookupFailed.code, lookupFailed.message, t, lookupFailed),
-                })}
-              </InlineNotice>
-            )}
-            {props.budgets === null && <InlineNotice>{t("budgetsUi.notRead")}</InlineNotice>}
-            {budgets.length === 0 ? (
-              props.budgets !== null && (
-                <p className="text-muted-foreground text-sm">{t("budgetsUi.none")}</p>
-              )
-            ) : (
-              <Stack as="ul" gap={2}>
-                {visible.map((budget) => (
-                  <li
-                    key={budget.id}
-                    data-budget={budget.id}
-                    aria-current={editing?.id === budget.id ? "true" : undefined}
-                    className={
-                      editing?.id === budget.id ? "rounded-md ring-2 ring-ring" : undefined
-                    }
-                  >
-                    <Stack gap={1}>
-                      <ListRow
-                        wrap
-                        title={
-                          <span
-                            className="whitespace-normal wrap-anywhere"
-                            title={budget.projectKey ?? undefined}
-                          >
-                            {budgetLine(budget, t)}
-                            {sameName.has(budget.id) && (
-                              <span className="block text-muted-foreground text-xs">
-                                {budget.projectKey}
-                              </span>
-                            )}
-                          </span>
-                        }
-                        trailing={
-                          <Inline gap={1}>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              aria-label={t("budgetsUi.edit", { label: rowName(budget) })}
-                              data-action="edit"
-                              onClick={() => {
-                                setDone(null);
-                                setDraft(draftOf(budget));
-                                setFocus({ kind: "form" });
-                              }}
-                            >
-                              {t("budgetsUi.editShort")}
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              aria-label={t("budgetsUi.remove", { label: rowName(budget) })}
-                              onClick={() => setRemoving(budget)}
-                            >
-                              {t("budgetsUi.removeShort")}
-                            </Button>
-                          </Inline>
-                        }
-                      />
-                      <Meter
-                        label={t("budgetsUi.meter", {
-                          label: rowName(budget),
-                          percent: Math.round(budget.fraction * 100),
-                        })}
-                        value={Math.min(budget.fraction, 1)}
-                        max={1}
-                        hot={budget.fraction >= HOT_FROM}
-                        className="w-full"
-                      />
-                    </Stack>
-                  </li>
-                ))}
-              </Stack>
-            )}
-            {hidden > 0 && (
-              <p className="text-muted-foreground text-sm">
-                {hidden === 1
-                  ? t("clients.budgetsHiddenOne")
-                  : t("clients.budgetsHiddenMany", { count: hidden })}
-              </p>
-            )}
-            {/* The form waits for the list: a budget made over an unread list would stand alone in it (#4664). */}
-            {props.budgets !== null && (
-              <Form variant="inline" aria-label={formName} onSubmit={() => saving.run(save)}>
-                {editing && <p className="font-medium text-sm">{formName}</p>}
-                <Grid cols={{ base: 1, sm: 2 }} gap={4}>
-                  <Field label={t("budgetsUi.scope")}>
-                    {(control) => (
-                      <NativeSelect
-                        {...control}
-                        value={draft.scope}
-                        onChange={(e) => set({ scope: e.target.value as Draft["scope"] })}
-                      >
-                        <option value="host">{t("budgetsUi.host")}</option>
-                        <option value="project">{t("budgetsUi.project")}</option>
-                      </NativeSelect>
-                    )}
-                  </Field>
-                  {draft.scope === "project" && (
-                    <Field
-                      label={t("budgetsUi.projectLabel")}
-                      {...(projects.length === 0 ? { help: t("budgetsUi.keyHelp") } : {})}
+          <div
+            ref={retryFocus.holder}
+            tabIndex={-1}
+            className="min-w-0 outline-none focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            <Stack gap={4}>
+              {done && <InlineNotice tone="info">{done}</InlineNotice>}
+              {lookupFailed && (
+                <ErrorState
+                  message={t("budgetsUi.projectsFailed", {
+                    reason: refusalText(lookupFailed.code, lookupFailed.message, t, lookupFailed),
+                  })}
+                  retryLabel={t("budgetsUi.projectsRetry")}
+                  onRetry={() => void retryFocus.retry(lookup)}
+                />
+              )}
+              {props.budgets === null && <InlineNotice>{t("budgetsUi.notRead")}</InlineNotice>}
+              {budgets.length === 0 ? (
+                props.budgets !== null && (
+                  <p className="text-muted-foreground text-sm">{t("budgetsUi.none")}</p>
+                )
+              ) : (
+                <Stack as="ul" gap={2}>
+                  {visible.map((budget) => (
+                    <li
+                      key={budget.id}
+                      data-budget={budget.id}
+                      aria-current={editing?.id === budget.id ? "true" : undefined}
+                      className={
+                        editing?.id === budget.id ? "rounded-md ring-2 ring-ring" : undefined
+                      }
                     >
-                      {(control) =>
-                        projects.length === 0 ? (
+                      <Stack gap={1}>
+                        <ListRow
+                          wrap
+                          title={
+                            <span
+                              className="whitespace-normal wrap-anywhere"
+                              title={budget.projectKey ?? undefined}
+                            >
+                              {budgetLine(budget, t)}
+                              {sameName.has(budget.id) && (
+                                <span className="block text-muted-foreground text-xs">
+                                  {budget.projectKey}
+                                </span>
+                              )}
+                            </span>
+                          }
+                          trailing={
+                            <Inline gap={1}>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                aria-label={t("budgetsUi.edit", { label: rowName(budget) })}
+                                data-action="edit"
+                                onClick={() => {
+                                  setDone(null);
+                                  setDraft(draftOf(budget));
+                                  setFocus({ kind: "form" });
+                                }}
+                              >
+                                {t("budgetsUi.editShort")}
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                aria-label={t("budgetsUi.remove", { label: rowName(budget) })}
+                                onClick={() => setRemoving(budget)}
+                              >
+                                {t("budgetsUi.removeShort")}
+                              </Button>
+                            </Inline>
+                          }
+                        />
+                        <Meter
+                          label={t("budgetsUi.meter", {
+                            label: rowName(budget),
+                            percent: Math.round(budget.fraction * 100),
+                          })}
+                          value={Math.min(budget.fraction, 1)}
+                          max={1}
+                          hot={budget.fraction >= HOT_FROM}
+                          className="w-full"
+                        />
+                      </Stack>
+                    </li>
+                  ))}
+                </Stack>
+              )}
+              {hidden > 0 && (
+                <p className="text-muted-foreground text-sm">
+                  {hidden === 1
+                    ? t("clients.budgetsHiddenOne")
+                    : t("clients.budgetsHiddenMany", { count: hidden })}
+                </p>
+              )}
+              {/* The form waits for the list: a budget made over an unread list would stand alone in it (#4664). */}
+              {props.budgets !== null && (
+                <Form variant="inline" aria-label={formName} onSubmit={() => saving.run(save)}>
+                  {editing && <p className="font-medium text-sm">{formName}</p>}
+                  <Grid cols={{ base: 1, sm: 2 }} gap={4}>
+                    <Field label={t("budgetsUi.scope")}>
+                      {(control) => (
+                        <NativeSelect
+                          {...control}
+                          value={draft.scope}
+                          onChange={(e) => set({ scope: e.target.value as Draft["scope"] })}
+                        >
+                          <option value="host">{t("budgetsUi.host")}</option>
+                          <option value="project">{t("budgetsUi.project")}</option>
+                        </NativeSelect>
+                      )}
+                    </Field>
+                    {draft.scope === "project" && (
+                      <Field
+                        label={t("budgetsUi.projectLabel")}
+                        {...(projects.length === 0 ? { help: t("budgetsUi.keyHelp") } : {})}
+                      >
+                        {(control) =>
+                          projects.length === 0 ? (
+                            <Input
+                              {...control}
+                              value={draft.projectKey}
+                              onChange={(e) => set({ projectKey: e.target.value })}
+                            />
+                          ) : (
+                            <NativeSelect
+                              {...control}
+                              value={draft.other ? OTHER : draft.projectKey}
+                              onChange={(e) =>
+                                set(
+                                  e.target.value === OTHER
+                                    ? { other: true, projectKey: "" }
+                                    : { other: false, projectKey: e.target.value },
+                                )
+                              }
+                            >
+                              <option value="">{t("budgetsUi.pickProject")}</option>
+                              {projects.map((project) => (
+                                <option key={project.key} value={project.key}>
+                                  {project.label}
+                                </option>
+                              ))}
+                              <option value={OTHER}>{t("budgetsUi.otherProject")}</option>
+                            </NativeSelect>
+                          )
+                        }
+                      </Field>
+                    )}
+                    {draft.scope === "project" && draft.other && (
+                      <Field label={t("budgetsUi.keyLabel")} help={t("budgetsUi.keyHelp")}>
+                        {(control) => (
                           <Input
                             {...control}
                             value={draft.projectKey}
                             onChange={(e) => set({ projectKey: e.target.value })}
                           />
-                        ) : (
+                        )}
+                      </Field>
+                    )}
+                    {(byWindow || byShare) && (
+                      <Field label={t("budgetsUi.unit")}>
+                        {(control) => (
                           <NativeSelect
                             {...control}
-                            value={draft.other ? OTHER : draft.projectKey}
-                            onChange={(e) =>
-                              set(
-                                e.target.value === OTHER
-                                  ? { other: true, projectKey: "" }
-                                  : { other: false, projectKey: e.target.value },
-                              )
-                            }
+                            value={draft.unit}
+                            onChange={(e) => set({ unit: e.target.value as Draft["unit"] })}
                           >
-                            <option value="">{t("budgetsUi.pickProject")}</option>
-                            {projects.map((project) => (
-                              <option key={project.key} value={project.key}>
-                                {project.label}
-                              </option>
-                            ))}
-                            <option value={OTHER}>{t("budgetsUi.otherProject")}</option>
+                            <option value="usd">{t("budgetsUi.unitUsd")}</option>
+                            <option value="five_hour">{t("budgetsUi.unitFiveHour")}</option>
+                            <option value="seven_day">{t("budgetsUi.unitSevenDay")}</option>
                           </NativeSelect>
-                        )
-                      }
-                    </Field>
-                  )}
-                  {draft.scope === "project" && draft.other && (
-                    <Field label={t("budgetsUi.keyLabel")} help={t("budgetsUi.keyHelp")}>
-                      {(control) => (
-                        <Input
-                          {...control}
-                          value={draft.projectKey}
-                          onChange={(e) => set({ projectKey: e.target.value })}
-                        />
-                      )}
-                    </Field>
-                  )}
-                  {(byWindow || byShare) && (
-                    <Field label={t("budgetsUi.unit")}>
-                      {(control) => (
-                        <NativeSelect
-                          {...control}
-                          value={draft.unit}
-                          onChange={(e) => set({ unit: e.target.value as Draft["unit"] })}
-                        >
-                          <option value="usd">{t("budgetsUi.unitUsd")}</option>
-                          <option value="five_hour">{t("budgetsUi.unitFiveHour")}</option>
-                          <option value="seven_day">{t("budgetsUi.unitSevenDay")}</option>
-                        </NativeSelect>
-                      )}
-                    </Field>
-                  )}
-                  {!byShare && (
-                    <Field label={t("budgetsUi.period")}>
-                      {(control) => (
-                        <NativeSelect
-                          {...control}
-                          value={draft.period}
-                          onChange={(e) => set({ period: e.target.value as Draft["period"] })}
-                        >
-                          <option value="day">{t("budgetsUi.optDay")}</option>
-                          <option value="month">{t("budgetsUi.optMonth")}</option>
-                        </NativeSelect>
-                      )}
-                    </Field>
-                  )}
-                  {byShare ? (
+                        )}
+                      </Field>
+                    )}
+                    {!byShare && (
+                      <Field label={t("budgetsUi.period")}>
+                        {(control) => (
+                          <NativeSelect
+                            {...control}
+                            value={draft.period}
+                            onChange={(e) => set({ period: e.target.value as Draft["period"] })}
+                          >
+                            <option value="day">{t("budgetsUi.optDay")}</option>
+                            <option value="month">{t("budgetsUi.optMonth")}</option>
+                          </NativeSelect>
+                        )}
+                      </Field>
+                    )}
+                    {byShare ? (
+                      <Field
+                        label={t("budgetsUi.limitPct")}
+                        help={draft.scope === "project" ? t("budgetsUi.estimateHelp") : undefined}
+                      >
+                        {(control) => (
+                          <Input
+                            {...control}
+                            type="number"
+                            min={MIN_PCT}
+                            max={100}
+                            step="any"
+                            value={draft.limitPct}
+                            onChange={(e) => set({ limitPct: e.target.value })}
+                          />
+                        )}
+                      </Field>
+                    ) : (
+                      <Field label={t("budgetsUi.limit")}>
+                        {(control) => (
+                          <Input
+                            {...control}
+                            type="number"
+                            min={0}
+                            step="any"
+                            value={draft.limitUsd}
+                            onChange={(e) => set({ limitUsd: e.target.value })}
+                          />
+                        )}
+                      </Field>
+                    )}
                     <Field
-                      label={t("budgetsUi.limitPct")}
-                      help={draft.scope === "project" ? t("budgetsUi.estimateHelp") : undefined}
+                      label={t("budgetsUi.action")}
+                      help={t(
+                        draft.action === "queue" ? "budgetsUi.queueHelp" : "budgetsUi.notifyHelp",
+                      )}
                     >
                       {(control) => (
-                        <Input
+                        <NativeSelect
                           {...control}
-                          type="number"
-                          min={MIN_PCT}
-                          max={100}
-                          step="any"
-                          value={draft.limitPct}
-                          onChange={(e) => set({ limitPct: e.target.value })}
-                        />
+                          value={draft.action}
+                          onChange={(e) => set({ action: e.target.value as Draft["action"] })}
+                        >
+                          <option value="notify">{t("budgetsUi.optNotify")}</option>
+                          <option value="queue">{t("budgetsUi.optQueue")}</option>
+                        </NativeSelect>
                       )}
                     </Field>
-                  ) : (
-                    <Field label={t("budgetsUi.limit")}>
-                      {(control) => (
-                        <Input
-                          {...control}
-                          type="number"
-                          min={0}
-                          step="any"
-                          value={draft.limitUsd}
-                          onChange={(e) => set({ limitUsd: e.target.value })}
-                        />
-                      )}
-                    </Field>
-                  )}
-                  <Field
-                    label={t("budgetsUi.action")}
-                    help={t(
-                      draft.action === "queue" ? "budgetsUi.queueHelp" : "budgetsUi.notifyHelp",
-                    )}
-                  >
-                    {(control) => (
-                      <NativeSelect
-                        {...control}
-                        value={draft.action}
-                        onChange={(e) => set({ action: e.target.value as Draft["action"] })}
-                      >
-                        <option value="notify">{t("budgetsUi.optNotify")}</option>
-                        <option value="queue">{t("budgetsUi.optQueue")}</option>
-                      </NativeSelect>
-                    )}
-                  </Field>
-                </Grid>
-                <FormActions
-                  submit={t(editing ? "budgetsUi.save" : "budgetsUi.create")}
-                  busy={saving.busy}
-                  disabled={needs !== null}
-                  disabledReason={needs}
-                  {...(editing
-                    ? {
-                        cancel: t("budgetsUi.cancelEdit"),
-                        onCancel: () => {
-                          setDone(null);
-                          setDraft(EMPTY);
-                        },
-                      }
-                    : {})}
-                />
-              </Form>
-            )}
-          </Stack>
+                  </Grid>
+                  <FormActions
+                    submit={t(editing ? "budgetsUi.save" : "budgetsUi.create")}
+                    busy={saving.busy}
+                    disabled={needs !== null}
+                    disabledReason={needs}
+                    {...(editing
+                      ? {
+                          cancel: t("budgetsUi.cancelEdit"),
+                          onCancel: () => {
+                            setDone(null);
+                            setDraft(EMPTY);
+                          },
+                        }
+                      : {})}
+                  />
+                </Form>
+              )}
+            </Stack>
+          </div>
         )}
       </Panel>
       {removing && (
