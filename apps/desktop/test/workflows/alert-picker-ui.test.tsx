@@ -56,9 +56,10 @@ async function open(lang: Lang, answer: unknown) {
     ],
   });
   const options: string[] = [];
+  const queue = Array.isArray(answer) ? [...answer] : answer;
   store.hostCommand = (async (_host: string, _type: string, _payload: unknown, opts?: unknown) => {
     options.push(JSON.stringify(opts ?? null));
-    return Array.isArray(answer) ? (answer.length > 1 ? answer.shift() : answer[0]) : answer;
+    return Array.isArray(queue) ? (queue.length > 1 ? queue.shift() : queue[0]) : queue;
   }) as never;
   render(
     <TContext.Provider value={store.i18n.t}>
@@ -130,15 +131,23 @@ describe.each(["en", "pt-BR"] as const)("the alert picker (%s)", (lang) => {
       });
     });
 
-    test("an answer with no alerts puts the focus on the dialog's content, not its frame", async () => {
+    test("an answer with no alerts puts the focus on the content that says so, not the frame or Close", async () => {
       await pressRetry([null, { alerts: [], unavailable: [] }]);
-      const inside = () => {
-        const frame = dialog();
+      const EMPTY = { en: "No open alerts.", "pt-BR": "Nenhum alerta aberto." } as const;
+      // The focus sits on the content that now shows the answer: it holds the "no alerts" line.
+      const onAnswer = () => {
         const at = document.activeElement;
-        return frame !== null && at !== frame && at !== null && frame.contains(at);
+        const frame = dialog();
+        return (
+          frame !== null &&
+          at !== frame &&
+          at !== null &&
+          frame.contains(at) &&
+          (at.textContent ?? "").includes(EMPTY[lang])
+        );
       };
-      await settleMaybe(inside, 3000);
-      expect(inside()).toBe(true);
+      await settleMaybe(onAnswer, 3000);
+      expect(onAnswer()).toBe(true);
     });
 
     test("a focus the person moved to Close while the read ran stays there", async () => {

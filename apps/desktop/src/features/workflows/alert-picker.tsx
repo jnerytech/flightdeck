@@ -78,7 +78,11 @@ export function AlertPicker(
           <DialogTitle>{t("alertsUi.title")}</DialogTitle>
           <DialogDescription>{t("alertsUi.intro")}</DialogDescription>
         </DialogHeader>
-        <div ref={retryFocus.holder} tabIndex={-1} className="min-w-0 outline-none">
+        <div
+          ref={retryFocus.holder}
+          tabIndex={-1}
+          className="min-w-0 outline-none focus-visible:outline-2 focus-visible:outline-ring"
+        >
           <Stack gap={4}>
             {failed && (
               <ErrorState
