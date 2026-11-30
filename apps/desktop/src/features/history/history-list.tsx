@@ -7,7 +7,7 @@ import type { HubView } from "@/features/sessions/index.ts";
 import { ViewToggle } from "@/features/sessions/ui.ts";
 import type { Density } from "@/features/shell/index.ts";
 import { cn } from "@/lib/utils";
-import { useMinLoading, useRetryFocus } from "@/shared/hooks/index.ts";
+import { focusLost, useMinLoading, useRetryFocus } from "@/shared/hooks/index.ts";
 import {
   CardGrid,
   CheckField,
@@ -84,6 +84,7 @@ export function HistoryList(
   const [failed, setFailed] = useState(false);
   const loading = useMinLoading(sessions === null && !failed);
   const retryFocus = useRetryFocus();
+  const root = useRef<HTMLElement>(null);
   /** Ends the wait of a button that asked for a read (Try again, Clear the filters, Show them, Clear project) when that read answers. */
   const answered = useRef<(() => void) | null>(null);
   const { t } = store.i18n;
@@ -105,6 +106,17 @@ export function HistoryList(
     "costs",
     false,
   );
+  // Esc or Back closed the reader and its controls went with it: the focus is on the page body, so the row of
+  // that session takes it, unless the person already put it somewhere. The note is spent once the list is drawn (#5431).
+  useEffect(() => {
+    if (props.openId || loading || !sessions) return;
+    const id = store.history.takeClosed(props.hostId);
+    if (!id || !focusLost()) return;
+    const row = Array.from(root.current?.querySelectorAll("[data-session]") ?? []).find(
+      (el) => el.getAttribute("data-session") === id,
+    );
+    row?.querySelector("button")?.focus();
+  }, [store, props.hostId, props.openId, loading, sessions]);
   const ids = view === "cards" && hasCosts ? (sessions ?? []).map((s) => s.claudeSessionId) : [];
   const asked = ids.join();
   useEffect(() => {
@@ -192,7 +204,7 @@ export function HistoryList(
   };
 
   return (
-    <section className="flex h-full min-h-0 flex-col">
+    <section ref={root} className="flex h-full min-h-0 flex-col">
       <div className="flex flex-col gap-2 border-b px-4 py-3">
         <Inline gap={3}>
           <h2 className="font-semibold text-base">
@@ -344,6 +356,7 @@ export function HistoryList(
               return (
                 <HistoryCard
                   key={s.claudeSessionId}
+                  sessionId={s.claudeSessionId}
                   title={title}
                   project={basename(s.cwd)}
                   host={props.hostName}
@@ -367,6 +380,7 @@ export function HistoryList(
             {sessions.map((s) => (
               <li
                 key={s.claudeSessionId}
+                data-session={s.claudeSessionId}
                 aria-current={props.openId === s.claudeSessionId ? "true" : undefined}
                 className={cn(
                   "flex items-center rounded-md transition-colors duration-150 hover:bg-accent aria-[current=true]:bg-accent",

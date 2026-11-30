@@ -80,7 +80,11 @@ function historySplit(props: ScreenProps, route: HistoryRoute, detail: ReactNode
           <EmptyState icon={BookOpen} title={t("history.pick")} />
         </div>
       }
-      onClose={() => go({ name: "history", host: hostId })}
+      onClose={() => {
+        // The reader's controls go with it: the list gives the focus to this session's row (#5431).
+        if (route.name === "reader") store.history.markClosed(hostId, route.target.claudeSessionId);
+        go({ name: "history", host: hostId });
+      }}
       labels={{ resize: t("hub.resize"), back: t("hub.back") }}
       initialWidth={store.viewPrefs.listWidth()}
       onResize={(width) => store.viewPrefs.setListWidth(width)}

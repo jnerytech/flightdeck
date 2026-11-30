@@ -82,9 +82,13 @@ function withTimeout<T>(promise: Promise<T> | undefined, ms: number): Promise<T>
   );
 }
 
+/** How long the note of a closed transcript lives: the list of that host draws within moments of the close (#5431). */
+const CLOSED_NOTE_MS = 5000;
+
 /** The history read from every host (#1596: the first slice of the app's store): its global search, each host's list and transcripts. */
 export class HistorySlice {
   private searchSeq = 0;
+  private closed: { hostId: string; claudeSessionId: string; at: number } | null = null;
 
   constructor(private readonly core: HistoryCore) {}
 
@@ -94,6 +98,22 @@ export class HistorySlice {
 
   closeSearch(): void {
     this.core.update({ searchOpen: false });
+  }
+
+  /** Notes the transcript the person just closed on a host, for that host's list to give its row the focus (#5431). */
+  markClosed(hostId: string, claudeSessionId: string): void {
+    this.closed = { hostId, claudeSessionId, at: Date.now() };
+  }
+
+  /**
+   * The note of `markClosed`, once, for the list of that host: a second call, another host, or a note
+   * older than `CLOSED_NOTE_MS` (the list never drew, the person went elsewhere) gives `null`.
+   */
+  takeClosed(hostId: string): string | null {
+    const note = this.closed;
+    this.closed = null;
+    if (!note || note.hostId !== hostId || Date.now() - note.at > CLOSED_NOTE_MS) return null;
+    return note.claudeSessionId;
   }
 
   /**
