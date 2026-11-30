@@ -59,6 +59,15 @@ export class SystemSlice {
     return this.core.platform.logs;
   }
 
+  /** Opens the folder of the app's log in the file manager; a refusal is a toast. */
+  async openLogsFolder(failed: (reason: string) => string): Promise<void> {
+    try {
+      await this.core.platform.logs?.openFolder();
+    } catch (error) {
+      this.core.fail(error, failed(error instanceof Error ? error.message : String(error)));
+    }
+  }
+
   /** Copies to the clipboard and answers with one toast: `done` when it says more than "copied". */
   async copyText(text: string, done?: string): Promise<boolean> {
     try {

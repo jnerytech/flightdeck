@@ -40,6 +40,7 @@ export const doctor = {
     title: "Diagnóstico",
     hint: "Se algo quebrar, envie o log. As linhas são editadas: nenhum token, chave, link ou valor do cofre é gravado.",
     openLogs: "Abrir a pasta de logs",
+    openFailed: "Não foi possível abrir a pasta de logs: {reason}",
     copy: "Copiar diagnóstico",
     copied: "Diagnóstico copiado: cole na sua mensagem.",
     words: "log logs diagnóstico suporte pasta",

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { T } from "@/i18n/index.ts";
 import { ActionButton, InlineNotice } from "@/shared/feedback/index.ts";
 import { Panel } from "@/shared/layout/index.ts";
@@ -17,6 +18,16 @@ export function UpdatesSection(
   }>,
 ) {
   const { settings, appUpdate, t } = props;
+  // The answer of the last check goes while the next one runs, so an answer that ends the same way is said again.
+  const [checking, setChecking] = useState(false);
+  const checkNow = async () => {
+    setChecking(true);
+    try {
+      await props.onCheckUpdate();
+    } finally {
+      setChecking(false);
+    }
+  };
   // A build that cannot update (the web one) says so, instead of dropping the section (#4438).
   if (!settings.updaterSupported) {
     return (
@@ -45,13 +56,14 @@ export function UpdatesSection(
         />
         {t("prefs.autoUpdate")}
       </label>
-      <ActionButton variant="outline" className="self-start" onClick={props.onCheckUpdate}>
+      <ActionButton variant="outline" className="self-start" onClick={checkNow}>
         {t("prefs.checkNow")}
       </ActionButton>
-      {appUpdate.upToDate && (
-        <output className="block text-muted-foreground text-sm">{t("prefs.upToDate")}</output>
-      )}
-      {appUpdate.error && <InlineNotice tone="error">{appUpdate.error}</InlineNotice>}
+      {/* Always on the page, empty until there is an answer: a status region that is already there is announced when its text changes. */}
+      <output className="block text-muted-foreground text-sm empty:sr-only">
+        {appUpdate.upToDate && !checking && t("prefs.upToDate")}
+      </output>
+      {appUpdate.error && !checking && <InlineNotice tone="error">{appUpdate.error}</InlineNotice>}
     </Panel>
   );
 }

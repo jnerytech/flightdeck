@@ -19,8 +19,9 @@ function setup(
   appUpdate: object,
   onCheckUpdate: () => Promise<void> | void,
   report: { notify?(enabled: boolean): void; auto?(enabled: boolean): void } = {},
+  lang: "en" | "pt-BR" = "pt-BR",
 ) {
-  const mem = memoryPlatform(false, "pt-BR");
+  const mem = memoryPlatform(false, lang);
   const store = new AppStore(mem.platform, { baseDelayMs: 600_000 });
   store.i18n.start();
   const settings = { ...store.getState().settings, updaterSupported: true };
@@ -40,7 +41,7 @@ function setup(
       onTheme={() => {}}
       density="comfortable"
       onDensity={() => {}}
-      lang="pt-BR"
+      lang={lang}
       onLang={() => {}}
       t={store.i18n.t}
     />,
@@ -134,3 +135,67 @@ describe("check for updates: the answer is at the button (#2597)", () => {
     expect(screen.queryByText(/sem rede/)).not.toBeNull();
   });
 });
+
+const REPEAT = {
+  en: { check: "Check for updates now", upToDate: "You are on the latest version" },
+  "pt-BR": { check: CHECK, upToDate: UP_TO_DATE },
+} as const;
+
+describe.each(["en", "pt-BR"] as const)(
+  "a repeated check says its answer again (%s, #5237)",
+  (lang) => {
+    const w = REPEAT[lang];
+    const press = () =>
+      act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: w.check }));
+      });
+    const gate = () => {
+      let release: () => void = () => {};
+      const done = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      return { done, release };
+    };
+
+    test("the old up to date line goes while the check runs and comes back with its answer", async () => {
+      const check = gate();
+      setup({ upToDate: true, error: null }, () => check.done, {}, lang);
+      expect(screen.queryByText(w.upToDate) !== null, "the first answer was not shown").toBe(true);
+      await press();
+      expect(
+        screen.queryByText(w.upToDate) !== null,
+        "the answer of the last check stayed while the next one ran",
+      ).toBe(false);
+      await act(async () => {
+        check.release();
+      });
+      expect(screen.queryByText(w.upToDate) !== null, "the answer did not come back").toBe(true);
+    });
+
+    test("the status region is on the page before the first answer, so its text is announced when it comes", async () => {
+      const check = gate();
+      setup({ upToDate: false, error: null }, () => check.done, {}, lang);
+      const region = screen
+        .getByRole("button", { name: w.check })
+        .parentElement?.querySelector("output");
+      expect(region != null, "no status region before the first answer").toBe(true);
+      // Hidden with display:none until it has text, a region would be mounted anew and may not be read.
+      expect(region?.classList.contains("empty:hidden") ?? true).toBe(false);
+    });
+
+    test("the old failure goes while the check runs and comes back when it fails again", async () => {
+      const check = gate();
+      setup({ upToDate: false, error: "Failed: no network" }, () => check.done, {}, lang);
+      expect(screen.queryByRole("alert") !== null, "the failure was not shown").toBe(true);
+      await press();
+      expect(
+        screen.queryByRole("alert") !== null,
+        "the failure of the last check stayed while the next one ran",
+      ).toBe(false);
+      await act(async () => {
+        check.release();
+      });
+      expect(screen.queryByRole("alert") !== null, "the failure did not come back").toBe(true);
+    });
+  },
+);

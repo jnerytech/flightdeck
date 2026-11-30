@@ -13,13 +13,18 @@ const { TContext } = await import("../../src/i18n/context.tsx");
 setDefaultTimeout(30_000);
 afterEach(cleanup);
 
-function setup(clipboard: "works" | "rejects") {
-  const mem = memoryPlatform(false, "en");
+function setup(
+  clipboard: "works" | "rejects",
+  opts: { lang?: "en" | "pt-BR"; folder?: "opens" | "refused" } = {},
+) {
+  const mem = memoryPlatform(false, opts.lang ?? "en");
   const copied: string[] = [];
   mem.platform.logs = {
     write: async () => {},
     tail: async () => ["2026 INFO a line"],
-    openFolder: async () => {},
+    openFolder: async () => {
+      if (opts.folder === "refused") throw new Error("no file manager");
+    },
   };
   mem.platform.copyText = async (text) => {
     if (clipboard === "rejects") throw new Error("clipboard denied");
@@ -59,5 +64,37 @@ describe("copy diagnostics: one answer per copy (#2595)", () => {
     const w = setup("rejects");
     await copyDiagnostics(w);
     expect(kinds(w.store)).toEqual(["error"]);
+  });
+});
+
+describe.each([
+  ["en", "Open logs folder", "Could not open the logs folder"],
+  ["pt-BR", "Abrir a pasta de logs", "Não foi possível abrir a pasta de logs"],
+] as const)("open logs folder: a refused open is said (%s, #5238)", (lang, name, failed) => {
+  const press = async (w: ReturnType<typeof setup>) => {
+    render(
+      <TContext.Provider value={w.store.i18n.t}>
+        <DiagnosticsPanel store={w.store} />
+      </TContext.Provider>,
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name }));
+    });
+    // Let a toast, if one is coming, arrive before the notices are read.
+    await settle(() => true);
+  };
+
+  test("a folder that cannot be opened shows one error toast with the reason", async () => {
+    const w = setup("works", { lang, folder: "refused" });
+    await press(w);
+    expect(kinds(w.store), "no toast said the folder did not open").toEqual(["error"]);
+    const text = w.store.getState().notices[0]?.text ?? "";
+    expect([text.includes(failed), text.includes("no file manager")]).toEqual([true, true]);
+  });
+
+  test("a folder that opens shows no toast", async () => {
+    const w = setup("works", { lang, folder: "opens" });
+    await press(w);
+    expect(kinds(w.store)).toEqual([]);
   });
 });

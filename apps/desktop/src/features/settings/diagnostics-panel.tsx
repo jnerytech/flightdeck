@@ -41,7 +41,12 @@ export function DiagnosticsPanel(props: Readonly<{ store: AppStore }>) {
     <Panel title={t("diagnostics.title")} label={t("diagnostics.title")}>
       <p className="text-muted-foreground text-xs">{t("diagnostics.hint")}</p>
       <div className="flex flex-wrap gap-2">
-        <ActionButton variant="outline" onClick={() => logs.openFolder()}>
+        <ActionButton
+          variant="outline"
+          onClick={() =>
+            store.system.openLogsFolder((reason) => t("diagnostics.openFailed", { reason }))
+          }
+        >
           {t("diagnostics.openLogs")}
         </ActionButton>
         <ActionButton variant="outline" onClick={copy}>
