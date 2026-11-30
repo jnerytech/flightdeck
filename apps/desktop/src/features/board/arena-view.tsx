@@ -1,5 +1,5 @@
 import { type Arena, type ArenaVariant, type CardDiff, StepStatus } from "@flightdeck/protocol";
-import { type Ref, useRef, useState } from "react";
+import { type Ref, useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n/context";
@@ -29,6 +29,8 @@ export function ArenaView(
     arena: Arena;
     loadDiff(variantId: string): Promise<CardDiff | null>;
     onChoose(variant: ArenaVariant): void;
+    /** The variant whose choice the host has not answered: no variant can be chosen meanwhile (#5355). */
+    pending?: string | null;
     /** Phase 20: the name of a variant's persona, by its id. */
     personaName?(id: string): string;
     /** The comparison itself, so the card can hand it the focus once the arena starts (#5168). */
@@ -55,6 +57,7 @@ function VariantColumn(
     variant: ArenaVariant;
     loadDiff(variantId: string): Promise<CardDiff | null>;
     onChoose(variant: ArenaVariant): void;
+    pending?: string | null;
     /** Phase 20: the name of a variant's persona, by its id. */
     personaName?(id: string): string;
   }>,
@@ -70,6 +73,17 @@ function VariantColumn(
   const [shown, setShown] = useState(false);
   const [asking, setAsking] = useState(false);
   const [refused, setRefused] = useState(false);
+  // A refused choice turns the buttons on again: the one that was pressed takes back the focus the off state dropped.
+  const chooseButton = useRef<HTMLButtonElement>(null);
+  const wasPending = useRef(false);
+  useEffect(() => {
+    const mine = props.pending === variant.id;
+    const active = document.activeElement;
+    if (wasPending.current && !mine && (!active || active === document.body)) {
+      chooseButton.current?.focus();
+    }
+    wasPending.current = mine;
+  }, [props.pending, variant.id]);
   // The request the screen waits for: an answer to an earlier one, or to a hidden panel, is dropped.
   const latest = useRef(0);
   // Nothing to see or to choose until the variant has its worktree and has stopped working.
@@ -155,7 +169,8 @@ function VariantColumn(
         <Button
           size="sm"
           // A variant that failed to start has no worktree: choosing it would remove the ones that worked (#4560).
-          disabled={variantBusy(variant) || !ready}
+          ref={chooseButton}
+          disabled={variantBusy(variant) || !ready || (props.pending ?? null) !== null}
           onClick={() => props.onChoose(variant)}
           aria-label={t("arenaUi.choose", { name: variant.label })}
         >

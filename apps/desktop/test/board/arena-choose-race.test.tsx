@@ -86,6 +86,10 @@ function mount(lang: Lang, answer: "card" | "refuse") {
       if (button) fireEvent.click(button);
     });
   };
+  // A press the page may refuse: a button that is off sends no click, and a dialog that never opened has nothing to confirm.
+  const tryPress = async (button: HTMLElement | null) => {
+    if (button) await press(button);
+  };
   const answerNow = async () => {
     await act(async () => {
       for (const release of waiting.splice(0)) release();
@@ -93,28 +97,28 @@ function mount(lang: Lang, answer: "card" | "refuse") {
   };
   const ready = () =>
     settleMaybe(() => screen.queryByRole("button", { name: words.choose }) !== null);
-  return { words, press, chosen, answerNow, ready };
+  return { words, press, tryPress, chosen, answerNow, ready };
 }
 
 for (const lang of ["en", "pt-BR"] as const) {
   describe(`arena, a choice that is on its way, ${lang}`, () => {
     test("a second choice of the same variant before the host answers sends no second request", async () => {
-      const { words, press, chosen, ready } = mount(lang, "card");
+      const { words, press, tryPress, chosen, ready } = mount(lang, "card");
       expect(await ready()).toBe(true);
       await press(screen.queryByRole("button", { name: words.choose }));
       await press(screen.queryByRole("button", { name: words.confirm }));
-      await press(screen.queryByRole("button", { name: words.choose }));
-      await press(screen.queryByRole("button", { name: words.confirm }));
+      await tryPress(screen.queryByRole("button", { name: words.choose }));
+      await tryPress(screen.queryByRole("button", { name: words.confirm }));
       expect(chosen.length, "requests for a choice sent to the host").toBe(1);
     });
 
     test("another variant cannot be chosen while a choice is on its way", async () => {
-      const { words, press, chosen, ready } = mount(lang, "card");
+      const { words, press, tryPress, chosen, ready } = mount(lang, "card");
       expect(await ready()).toBe(true);
       await press(screen.queryByRole("button", { name: words.choose }));
       await press(screen.queryByRole("button", { name: words.confirm }));
-      await press(screen.queryByRole("button", { name: words.chooseB }));
-      await press(screen.queryByRole("button", { name: words.confirm }));
+      await tryPress(screen.queryByRole("button", { name: words.chooseB }));
+      await tryPress(screen.queryByRole("button", { name: words.confirm }));
       expect(chosen, "variants asked for, in order").toEqual(["v-a"]);
     });
 
