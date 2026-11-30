@@ -15,7 +15,7 @@ export const hostChangesHandlers = {
     return { ended: true };
   },
   "service.install": async (payload, { ws, server }) => {
-    // Like the other commands that change the host: not from beyond loopback and Tailscale (#5333).
+    // Like roots.add and resources.endOrphan: not from beyond loopback and Tailscale (#5333).
     requireVaultTransport(ws.data.origin, "service.install", server.opts.log);
     return await server.need("serviceInstall")(payload.confirm === true);
   },
