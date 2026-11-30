@@ -51,6 +51,7 @@ export function ProjectsOverview(
     ? cards.filter((card) => card.hostId === props.host)
     : cards.filter((card) => shownHosts.has(card.hostId));
   const shown = sortProjectCards(filterProjectCards(scoped, query), sort);
+  const noMatch = scoped.length > 0 && shown.length === 0;
   // No cards yet is "no projects" only once the lists were read: before that, or while a shown
   // host still connects, the person is waiting. A host that is offline says so at once (#3922).
   const inView = props.host ? state.hosts.filter((h) => h.id === props.host) : switcher;
@@ -130,9 +131,11 @@ export function ProjectsOverview(
           }
         />
       )}
-      {scoped.length > 0 && shown.length === 0 && (
-        <EmptyState title={t("projectsOverview.noMatch")} />
-      )}
+      {/* Always mounted, so a reader hears the empty result: a region that arrives already filled
+          is not announced (#5067). Out of the layout while it is empty. */}
+      <output className={noMatch ? "block" : "sr-only"}>
+        {noMatch && <EmptyState title={t("projectsOverview.noMatch")} />}
+      </output>
       <ul aria-label={t("projectsOverview.title")} className="card-grid">
         {shown.map((card) => (
           <ProjectCardTile

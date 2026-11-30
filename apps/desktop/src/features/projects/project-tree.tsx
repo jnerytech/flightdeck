@@ -96,6 +96,7 @@ export function ProjectTree(
     props.store.viewPrefs.setTreePinned(next);
   };
   const projects = shownProjects(props.tree, pinned, query, active);
+  const noMatch = query.trim() !== "" && projects.length === 0;
   return (
     <div data-slot="project-tree" className="project-tree">
       {total > PROJECT_CAP && (
@@ -111,9 +112,10 @@ export function ProjectTree(
           }}
         />
       )}
-      {query.trim() !== "" && projects.length === 0 && (
-        <p className="project-tree-none">{t("projectTree.noMatch")}</p>
-      )}
+      {/* Always mounted, so a reader hears the empty result (#5067). Out of the flow while empty. */}
+      <output className={noMatch ? "project-tree-none" : "sr-only"}>
+        {noMatch ? t("projectTree.noMatch") : ""}
+      </output>
       {projects.map((project) => {
         const key = projectKey(project);
         const closed = isFolded(key);
