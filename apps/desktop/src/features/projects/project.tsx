@@ -6,11 +6,12 @@ import type { HubRowState } from "@/features/sessions/index.ts";
 import { NAV_ICONS } from "@/features/shell/index.ts";
 import { TrustPanel } from "@/features/trust/ui.ts";
 import { InlineNotice } from "@/shared/feedback/index.ts";
-import { EmptyState, Inline, Page } from "@/shared/layout/index.ts";
+import { EmptyState, Inline, LoadingState, Page } from "@/shared/layout/index.ts";
 import type { Key } from "../../i18n/index.ts";
 import type { AppState, AppStore } from "../../lib/app-store.ts";
 import type { Route } from "../../lib/router.ts";
 import { hasFeature } from "../../lib/version.ts";
+import { ReadFailed } from "./read-failed.tsx";
 import { SessionTiles } from "./session-tiles.tsx";
 
 interface Destination {
@@ -25,7 +26,7 @@ interface Destination {
 export function ProjectPage(
   props: Readonly<{
     store: AppStore;
-    state: Pick<AppState, "projects" | "hosts"> & Omit<HubRowState, "hosts">;
+    state: Pick<AppState, "projects" | "projectsFailed" | "hosts"> & Omit<HubRowState, "hosts">;
     hostId: string;
     projectId: string;
     go(route: Route): void;
@@ -60,9 +61,17 @@ export function ProjectPage(
   }, [store, hostId, projectId]);
 
   if (!project) {
+    // Only a list that was read and lacks the project says it is not here: an unread or refused list says nothing about it.
+    const unread = state.projects[hostId] === undefined;
     return (
       <Page title={projectId}>
-        <EmptyState title={t("projectPage.notHere")} />
+        {unread && state.projectsFailed[hostId] === true && (
+          <ReadFailed store={store} onRetry={() => store.projectList.load(hostId)} />
+        )}
+        {unread && state.projectsFailed[hostId] !== true && (
+          <LoadingState label={t("states.loadingProjects")} />
+        )}
+        {!unread && <EmptyState title={t("projectPage.notHere")} />}
       </Page>
     );
   }
