@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useT } from "@/i18n/context";
 import { type AppStore, sessionKey } from "@/lib/app-store";
 import { useStoreState } from "@/lib/use-store";
@@ -31,8 +31,12 @@ export function PrWatchPanel(props: Readonly<{ store: AppStore; hostId: string; 
   const [resolving, setResolving] = useState(false);
   // What the host refused, said beside the controls and not only in the banner (#5327).
   const [refused, setRefused] = useState<"read" | "change" | null>(null);
+  // Only the latest answer is said: a slow one from a card left behind says nothing.
+  const latest = useRef(0);
   const change = async (run: Promise<boolean>) => {
-    setRefused((await run) ? null : "change");
+    const mine = ++latest.current;
+    const ok = await run;
+    if (mine === latest.current) setRefused(ok ? null : "change");
   };
   const resolve = async (roundId: string, action: "push" | "drop") => {
     setAsking(null);
@@ -44,13 +48,11 @@ export function PrWatchPanel(props: Readonly<{ store: AppStore; hostId: string; 
     }
   };
   useEffect(() => {
-    let current = true;
+    const mine = ++latest.current;
+    setRefused(null);
     void store.prWatch.load(hostId, cardId).then((ok) => {
-      if (current) setRefused(ok ? null : "read");
+      if (mine === latest.current) setRefused(ok ? null : "read");
     });
-    return () => {
-      current = false;
-    };
   }, [store, hostId, cardId]);
   const on = watch?.enabled === true;
   const needsYou = watch?.status === "needs_you";
@@ -161,7 +163,7 @@ export function PrWatchPanel(props: Readonly<{ store: AppStore; hostId: string; 
             variant="outline"
             size="sm"
             className="self-start"
-            onClick={() => void change(store.prWatch.extend(hostId, cardId, MORE_ROUNDS))}
+            onClick={() => change(store.prWatch.extend(hostId, cardId, MORE_ROUNDS))}
           >
             {t("watchUi.extend", { n: MORE_ROUNDS })}
           </ActionButton>
@@ -171,7 +173,7 @@ export function PrWatchPanel(props: Readonly<{ store: AppStore; hostId: string; 
             variant="outline"
             size="sm"
             className="self-start"
-            onClick={() => void change(store.prWatch.set(hostId, cardId, true))}
+            onClick={() => change(store.prWatch.set(hostId, cardId, true))}
           >
             {t("watchUi.resume")}
           </ActionButton>
