@@ -12,9 +12,9 @@ const { RunTimeline } = await import("../../src/features/runenv/run-timeline.tsx
 afterEach(cleanup);
 
 const START = "2026-11-08T10:00:00.000Z";
-const run = (status: WorkflowRun["status"]): WorkflowRun =>
+const run = (status: WorkflowRun["status"], id = "r1"): WorkflowRun =>
   ({
-    id: "r1",
+    id,
     cardId: "c1",
     workflowName: "feature",
     workflowHash: "h",
@@ -44,10 +44,29 @@ const said = () =>
     .map((el) => el.textContent ?? "")
     .filter((text) => text !== "");
 
-describe.each(["en", "pt-BR"] as const)("a run that ends is announced (#5410, %s)", (lang) => {
-  const view = (store: Awaited<ReturnType<typeof storeIn>>, status: WorkflowRun["status"]) => (
+test("the English title reads as the run's name and status", async () => {
+  const store = await storeIn("en");
+  const { rerender } = render(
     <TContext.Provider value={store.i18n.t}>
-      <RunTimeline run={run(status)} onOpenStep={() => {}} formatTime={String} />
+      <RunTimeline run={run("running")} onOpenStep={() => {}} formatTime={String} />
+    </TContext.Provider>,
+  );
+  rerender(
+    <TContext.Provider value={store.i18n.t}>
+      <RunTimeline run={run("completed")} onOpenStep={() => {}} formatTime={String} />
+    </TContext.Provider>,
+  );
+  expect(said()).toEqual(["Workflow feature · completed"]);
+});
+
+describe.each(["en", "pt-BR"] as const)("a run status change is announced (#5410, %s)", (lang) => {
+  const view = (
+    store: Awaited<ReturnType<typeof storeIn>>,
+    status: WorkflowRun["status"],
+    id = "r1",
+  ) => (
+    <TContext.Provider value={store.i18n.t}>
+      <RunTimeline run={run(status, id)} onOpenStep={() => {}} formatTime={String} />
     </TContext.Provider>
   );
 
@@ -61,6 +80,23 @@ describe.each(["en", "pt-BR"] as const)("a run that ends is announced (#5410, %s
       before: [],
       after: [t("runUi.title", { name: "feature", status: t("runUi.status.completed") })],
     });
+  });
+
+  test("the same status pushed again says the same thing, once", async () => {
+    const store = await storeIn(lang);
+    const { rerender } = render(view(store, "running"));
+    rerender(view(store, "completed"));
+    const first = said();
+    rerender(view(store, "completed"));
+    expect({ first: first.length, again: said() }).toEqual({ first: 1, again: first });
+  });
+
+  test("another run in the same place is not announced as a change", async () => {
+    const store = await storeIn(lang);
+    const { rerender } = render(view(store, "running"));
+    rerender(view(store, "completed"));
+    rerender(view(store, "failed", "r2"));
+    expect(said()).toEqual([]);
   });
 
   test("a run that is already over says nothing when it opens", async () => {
