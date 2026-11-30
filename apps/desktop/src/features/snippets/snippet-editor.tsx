@@ -119,6 +119,7 @@ export function SnippetEditor(
     if (snippet ? snippet.scope === "global" : place === "global") {
       try {
         store.snippets.global.save({ ...(snippet ? { id: snippet.id } : {}), ...fields });
+        store.success(t("snippets.saved", { name: fields.name }));
         return props.onSaved();
       } catch (error_) {
         if (!(error_ instanceof SnippetModelError)) throw error_;
@@ -131,7 +132,10 @@ export function SnippetEditor(
       ...where,
       ...fields,
     });
-    if (result.ok) return props.onSaved();
+    if (result.ok) {
+      store.success(t("snippets.saved", { name: fields.name }));
+      return props.onSaved();
+    }
     setError(errorOf(result.code, result.message, t, result));
   };
 

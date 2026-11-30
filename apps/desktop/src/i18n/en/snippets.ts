@@ -14,6 +14,9 @@ export const snippets = {
     noMatch: "No snippet matches the search or the type.",
     clearFilters: "Clear filters",
     list: "Snippets",
+    /** Said by the status line once a read of the list ends (#5426). */
+    found: { one: "{n} snippet", other: "{n} snippets" },
+    foundNone: "No snippets found",
     project: "Project",
     hostOnly: "Host only",
     globals: "Global (this app)",
@@ -57,6 +60,8 @@ export const snippets = {
     remove: "Remove",
     removeFor: "Remove {name}",
     removeMessage: "Remove the snippet {name}?",
+    saved: "Snippet saved: {name}.",
+    removed: "Snippet removed: {name}.",
     use: {
       title: "Use snippet {name}",
       folder: "Folder",

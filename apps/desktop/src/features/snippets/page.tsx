@@ -152,6 +152,7 @@ export const SnippetsPage = memo(function SnippetsPage(props: {
     setRemoving(null);
     if (snippet.scope === "global") {
       store.snippets.global.remove(snippet.id);
+      store.success(t("snippets.removed", { name: snippet.name }));
       return reload();
     }
     if (!hostId) return;
@@ -160,7 +161,10 @@ export const SnippetsPage = memo(function SnippetsPage(props: {
     setRemovingNow(snippet.id);
     try {
       const done = await store.hostCommand(hostId, "snippets.remove", { id: snippet.id });
-      if (done !== null) await reload();
+      if (done !== null) {
+        store.success(t("snippets.removed", { name: snippet.name }));
+        await reload();
+      }
     } finally {
       setRemovingNow(null);
     }
@@ -228,6 +232,12 @@ export const SnippetsPage = memo(function SnippetsPage(props: {
       title: t("snippets.empty"),
       action: <Button onClick={() => setEditing("new")}>{t("snippets.emptyAction")}</Button>,
     };
+  };
+  /** What a screen reader hears once a read ends: how many snippets, or that none was found: the visible empty state keeps the reason. A refusal speaks through its own alert (#5426). */
+  const outcome = (): string => {
+    // No host and no Globals: nothing was asked, so there is no result to say.
+    if (loading || failed || !cards || (!hostId && project !== GLOBAL)) return "";
+    return cards.length > 0 ? t("snippets.found", { n: cards.length }) : t("snippets.foundNone");
   };
   return (
     <Page
@@ -344,6 +354,10 @@ export const SnippetsPage = memo(function SnippetsPage(props: {
           )}
         </div>
       )}
+      {/* Always in the page, so the text that comes after a read is announced (#5426). */}
+      <output data-slot="snippets-live" className="sr-only">
+        {outcome()}
+      </output>
       <div ref={retryFocus.holder}>
         {loading && <LoadingState label={t("snippets.loading")} />}
         {failed && (
