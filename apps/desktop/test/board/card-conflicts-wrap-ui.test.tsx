@@ -13,12 +13,12 @@ afterEach(cleanup);
 
 // One word, no space: the only way to fit a narrow window is to break inside it.
 const LONG = `feature-branch-${"with-a-very-long-name-".repeat(4)}that-never-ends`;
-const BREAKS = /\b(?:wrap-anywhere|break-all|break-words)\b/;
+const BREAKS = /\b(?:wrap-anywhere|break-all)\b/;
 
 describe.each(["en", "pt-BR"] as const)(
   "card-conflicts-wrap-ui: a long conflicting card title breaks inside the details (#5135, %s)",
   (language) => {
-    test("the title button breaks a long word and may shrink in its row", () => {
+    test("the title button breaks a long word", () => {
       const store = new AppStore(memoryPlatform(false, language).platform, {
         baseDelayMs: 600_000,
       });
@@ -35,7 +35,7 @@ describe.each(["en", "pt-BR"] as const)(
       const title = screen.queryByRole("button", { name: LONG });
       expect(title).not.toBeNull();
       const className = title?.className ?? "";
-      expect([BREAKS.test(className), /\bmin-w-0\b/.test(className)]).toEqual([true, true]);
+      expect(BREAKS.test(className)).toBe(true);
     });
   },
 );

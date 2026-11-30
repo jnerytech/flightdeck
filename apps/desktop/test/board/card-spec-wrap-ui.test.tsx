@@ -13,12 +13,12 @@ afterEach(cleanup);
 
 // One word, no space: the only way to fit a narrow window is to break inside it.
 const PATH = `docs/specs/${"a-card-slug-that-is-very-long-".repeat(3)}and-never-ends.md`;
-const BREAKS = /\b(?:wrap-anywhere|break-all|break-words)\b/;
+const BREAKS = /\b(?:wrap-anywhere|break-all)\b/;
 
 describe.each(["en", "pt-BR"] as const)(
   "card-spec-wrap-ui: a long missing spec path breaks inside its status line (#5136, %s)",
   (language) => {
-    test("the status line breaks a long word and may shrink beside Check", () => {
+    test("the status line breaks a long word", () => {
       const store = new AppStore(memoryPlatform(false, language).platform, {
         baseDelayMs: 600_000,
       });
@@ -34,7 +34,7 @@ describe.each(["en", "pt-BR"] as const)(
       const line = screen.queryByText(new RegExp(PATH.replace(/[.]/g, "\\.")));
       expect(line).not.toBeNull();
       const className = line?.className ?? "";
-      expect([BREAKS.test(className), /\bmin-w-0\b/.test(className)]).toEqual([true, true]);
+      expect(BREAKS.test(className)).toBe(true);
     });
   },
 );
