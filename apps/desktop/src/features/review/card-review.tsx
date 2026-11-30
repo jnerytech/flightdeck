@@ -1,5 +1,5 @@
 import type { Card, ChangesResult } from "@flightdeck/protocol";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -59,26 +59,48 @@ export function CardReview(
     setRefusal(detail ? `${title} ${detail}` : title);
   };
 
-  const update = async () => {
-    setRefusal(null);
-    const result = await store.hostRequest(hostId, "card.updateFromBase", { cardId: card.id });
-    if (!result.ok) return refused(result);
-    store.success(t("cardReview.updated"));
-    await props.refresh();
+  /**
+   * A merge or an update is out: both buttons are busy and off until the host answers and the
+   * view is read again (#5252). The ref is for the dialog's confirm button, which a second click
+   * can reach before React renders `working`.
+   */
+  const [working, setWorking] = useState(false);
+  const started = useRef(false);
+  const whileWorking = async (work: () => Promise<void>) => {
+    if (started.current) return;
+    started.current = true;
+    setWorking(true);
+    try {
+      await work();
+    } finally {
+      started.current = false;
+      setWorking(false);
+    }
   };
 
-  const merge = async () => {
-    setMerging(false);
-    setRefusal(null);
-    const result = await store.hostRequest(hostId, "card.mergeLocal", {
-      cardId: card.id,
-      mode,
-      confirm: true,
-      ...(message.trim() ? { message: message.trim() } : {}),
+  const update = () =>
+    whileWorking(async () => {
+      setRefusal(null);
+      const result = await store.hostRequest(hostId, "card.updateFromBase", { cardId: card.id });
+      if (!result.ok) return refused(result);
+      store.success(t("cardReview.updated"));
+      await props.refresh();
     });
-    if (!result.ok) return refused(result);
-    store.success(t("cardReview.merged", { base }));
-    await props.refresh();
+
+  const merge = () => {
+    setMerging(false);
+    return whileWorking(async () => {
+      setRefusal(null);
+      const result = await store.hostRequest(hostId, "card.mergeLocal", {
+        cardId: card.id,
+        mode,
+        confirm: true,
+        ...(message.trim() ? { message: message.trim() } : {}),
+      });
+      if (!result.ok) return refused(result);
+      store.success(t("cardReview.merged", { base }));
+      await props.refresh();
+    });
   };
 
   return (
@@ -90,6 +112,7 @@ export function CardReview(
         <ActionButton
           variant="outline"
           size="sm"
+          pending={working}
           disabled={behind === 0}
           aria-describedby={behind === 0 ? upToDateId : undefined}
           onClick={() => update()}
@@ -100,6 +123,7 @@ export function CardReview(
           <ActionButton
             variant="outline"
             size="sm"
+            pending={working}
             disabled={ahead === 0}
             aria-describedby={ahead === 0 ? nothingId : undefined}
             onClick={() => setMerging(true)}
