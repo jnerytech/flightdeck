@@ -307,6 +307,8 @@ export const hosts = {
     pairRefused: "Pairing link refused. {reason}",
     probeTimeout:
       "The host did not answer in time: check that the daemon is running and that the address matches. On the host, run flightdeckd doctor.",
+    tokenNotSaved:
+      "The token could not be saved on this computer, so the host was not added. Unlock or fix the system credential store and try again.",
     probeRefused: "Token refused: run flightdeckd pair on the host and paste the new link.",
     probeUnreachable:
       "Could not connect: check that the daemon is running and that the address matches. On the host, run flightdeckd doctor.",

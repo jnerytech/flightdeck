@@ -38,7 +38,12 @@ const serve = (mode: "ok" | "refuse") => {
 /** A roster over stand-ins: the order of what it did, and the secrets it kept. */
 function roster(
   hosts: Array<{ id: string; name: string; url: string }> = [],
-  options: { deleteRefused?: boolean; readRefused?: boolean } = {},
+  options: {
+    deleteRefused?: boolean;
+    readRefused?: boolean;
+    setRefused?: boolean;
+    persistRefused?: boolean;
+  } = {},
 ) {
   const log: string[] = [];
   const secrets = new Map<string, string>();
@@ -51,6 +56,7 @@ function roster(
       },
       set: async (id, value) => {
         log.push(`secret.set ${id}`);
+        if (options.setRefused) throw new Error("credential store locked");
         secrets.set(id, value);
       },
       delete: async (id) => {
@@ -64,7 +70,10 @@ function roster(
       log.push(`list ${config.name}`);
       listed.push(config);
     },
-    persist: () => void log.push("persist"),
+    persist: () => {
+      log.push("persist");
+      if (options.persistRefused) throw new Error("storage full");
+    },
     connect: (config, token) => void log.push(`connect ${config.id} ${token}`),
     stop: (hostId) => void log.push(`stop ${hostId}`),
     markUnauthorized: (hostId) => void log.push(`unauthorized ${hostId}`),
@@ -101,6 +110,31 @@ describe("host roster (#1596)", () => {
       kept: "tok-1",
       listed: ["ws://10.0.0.2:7600"],
     });
+  });
+
+  test("a store that refuses to save the token answers with a sentence and lists nothing (#5093)", async () => {
+    const { slice, log, listed } = roster([], { setRefused: true });
+    const result = await slice
+      .testAndAdd({ name: "ok", url: serve("ok"), token: "tok-4" })
+      .catch((error: Error) => ({ threw: error.message }));
+    expect({
+      result,
+      listed: listed.length,
+      log: log.filter((l) => !l.startsWith("secret")),
+    }).toEqual({
+      result: { ok: false, error: t("hostForm.tokenNotSaved") },
+      listed: 0,
+      log: ["remember tok-4"],
+    });
+  });
+
+  test("a failure after the token was saved is not reported as a token the store would not keep (#5093)", async () => {
+    const { slice, secrets } = roster([], { persistRefused: true });
+    const result = await slice.testAndAdd({ name: "ok", url: serve("ok"), token: "tok-6" }).then(
+      (answer) => ({ answer }),
+      (error: Error) => ({ threw: error.message }),
+    );
+    expect({ result, kept: secrets.size }).toEqual({ result: { threw: "storage full" }, kept: 1 });
   });
 
   test("a host that answers is added after the test, and one that refuses the token is not", async () => {

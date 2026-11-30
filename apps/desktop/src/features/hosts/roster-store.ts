@@ -51,6 +51,13 @@ interface NewHost {
   token: string;
 }
 
+/** The OS store would not keep a token: nothing was listed or connected yet (#5093). Carries no text of the store's. */
+class TokenNotSaved extends Error {
+  constructor() {
+    super("token not saved");
+  }
+}
+
 /**
  * Which hosts the app has (#1596: a slice of the store): adding one after testing it, removing it,
  * its name, its allowed folders, a new token or pairing link when it refused the old one, and the
@@ -62,7 +69,10 @@ export class HostRosterSlice {
   /** Lists a host, keeps its token and connects. */
   async add(input: NewHost): Promise<string> {
     const config: HostConfig = { id: crypto.randomUUID(), name: input.name, url: input.url };
-    await this.core.secrets.set(config.id, input.token);
+    // The secret goes first: when the store refuses it, nothing is listed.
+    await this.core.secrets.set(config.id, input.token).catch(() => {
+      throw new TokenNotSaved();
+    });
     this.core.list(config);
     this.core.persist();
     this.core.connect(config, input.token);
@@ -76,7 +86,14 @@ export class HostRosterSlice {
     this.core.rememberToken(input.token);
     const probe = await probeHost(input.url, input.token, this.core.t());
     if (!probe.ok) return probe;
-    return { ok: true, hostId: await this.add(input) };
+    try {
+      return { ok: true, hostId: await this.add(input) };
+    } catch (error) {
+      // Only the store's refusal is a sentence; a failure after the secret was kept is not "not saved".
+      // The sentence names neither the store's own error nor the token (#5093).
+      if (!(error instanceof TokenNotSaved)) throw error;
+      return { ok: false, error: this.core.t()("hostForm.tokenNotSaved") };
+    }
   }
 
   /**

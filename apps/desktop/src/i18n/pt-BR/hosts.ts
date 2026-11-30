@@ -309,6 +309,8 @@ export const hosts = {
     pairRefused: "Link de pareamento recusado. {reason}",
     probeTimeout:
       "O host não respondeu a tempo: confira se o daemon está rodando e se o endereço confere. No host, rode flightdeckd doctor.",
+    tokenNotSaved:
+      "Não foi possível guardar o token neste computador, então o host não foi adicionado. Desbloqueie ou corrija o cofre de credenciais do sistema e tente de novo.",
     probeRefused: "Token recusado: rode flightdeckd pair no host e cole o link novo.",
     probeUnreachable:
       "Não foi possível conectar: confira se o daemon está rodando e se o endereço confere. No host, rode flightdeckd doctor.",
