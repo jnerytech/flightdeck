@@ -122,7 +122,8 @@ export function HostOfflineBanner(
         <h3 ref={heading} tabIndex={-1} className="font-semibold">
           {connecting ? t("hostOffline.connecting") : t("hostOffline.title")}
         </h3>
-        <p>{reason}</p>
+        {/* The sentence carries the address: one long word of it breaks at the banner's edge (#5091). */}
+        <p className="wrap-anywhere">{reason}</p>
         {retry && !connecting && (
           <p className="text-muted-foreground">
             {t("hostOffline.lastTry", {
