@@ -24,19 +24,25 @@ describe("targets-base: a checkbox, a radio and a switch are targets of at least
     }
   });
 
-  test("a switch is a 24 px box whose padding is not painted, so its track keeps its look", () => {
+  test("a switch is a 24 px box whose transparent border is not painted, so its track keeps its look", () => {
     const body = baseRule('[data-slot="switch"] {');
     expect(body.includes("min-height: 1.5rem"), "min-height").toBe(true);
-    expect(body.includes("background-clip: content-box"), "background-clip").toBe(true);
-    expect(body.includes("border-block-width: 0"), "border-block-width").toBe(true);
+    expect(body.includes("background-clip: padding-box"), "background-clip").toBe(true);
+    expect(body.includes("border-inline-width: 0"), "border-inline-width").toBe(true);
+    expect(body.includes("padding-inline: 1px"), "padding-inline").toBe(true);
   });
 
-  test("the padding is what each size's track leaves of 24 px: the default and the small switch", () => {
+  test("the border is what each size's track leaves of 24 px, in whole px (a border is snapped to the pixel)", () => {
     expect(baseRule('[data-slot="switch"][data-size="default"] {')).toContain(
-      "padding-block: 0.175rem",
+      "border-block-width: 0.1875rem",
     );
     expect(baseRule('[data-slot="switch"][data-size="sm"] {')).toContain(
-      "padding-block: 0.3125rem",
+      "border-block-width: 0.3125rem",
     );
+  });
+
+  test("the resting shadow goes, the keyboard focus ring stays: the rule leaves a focused switch its box-shadow", () => {
+    expect(baseRule('[data-slot="switch"]:not(:focus-visible) {')).toContain("box-shadow: none");
+    expect(baseRule('[data-slot="switch"] {').includes("box-shadow")).toBe(false);
   });
 });
