@@ -57,6 +57,8 @@ export const snippets = {
     remove: "Remove",
     removeFor: "Remove {name}",
     removeMessage: "Remove the snippet {name}?",
+    saved: "Snippet saved: {name}.",
+    removed: "Snippet removed: {name}.",
     use: {
       title: "Use snippet {name}",
       folder: "Folder",

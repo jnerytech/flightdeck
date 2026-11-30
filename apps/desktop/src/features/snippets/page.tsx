@@ -152,6 +152,7 @@ export const SnippetsPage = memo(function SnippetsPage(props: {
     setRemoving(null);
     if (snippet.scope === "global") {
       store.snippets.global.remove(snippet.id);
+      store.success(t("snippets.removed", { name: snippet.name }));
       return reload();
     }
     if (!hostId) return;
@@ -160,7 +161,10 @@ export const SnippetsPage = memo(function SnippetsPage(props: {
     setRemovingNow(snippet.id);
     try {
       const done = await store.hostCommand(hostId, "snippets.remove", { id: snippet.id });
-      if (done !== null) await reload();
+      if (done !== null) {
+        store.success(t("snippets.removed", { name: snippet.name }));
+        await reload();
+      }
     } finally {
       setRemovingNow(null);
     }
