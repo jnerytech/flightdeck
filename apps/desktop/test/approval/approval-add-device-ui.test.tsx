@@ -17,7 +17,7 @@ afterEach(cleanup);
 
 /** Adding a second approving device from the host's page (#3478): both roles, and what each says. */
 
-type Status = Awaited<ReturnType<InstanceType<typeof AppStore>["approval"]["status"]>>;
+type Status = Awaited<ReturnType<InstanceType<typeof AppStore>["approval"]["devices"]["status"]>>;
 const INFO = {
   client: "flightdeck-app",
   address: "100.64.0.7",
@@ -59,7 +59,7 @@ function panel(
   store.i18n.start();
   const calls: string[] = [];
   let read = 0;
-  const slice = store.approval as unknown as Record<string, unknown>;
+  const slice = store.approval.devices as unknown as Record<string, unknown>;
   slice.status = async () => statuses[Math.min(read++, statuses.length - 1)];
   slice.requestAdd = async (_id: string, name: string) => {
     calls.push(`requestAdd:${name}`);

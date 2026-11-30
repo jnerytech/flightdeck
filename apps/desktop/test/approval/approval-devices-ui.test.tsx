@@ -17,7 +17,7 @@ afterEach(cleanup);
 
 /** The host page's panel of the approving devices (#3439): the status the slice reads and what a person can do. */
 
-type Status = Awaited<ReturnType<InstanceType<typeof AppStore>["approval"]["status"]>>;
+type Status = Awaited<ReturnType<InstanceType<typeof AppStore>["approval"]["devices"]["status"]>>;
 const KEY = {
   name: "Ana's phone",
   client: "flightdeck-app",
@@ -52,7 +52,7 @@ function panel(
   store.i18n.start();
   const calls: string[] = [];
   let read = 0;
-  const slice = store.approval as unknown as Record<string, unknown>;
+  const slice = store.approval.devices as unknown as Record<string, unknown>;
   slice.status = async () => {
     const next = statuses[Math.min(read++, statuses.length - 1)];
     if (!next) throw new Error("no status");
@@ -67,7 +67,8 @@ function panel(
       await opts.gate;
       return opts.declined ? "declined" : "done";
     };
-  slice.uncheckedCommands = () => opts.unchecked ?? (opts.older === true ? ["merge"] : []);
+  (store.approval as unknown as Record<string, unknown>).uncheckedCommands = () =>
+    opts.unchecked ?? (opts.older === true ? ["merge"] : []);
   slice.enroll = record("enroll");
   slice.revoke = record("revoke");
   slice.removeLocalKey = record("removeLocal");
@@ -462,7 +463,7 @@ describe("approval devices panel: when the host cannot be read, and in Portugues
     const store = new AppStore(memoryPlatform(false, "en").platform, { baseDelayMs: 600_000 });
     store.i18n.start();
     let reads = 0;
-    (store.approval as unknown as Record<string, unknown>).status = async () => {
+    (store.approval.devices as unknown as Record<string, unknown>).status = async () => {
       if (reads++ === 0) throw new Error("offline");
       return OFF;
     };
@@ -680,7 +681,7 @@ describe("approval devices panel: a read that fails after the list was shown (#4
   test("the failed read is in Portuguese too", async () => {
     const store = new AppStore(memoryPlatform(false, "pt-BR").platform, { baseDelayMs: 600_000 });
     store.i18n.start();
-    (store.approval as unknown as Record<string, unknown>).status = async () => {
+    (store.approval.devices as unknown as Record<string, unknown>).status = async () => {
       throw new Error("offline");
     };
     render(

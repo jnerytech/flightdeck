@@ -383,7 +383,7 @@ export function composeLinkHandlers(
     onRunEnvUpdated: (config, state) => slices().runEnv.updated(config.id, state),
     onQuotaUpdated: (config, state) => slices().quota.updated(config.id, state),
     onAccountUpdated: (config, state) => slices().account.updated(config.id, state),
-    onApproval: (config, change) => void slices().approval.onChange(config.id, change),
+    onApproval: (config, change) => void slices().approval.devices.onChange(config.id, change),
     onBudgetUpdated: (config, update) => slices().budgets.onUpdated(config.id, update),
     onTerminal: (config, frame) => slices().terminals.deliver(config.id, frame),
     onHistoryChanged: (config, change) => deps.historyChanged(config.id, change),

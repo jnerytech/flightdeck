@@ -1,6 +1,7 @@
 import type { AppKernel } from "../../lib/kernel.ts";
 import type { Platform } from "../../platform/types.ts";
-import { type ApprovalCore, ApprovalSlice } from "./store.ts";
+import type { ApprovalCore } from "./core.ts";
+import { ApprovalSlice } from "./store.ts";
 
 /**
  * Builds the approval devices' slice from the store's kernel (#3439): the host's announcement comes

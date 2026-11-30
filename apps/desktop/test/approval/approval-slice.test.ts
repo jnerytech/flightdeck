@@ -228,13 +228,13 @@ describe("approval: the proof of a high-risk allow (#3439)", () => {
 describe("approval: this device's key on a host's page (#3439)", () => {
   test("the status lists the host's keys and says which one is this device's", async () => {
     const { slice } = approval({ list: { protectionOff: false, keys: [OTHER, THIS] } });
-    expect(await slice.status("h")).toEqual({
+    expect(await slice.devices.status("h")).toEqual({
       protectionOff: false,
       keys: [OTHER, THIS],
       thisKeyId: "key-this",
     });
     const none = approval({ local: null });
-    expect((await none.slice.status("h")).thisKeyId).toBeNull();
+    expect((await none.slice.devices.status("h")).thisKeyId).toBeNull();
   });
 
   test("a feature-less host or an app without keys is not supported", () => {
@@ -245,7 +245,7 @@ describe("approval: this device's key on a host's page (#3439)", () => {
 
   test("enrolling makes the key, signs the first-enrollment text with the hash of the code, and sends it", async () => {
     const { slice, log, keyLog } = approval({ local: null });
-    await slice.enroll("h", "My phone", "the-code");
+    await slice.devices.enroll("h", "My phone", "the-code");
     const message = enrollFirstMessage({
       daemonId: "daemon-1",
       nonce: "nonce-1",
@@ -274,34 +274,34 @@ describe("approval: this device's key on a host's page (#3439)", () => {
       refuse: "approval.enroll",
       list: { protectionOff: true, keys: [] },
     });
-    await expect(slice.enroll("h", "My phone", "wrong")).rejects.toThrow();
+    await expect(slice.devices.enroll("h", "My phone", "wrong")).rejects.toThrow();
     expect(keyLog.at(-1)).toEqual({ op: "delete", args: ["daemon-1"] });
   });
 
   test("a declined dialog is an outcome of its own, and the key made for it is dropped", async () => {
     const { slice, keyLog } = approval({ local: null, signFails: "declined" });
-    expect(await slice.enroll("h", "My phone", "code")).toBe("declined");
+    expect(await slice.devices.enroll("h", "My phone", "code")).toBe("declined");
     expect(keyLog.at(-1)).toEqual({ op: "delete", args: ["daemon-1"] });
     const revoker = approval({ signFails: "declined" });
-    expect(await revoker.slice.revoke("h", "key-other")).toBe("declined");
+    expect(await revoker.slice.devices.revoke("h", "key-other")).toBe("declined");
     expect(revoker.log.map((l) => l.type)).toEqual(["approval.challenge"]);
   });
 
   test("an error after the host listed this key keeps the key: the host trusts it", async () => {
     const { slice, keyLog } = approval({ local: null, refuse: "approval.enroll" });
-    await expect(slice.enroll("h", "My phone", "code")).rejects.toThrow();
+    await expect(slice.devices.enroll("h", "My phone", "code")).rejects.toThrow();
     expect(keyLog.filter((k) => k.op === "delete")).toEqual([]);
   });
 
   test("a key the host does not list is stale: enrolling replaces it", async () => {
     const { slice, keyLog } = approval({ list: { protectionOff: true, keys: [] } });
-    expect(await slice.enroll("h", "My phone", "code")).toBe("done");
+    expect(await slice.devices.enroll("h", "My phone", "code")).toBe("done");
     expect(keyLog.map((k) => k.op)).toEqual(["get", "delete", "create", "sign"]);
   });
 
   test("a device that already holds a key for the host does not make another", async () => {
     const { slice, keyLog } = approval();
-    await expect(slice.enroll("h", "My phone", "code")).rejects.toThrow(
+    await expect(slice.devices.enroll("h", "My phone", "code")).rejects.toThrow(
       t("approvalDevices.hasKeyHere"),
     );
     expect(keyLog.filter((k) => k.op === "create")).toEqual([]);
@@ -309,7 +309,7 @@ describe("approval: this device's key on a host's page (#3439)", () => {
 
   test("a revoke is signed by this device's key and names the key to remove", async () => {
     const { slice, log } = approval();
-    await slice.revoke("h", "key-other");
+    await slice.devices.revoke("h", "key-other");
     const message = revokeMessage({
       keyId: "key-this",
       daemonId: "daemon-1",
@@ -330,11 +330,11 @@ describe("approval: this device's key on a host's page (#3439)", () => {
 
   test("a device with no key cannot revoke; removing the local key deletes only this device's", async () => {
     const none = approval({ local: null });
-    await expect(none.slice.revoke("h", "key-other")).rejects.toThrow(
+    await expect(none.slice.devices.revoke("h", "key-other")).rejects.toThrow(
       t("approvalDevices.noKeyHere"),
     );
     const { slice, keyLog } = approval();
-    await slice.removeLocalKey("h");
+    await slice.devices.removeLocalKey("h");
     expect(keyLog).toEqual([{ op: "delete", args: ["daemon-1"] }]);
   });
 });
@@ -356,7 +356,7 @@ describe("approval: adding a second device (#3478)", () => {
       local: null,
       list: { protectionOff: false, keys: [OTHER] },
     });
-    const request = await slice.requestAdd("h", "Laptop");
+    const request = await slice.devices.requestAdd("h", "Laptop");
     expect(keyLog.map((k) => k.op)).toEqual(["get", "create"]);
     expect(log.map((l) => l.type)).toEqual(["approval.list"]);
     expect(decodeAdd(request.text)).toEqual({
@@ -370,7 +370,7 @@ describe("approval: adding a second device (#3478)", () => {
 
   test("a key the host does not list is the one waiting: it is reused, not replaced", async () => {
     const { slice, keyLog } = approval({ list: { protectionOff: false, keys: [OTHER] } });
-    const request = await slice.requestAdd("h", "Laptop");
+    const request = await slice.devices.requestAdd("h", "Laptop");
     expect(keyLog.map((k) => k.op)).toEqual(["get"]);
     expect(decodeAdd(request.text)?.publicKey).toBe(KEY.publicKey);
   });
@@ -378,20 +378,24 @@ describe("approval: adding a second device (#3478)", () => {
   test("a name that an enrolled device would refuse makes no key", async () => {
     for (const name of ["", "  ", "x".repeat(65), "a\u202eb", "3f2a-91bc-07de-44a1"]) {
       const { slice, keyLog } = approval({ local: null });
-      await expect(slice.requestAdd("h", name)).rejects.toThrow(t("approvalDevices.addBadName"));
+      await expect(slice.devices.requestAdd("h", name)).rejects.toThrow(
+        t("approvalDevices.addBadName"),
+      );
       expect(keyLog.filter((k) => k.op === "create")).toEqual([]);
     }
   });
 
   test("a device the host already lists asks for nothing", async () => {
     const { slice, keyLog } = approval();
-    await expect(slice.requestAdd("h", "Laptop")).rejects.toThrow(t("approvalDevices.hasKeyHere"));
+    await expect(slice.devices.requestAdd("h", "Laptop")).rejects.toThrow(
+      t("approvalDevices.hasKeyHere"),
+    );
     expect(keyLog.filter((k) => k.op === "create")).toEqual([]);
   });
 
   test("an enrolled device reads the text and names the key by its fingerprint, signing nothing", async () => {
     const { slice, log, keyLog } = approval();
-    const offer = await slice.readAdd("h", text());
+    const offer = await slice.devices.readAdd("h", text());
     expect(offer).toEqual({
       name: "Laptop",
       publicKey: NEW_KEY,
@@ -430,21 +434,23 @@ describe("approval: adding a second device (#3478)", () => {
           keys: [THIS, { ...OTHER, keyId: shaBytes(Buffer.from(OTHER_PUBLIC, "base64")) }],
         },
       });
-      await expect(slice.readAdd("h", input)).rejects.toThrow(message);
+      await expect(slice.devices.readAdd("h", input)).rejects.toThrow(message);
       expect(keyLog.filter((k) => k.op === "sign")).toEqual([]);
     }
   });
 
   test("a device with no key here reads nothing", async () => {
     const { slice } = approval({ local: null });
-    await expect(slice.readAdd("h", text())).rejects.toThrow(t("approvalDevices.noKeyHere"));
+    await expect(slice.devices.readAdd("h", text())).rejects.toThrow(
+      t("approvalDevices.noKeyHere"),
+    );
   });
 
   test("confirming signs the add of that key with this device's key and sends it beside the signer", async () => {
     const { slice, log } = approval();
-    const offer = await slice.readAdd("h", text());
+    const offer = await slice.devices.readAdd("h", text());
     log.length = 0;
-    expect(await slice.confirmAdd("h", offer)).toBe("done");
+    expect(await slice.devices.confirmAdd("h", offer)).toBe("done");
     const message = enrollAddMessage({
       keyId: "key-this",
       daemonId: "daemon-1",
@@ -466,23 +472,23 @@ describe("approval: adding a second device (#3478)", () => {
 
   test("a declined dialog sends nothing", async () => {
     const { slice, log } = approval({ signFails: "declined" });
-    const offer = await slice.readAdd("h", text());
+    const offer = await slice.devices.readAdd("h", text());
     log.length = 0;
-    expect(await slice.confirmAdd("h", offer)).toBe("declined");
+    expect(await slice.devices.confirmAdd("h", offer)).toBe("declined");
     expect(log.map((l) => l.type)).toEqual(["approval.challenge"]);
   });
 
   test("a host that refuses the add is an error, and this device keeps its own key", async () => {
     const { slice, keyLog } = approval({ refuse: "approval.enroll" });
-    const offer = await slice.readAdd("h", text());
-    await expect(slice.confirmAdd("h", offer)).rejects.toThrow();
+    const offer = await slice.devices.readAdd("h", text());
+    await expect(slice.devices.confirmAdd("h", offer)).rejects.toThrow();
     expect(keyLog.filter((k) => k.op === "delete")).toEqual([]);
   });
 
   test("a device with no key signs no add", async () => {
     const { slice, keyLog } = approval({ local: null });
     await expect(
-      slice.confirmAdd("h", {
+      slice.devices.confirmAdd("h", {
         name: "Laptop",
         publicKey: NEW_KEY,
         fingerprint: "x",
@@ -506,7 +512,7 @@ const ENROLLED = (keyId: string, name: string) =>
 describe("approval: what a host announces about its devices (#3477)", () => {
   test("a device this one did not make is an alert that names it and the host", async () => {
     const { slice, notices } = approval();
-    await slice.onChange("h", ENROLLED("key-new", "Unknown tablet"));
+    await slice.devices.onChange("h", ENROLLED("key-new", "Unknown tablet"));
     expect(notices).toHaveLength(1);
     expect(notices[0]?.kind).toBe("fail");
     expect(notices[0]?.text).toContain("Unknown tablet");
@@ -516,8 +522,8 @@ describe("approval: what a host announces about its devices (#3477)", () => {
   test("this device's own enrollment raises nothing, and a watching page is told only to read the list again", async () => {
     const { slice, notices } = approval();
     const heard: unknown[] = [];
-    slice.subscribe("h", (change) => heard.push(change));
-    await slice.onChange("h", ENROLLED("key-this", "Phone"));
+    slice.devices.subscribe("h", (change) => heard.push(change));
+    await slice.devices.onChange("h", ENROLLED("key-this", "Phone"));
     expect(notices).toEqual([]);
     expect(heard).toEqual([{ kind: "enrolled", name: "Phone", own: true }]);
   });
@@ -525,15 +531,15 @@ describe("approval: what a host announces about its devices (#3477)", () => {
   test("a device this app is adding is not news to the person who just agreed to add it", async () => {
     const newId = createHash("sha256").update(Buffer.from(NEW_KEY, "base64")).digest("hex");
     const { slice, notices } = approval({
-      onEnroll: (s) => s.onChange("h", ENROLLED(newId, "Laptop")),
+      onEnroll: (s) => s.devices.onChange("h", ENROLLED(newId, "Laptop")),
     });
     const heard: unknown[] = [];
-    slice.subscribe("h", (change) => heard.push(change));
-    const offer = await slice.readAdd(
+    slice.devices.subscribe("h", (change) => heard.push(change));
+    const offer = await slice.devices.readAdd(
       "h",
       encodeAdd({ daemonId: "daemon-1", publicKey: NEW_KEY, name: "Laptop" }),
     );
-    await slice.confirmAdd("h", offer);
+    await slice.devices.confirmAdd("h", offer);
     expect(notices).toEqual([]);
     expect(heard).toEqual([{ kind: "enrolled", name: "Laptop", own: true }]);
   });
@@ -541,8 +547,8 @@ describe("approval: what a host announces about its devices (#3477)", () => {
   test("a page that watches the host gets the change and the app raises no notice of its own", async () => {
     const { slice, notices } = approval();
     const heard: unknown[] = [];
-    slice.subscribe("h", (change) => heard.push(change));
-    await slice.onChange("h", ENROLLED("key-new", "Unknown tablet"));
+    slice.devices.subscribe("h", (change) => heard.push(change));
+    await slice.devices.onChange("h", ENROLLED("key-new", "Unknown tablet"));
     expect(heard).toEqual([{ kind: "enrolled", name: "Unknown tablet", own: false }]);
     expect(notices).toEqual([]);
   });
@@ -550,15 +556,15 @@ describe("approval: what a host announces about its devices (#3477)", () => {
   test("a page that stopped watching gets nothing", async () => {
     const { slice, notices } = approval();
     let heard = 0;
-    slice.subscribe("h", () => heard++)();
-    await slice.onChange("h", ENROLLED("key-new", "Unknown tablet"));
+    slice.devices.subscribe("h", () => heard++)();
+    await slice.devices.onChange("h", ENROLLED("key-new", "Unknown tablet"));
     expect(heard).toBe(0);
     expect(notices).toHaveLength(1);
   });
 
   test("another device revoked this device's key: an alert that says so", async () => {
     const { slice, notices } = approval();
-    await slice.onChange("h", { type: "approval.revoked", keyId: "key-this" });
+    await slice.devices.onChange("h", { type: "approval.revoked", keyId: "key-this" });
     expect(notices).toHaveLength(1);
     expect(notices[0]?.kind).toBe("fail");
     expect(notices[0]?.text).toContain("This device");
@@ -566,20 +572,22 @@ describe("approval: what a host announces about its devices (#3477)", () => {
 
   test("another device's key revoked is a quiet notice", async () => {
     const { slice, notices } = approval();
-    await slice.onChange("h", { type: "approval.revoked", keyId: "key-other" });
+    await slice.devices.onChange("h", { type: "approval.revoked", keyId: "key-other" });
     expect(notices).toHaveLength(1);
     expect(notices[0]?.kind).toBe("success");
   });
 
   test("a revoke this app is making is not announced back to the person", async () => {
-    const { slice, notices } = approval({ onRevoke: (s) => s.onChange("h", REVOKED_OTHER) });
-    await slice.revoke("h", "key-other");
+    const { slice, notices } = approval({
+      onRevoke: (s) => s.devices.onChange("h", REVOKED_OTHER),
+    });
+    await slice.devices.revoke("h", "key-other");
     expect(notices).toEqual([]);
   });
 
   test("a host without a key store here still announces: no key is this device's", async () => {
     const { slice, notices } = approval({ keys: "none" });
-    await slice.onChange("h", ENROLLED("key-this", "Phone"));
+    await slice.devices.onChange("h", ENROLLED("key-this", "Phone"));
     expect(notices.map((n) => n.kind)).toEqual(["fail"]);
   });
 });
