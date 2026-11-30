@@ -23,7 +23,7 @@ const settle = waiter(4000);
 
 /**
  * #5249: a host name is free text. In the Allowed hosts list of the Edit form a long one with no space
- * cannot shrink inside the flex row and pushes the form past 360 px; the label needs `min-w-0` and a
+ * cannot shrink inside the flex row and pushes the form past 360 px; the name needs its own `min-w-0` element with a
  * break class (happy-dom has no layout, so the classes are what a test can see).
  */
 test("a long host name wraps inside its label in the Allowed hosts list (#5249)", async () => {
@@ -41,11 +41,16 @@ test("a long host name wraps inside its label in the Allowed hosts list (#5249)"
     fireEvent.click(edit as HTMLElement);
   });
   await uiIdle();
-  const label = screen.queryByText(longName)?.closest("label");
-  expect(label).not.toBeNull();
-  const classes = label?.className ?? "";
+  // The name sits in an element of its own: a bare text node of a flex row is an anonymous flex item
+  // that `min-w-0` cannot reach, and `break-words` alone does not lower its minimum width.
+  const name = screen.queryByText(longName);
+  expect(name).not.toBeNull();
+  const classes = name?.className ?? "";
   expect({
+    ownElement: name?.tagName !== "LABEL",
     shrinks: /\bmin-w-0\b/.test(classes),
     breaks: /\bbreak-(words|all)\b/.test(classes),
-  }).toEqual({ shrinks: true, breaks: true });
+    // A fieldset has a UA `min-inline-size: min-content`: it must be allowed to shrink too.
+    fieldsetShrinks: /\bmin-w-0\b/.test(name?.closest("fieldset")?.className ?? ""),
+  }).toEqual({ ownElement: true, shrinks: true, breaks: true, fieldsetShrinks: true });
 });
