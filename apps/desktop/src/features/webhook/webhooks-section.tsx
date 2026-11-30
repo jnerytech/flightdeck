@@ -349,6 +349,7 @@ export function WebhooksSection(props: Readonly<{ store: AppStore }>) {
                             variant="ghost"
                             size="sm"
                             aria-label={t("webhooks.remove", { name: target.name })}
+                            disabled={saving.busy}
                             onClick={() => setRemoving(target)}
                           >
                             {t("webhooks.remove", { name: "" }).trim()}

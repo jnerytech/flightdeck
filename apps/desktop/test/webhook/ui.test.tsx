@@ -528,6 +528,49 @@ describe("webhook-ui", () => {
     },
   );
 
+  // #5317: a removal during an in-flight save would let the save recreate or patch a webhook that is gone.
+  test.each([
+    ["en", "Save changes", "Name", "Webhook URL"],
+    ["pt-BR", "Salvar alterações", "Nome", "URL do webhook"],
+  ] as const)(
+    "while a save is out every Remove is off, and it is back when the save ends (%s, #5317)",
+    async (lang, saveChanges, nameLabel, urlLabel) => {
+      const { store } = await open(lang);
+      const t = store.i18n.t;
+      await fill(nameLabel, "Team");
+      await fill(urlLabel, `${SECRET}Team`);
+      await act(async () => {
+        fireEvent.click(
+          screen.getByRole("checkbox", { name: lang === "en" ? "Needs you" : "Precisa de você" }),
+        );
+      });
+      await click(t("webhooks.save"));
+      await settle(() => store.webhooks.targets.list().length === 1);
+      let finish: () => void = () => {};
+      store.webhooks.edit = () =>
+        new Promise((resolve) => {
+          finish = () => resolve(undefined as never);
+        }) as never;
+      await click(t("webhooks.edit", { name: "Team" }));
+      await fill(urlLabel, "http://example.com/h");
+      await click(saveChanges);
+      const remove = screen.queryByRole("button", { name: t("webhooks.remove", { name: "Team" }) });
+      expect(remove).not.toBeNull();
+      const during = (remove as HTMLButtonElement).disabled;
+      await act(async () => {
+        finish();
+      });
+      const removeOff = () =>
+        (
+          screen.queryByRole("button", {
+            name: t("webhooks.remove", { name: "Team" }),
+          }) as HTMLButtonElement | null
+        )?.disabled;
+      await settle(() => removeOff() === false);
+      expect(during).toBe(true);
+    },
+  );
+
   test("saving an edit clears the last test result of that webhook", async () => {
     await open("en");
     await fill("Name", "Team");
