@@ -32,7 +32,10 @@ const ALERT = {
 /** happy-dom has no layout: the test reads the classes that let the text break. */
 const BREAKS = /\b(?:break-words|wrap-anywhere|break-all)\b|overflow-wrap:anywhere/;
 
-/** The picker over a host that offers alerts; `answer` is what `alert.list` comes to. */
+/**
+ * The picker over a host that offers alerts; `answer` is what `alert.list` comes to. A list is the answer
+ * of each read in turn (the last one repeats), and a promise in it is awaited: a read that is still out.
+ */
 async function open(lang: Lang, answer: unknown) {
   const store = new AppStore(memoryPlatform(false, lang).platform, { baseDelayMs: 600_000 });
   store.i18n.start();
@@ -55,7 +58,7 @@ async function open(lang: Lang, answer: unknown) {
   const options: string[] = [];
   store.hostCommand = (async (_host: string, _type: string, _payload: unknown, opts?: unknown) => {
     options.push(JSON.stringify(opts ?? null));
-    return answer;
+    return Array.isArray(answer) ? (answer.length > 1 ? answer.shift() : answer[0]) : answer;
   }) as never;
   render(
     <TContext.Provider value={store.i18n.t}>
@@ -83,5 +86,73 @@ describe.each(["en", "pt-BR"] as const)("the alert picker (%s)", (lang) => {
       shown: location !== null,
       breaks: BREAKS.test(location?.getAttribute("class") ?? ""),
     }).toEqual({ shown: true, breaks: true });
+  });
+
+  // Issue #5152: Try again removes its own button, and the focus fell to the dialog's frame or the page body.
+  describe("after Try again", () => {
+    const RETRY = { en: "Try again", "pt-BR": "Tentar de novo" } as const;
+    const USE = {
+      en: `Use alert ${ALERT.title}`,
+      "pt-BR": `Usar o alerta ${ALERT.title}`,
+    } as const;
+    const FOUND = { alerts: [ALERT], unavailable: [] };
+
+    const retry = () => screen.queryByRole("button", { name: RETRY[lang] });
+    const use = () => screen.queryByRole("button", { name: USE[lang] });
+    const dialog = () => screen.queryByRole("dialog");
+    /** Opens the picker, waits for its failed read and presses Try again with the focus on it. */
+    async function pressRetry(answers: unknown[]) {
+      await open(lang, answers);
+      await settleMaybe(() => retry() !== null, 3000);
+      const button = retry();
+      expect(button).not.toBeNull();
+      await act(async () => {
+        (button as HTMLElement).focus();
+        fireEvent.click(button as HTMLElement);
+      });
+    }
+
+    test("an answer with alerts puts the focus on the first Use button", async () => {
+      await pressRetry([null, FOUND]);
+      await settleMaybe(() => use() !== null && document.activeElement === use(), 3000);
+      expect({ shown: use() !== null, focused: document.activeElement === use() }).toEqual({
+        shown: true,
+        focused: true,
+      });
+    });
+
+    test("a second refusal puts the focus on the new Try again", async () => {
+      await pressRetry([null, null]);
+      await settleMaybe(() => retry() !== null && document.activeElement === retry(), 3000);
+      expect({ shown: retry() !== null, focused: document.activeElement === retry() }).toEqual({
+        shown: true,
+        focused: true,
+      });
+    });
+
+    test("an answer with no alerts puts the focus on the dialog's content, not its frame", async () => {
+      await pressRetry([null, { alerts: [], unavailable: [] }]);
+      const inside = () => {
+        const frame = dialog();
+        const at = document.activeElement;
+        return frame !== null && at !== frame && at !== null && frame.contains(at);
+      };
+      await settleMaybe(inside, 3000);
+      expect(inside()).toBe(true);
+    });
+
+    test("a focus the person moved to Close while the read ran stays there", async () => {
+      let answer: (value: unknown) => void = () => {};
+      await pressRetry([null, new Promise((resolve) => (answer = resolve))]);
+      const close = dialog()?.querySelector<HTMLElement>("[data-slot=dialog-close]") ?? null;
+      expect(close).not.toBeNull();
+      await act(async () => close?.focus());
+      await act(async () => answer(FOUND));
+      await settleMaybe(() => use() !== null, 3000);
+      expect({ shown: use() !== null, onClose: document.activeElement === close }).toEqual({
+        shown: true,
+        onClose: true,
+      });
+    });
   });
 });
