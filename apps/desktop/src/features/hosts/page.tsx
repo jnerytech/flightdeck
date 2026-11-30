@@ -60,7 +60,7 @@ export function HostPage(
     store: AppStore;
     host: HostView;
     onRename(name: string): HostNameError | null;
-    onReconnect(): void;
+    onReconnect(): void | Promise<void>;
     onPairAgain?(input: string): Promise<string | null>;
     onOpenAutoApprovals(): void;
     onOpenHistory(filter: UsageHistoryTarget): void;
