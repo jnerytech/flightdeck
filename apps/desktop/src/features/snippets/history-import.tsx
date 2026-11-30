@@ -5,6 +5,7 @@ import { useT } from "@/i18n/context";
 import { refusalText } from "@/i18n/errors";
 import { secretKindsText } from "@/i18n/secret-kinds";
 import type { AppStore } from "@/lib/app-store";
+import { cn } from "@/lib/utils";
 import { ActionButton } from "@/shared/feedback/index.ts";
 import { useRetryFocus } from "@/shared/hooks/index.ts";
 import { ErrorState, FieldRow } from "@/shared/layout/index.ts";
@@ -49,7 +50,9 @@ function HiddenLine(
   }>,
 ) {
   if (props.command !== null) {
-    return <span className={`min-w-0 ${PROMPT_TEXT} text-muted-foreground`}>{props.command}</span>;
+    return (
+      <span className={cn("min-w-0 text-muted-foreground", PROMPT_TEXT)}>{props.command}</span>
+    );
   }
   return (
     <span className="text-muted-foreground">
@@ -159,7 +162,7 @@ export function HistoryImport(
           {lines.map((line) => (
             <li key={line.id} className="flex flex-wrap items-center gap-2">
               {line.kinds.length === 0 ? (
-                <label className={`flex min-w-0 items-center gap-2 ${PROMPT_TEXT}`}>
+                <label className={cn("flex min-w-0 items-center gap-2", PROMPT_TEXT)}>
                   <input
                     type="checkbox"
                     checked={picked.has(line.id)}

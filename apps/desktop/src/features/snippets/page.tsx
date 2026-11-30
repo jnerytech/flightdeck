@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { selectedClient, tagsFirst } from "@/features/clients/index.ts";
 import { useT } from "@/i18n/context";
 import { useStoreSlice } from "@/lib/use-store";
+import { cn } from "@/lib/utils";
 import { ActionButton, ConfirmDialog } from "@/shared/feedback/index.ts";
 import { focusLost, useMinLoading, useRetryFocus } from "@/shared/hooks/index.ts";
 import {
@@ -378,7 +379,7 @@ export const SnippetsPage = memo(function SnippetsPage(props: {
                     </span>
                   ))}
                 </div>
-                <p className={`line-clamp-3 ${PROMPT_TEXT} text-muted-foreground text-sm`}>
+                <p className={cn("line-clamp-3 text-muted-foreground text-sm", PROMPT_TEXT)}>
                   {snippet.run ?? snippet.text}
                 </p>
                 <div className="flex gap-2">
