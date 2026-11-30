@@ -95,7 +95,9 @@ describe("the budgets form keeps the focus and says what it did", () => {
         mounted: region?.isConnected ?? false,
         before,
         after: region?.textContent,
-      }).toEqual({ mounted: true, before: "", after: label });
+        // One live region, not a second one inside it: a screen reader would say the line twice.
+        nested: region?.querySelector("[role=status], [role=alert], output") !== null,
+      }).toEqual({ mounted: true, before: "", after: label, nested: false });
     });
 
     test(`${language}: a limit the host would refuse is marked on its field, with the reason tied to it (#5392)`, async () => {
@@ -107,15 +109,22 @@ describe("the budgets form keeps the focus and says what it did", () => {
           .map((id) => document.getElementById(id)?.textContent ?? "")
           .filter((text) => text === t("budgetsUi.limitNeeded"));
       const empty = { invalid: input().getAttribute("aria-invalid"), reason: reasonOf() };
+      // "0" is the first key of 0.5: more typing can still make it valid, so it is not accused.
+      await act(async () => {
+        fireEvent.change(input(), { target: { value: "0" } });
+      });
+      const halfTyped = { invalid: input().getAttribute("aria-invalid"), reason: reasonOf() };
       await act(async () => {
         fireEvent.change(input(), { target: { value: "-5" } });
       });
       expect({
         empty,
+        halfTyped,
         typed: { invalid: input().getAttribute("aria-invalid"), reason: reasonOf() },
       }).toEqual({
         // Nothing typed yet: the button's own reason says what is missing, the field is not accused.
         empty: { invalid: null, reason: [] },
+        halfTyped: { invalid: null, reason: [] },
         typed: { invalid: "true", reason: [t("budgetsUi.limitNeeded")] },
       });
     });
