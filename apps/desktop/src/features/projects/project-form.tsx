@@ -109,6 +109,9 @@ export function ProjectForm(
           ...(draft.promptTemplate.trim() ? { promptTemplate: draft.promptTemplate } : {}),
         });
     if (saved) {
+      store.success(
+        t(editing ? "projectsUi.updated" : "projectsUi.registered", { name: saved.name }),
+      );
       // The same form stays mounted (its button keeps the focus) and starts over.
       setDraft(EMPTY);
       props.onSaved();
