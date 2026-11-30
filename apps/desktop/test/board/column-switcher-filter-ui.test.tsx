@@ -54,7 +54,18 @@ const typeFilter = async (label: string, value: string) => {
 };
 
 // The default cards: three in Backlog, one in In progress, one in Done; Needs you and In review hold none.
-const LANGS = [
+interface Said {
+  counts: string[];
+  names: string[];
+}
+
+const LANGS: Array<{
+  language: "en" | "pt-BR";
+  columns: string;
+  filter: string;
+  filtered: Said;
+  plain: Said;
+}> = [
   {
     language: "en",
     columns: "Columns",
@@ -105,7 +116,7 @@ const LANGS = [
       ],
     },
   },
-] as const;
+];
 
 describe("board-switcher-filter-ui: the narrow board's column buttons say what a filter hides (#5270)", () => {
   for (const { language, columns, filter, filtered, plain } of LANGS) {

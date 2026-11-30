@@ -80,6 +80,18 @@ export function filteredCountLabel(t: T, shown: number, total: number): string {
   return total > 0 ? t("board.countOfMany", { shown, total }) : countLabel(t, shown);
 }
 
+/** A column's count on screen and in words: `2/5` and "2 of 5 cards" while a filter is on, else `3` and "3 cards". */
+export function columnCounts(
+  t: T,
+  filtering: boolean,
+  shown: number,
+  total: number,
+): { count: string; label: string } {
+  return filtering
+    ? { count: filteredColumnCount(shown, total), label: filteredCountLabel(t, shown, total) }
+    : { count: columnCount(shown), label: countLabel(t, shown) };
+}
+
 /** The outcome of moving many cards at once: the ones the host refused, with its reason. */
 export interface BulkRefusal {
   card: Card;

@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 export function ColumnSwitcher(
   props: Readonly<{
     label: string;
-    columns: ReadonlyArray<{ id: BoardColumn; title: string; count: number; name: string }>;
+    columns: ReadonlyArray<{ id: BoardColumn; title: string; count: string; name: string }>;
     shown: BoardColumn;
     onShow(column: BoardColumn): void;
   }>,

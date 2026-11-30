@@ -42,7 +42,7 @@ import { boardFiles, filesPanelOpen } from "./domain/board-files.ts";
 import {
   type BulkRefusal,
   COLUMN_GAP,
-  countLabel,
+  columnCounts,
   filteredCountLabel,
   fitColumnWidth,
 } from "./domain/board-select.ts";
@@ -478,12 +478,17 @@ export const BoardView = memo(function BoardView(props: {
             onShow={setShownColumn}
             columns={COLUMNS.map(({ id }, i) => {
               const title = t(`kanban.columns.${id}` as Key);
-              const count = shownIds[i]?.length ?? 0;
+              const { count, label } = columnCounts(
+                t,
+                filtering,
+                shownIds[i]?.length ?? 0,
+                all.filter((card) => card.column === id).length,
+              );
               return {
                 id,
                 title,
                 count,
-                name: t("board.showColumn", { column: title, count: countLabel(t, count) }),
+                name: t("board.showColumn", { column: title, count: label }),
               };
             })}
           />
