@@ -39,7 +39,9 @@ export function Page(
             >
               {props.title}
             </h1>
-            {props.subtitle && <p className="text-muted-foreground text-sm">{props.subtitle}</p>}
+            {props.subtitle && (
+              <p className="wrap-anywhere text-muted-foreground text-sm">{props.subtitle}</p>
+            )}
           </div>
           {props.actions && (
             <div data-slot="page-actions" className="flex flex-wrap items-end gap-2">
