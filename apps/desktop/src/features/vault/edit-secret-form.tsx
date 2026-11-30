@@ -66,16 +66,17 @@ export const EditSecretForm = memo(function EditSecretForm(props: {
         <Input id={`${id}-tags`} value={tags} onChange={(event) => setTags(event.target.value)} />
       </div>
       {state.hosts.length > 0 && (
-        <fieldset className="flex flex-col gap-2 text-sm">
+        <fieldset className="flex min-w-0 flex-col gap-2 text-sm">
           <legend>{t("vault.hostsLegend")}</legend>
           {state.hosts.map((host) => (
             <label key={host.id} className="flex items-center gap-2">
               <input
+                className="shrink-0"
                 type="checkbox"
                 checked={allowed.includes(host.id)}
                 onChange={(event) => toggle(host.id, event.target.checked)}
               />
-              {host.name}
+              <span className="min-w-0 break-words">{host.name}</span>
             </label>
           ))}
           {/* Mounted empty and filled when the last host is unchecked, so it is announced. It warns; it does not block. */}
