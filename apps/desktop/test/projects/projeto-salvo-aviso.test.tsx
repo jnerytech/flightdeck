@@ -54,7 +54,7 @@ const WORDS = {
     save: "Save project",
     edit: "Edit api",
     registered: "Project registered: web.",
-    saved: "Project saved: web.",
+    saved: "Project saved: api.",
   },
   "pt-BR": {
     path: "Caminho do repositório",
@@ -62,7 +62,7 @@ const WORDS = {
     save: "Salvar projeto",
     edit: "Editar api",
     registered: "Projeto cadastrado: web.",
-    saved: "Projeto salvo: web.",
+    saved: "Projeto salvo: api.",
   },
 } as const;
 
@@ -84,12 +84,13 @@ describe.each(["en", "pt-BR"] as const)(
       await act(async () => {
         fireEvent.click(screen.getByRole("button", { name: w.register }));
       });
-      expect(await settleMaybe(() => toasts.includes(w.registered), 1500)).toBe(true);
+      expect(await settleMaybe(() => toasts.length > 0, 1500)).toBe(true);
+      expect(toasts).toEqual([w.registered]);
     });
 
     test("saving an edited project says it is saved, by name", async () => {
       const { toasts } = mount(language, (type) =>
-        type === "project.list" ? { projects: [api], maxParallelRuns: 3 } : web,
+        type === "project.list" ? { projects: [api], maxParallelRuns: 3 } : api,
       );
       await settle(() => screen.queryByRole("button", { name: w.edit }) !== null);
       await act(async () => {
@@ -98,7 +99,8 @@ describe.each(["en", "pt-BR"] as const)(
       await act(async () => {
         fireEvent.click(screen.getByRole("button", { name: w.save }));
       });
-      expect(await settleMaybe(() => toasts.includes(w.saved), 1500)).toBe(true);
+      expect(await settleMaybe(() => toasts.length > 0, 1500)).toBe(true);
+      expect(toasts).toEqual([w.saved]);
     });
 
     test("a refused save says nothing of success", async () => {
