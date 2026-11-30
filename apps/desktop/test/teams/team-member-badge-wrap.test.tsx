@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { liveScreen, registerDom } from "../dom.ts";
 import { fakeHostStore } from "../fake-host.ts";
 import { settleMaybe } from "../wait.ts";
@@ -48,7 +50,7 @@ const LANGUAGES = [
   { language: "pt-BR", row: "Time login" },
 ] as const;
 
-/** The shared rule that lets a badge break inside a word instead of running past its box. */
+/** The teams utility that lets a badge break inside a word instead of running past its box. */
 const WRAPS = /\bwrap-badge\b/;
 
 // happy-dom has no layout: the rule is read from the classes, as the other wrap tests do (#4548).
@@ -81,3 +83,13 @@ describe.each(LANGUAGES)(
     });
   },
 );
+
+test("the stylesheet lets the badge break a word anywhere (#5399)", () => {
+  const css = readFileSync(join(import.meta.dir, "../../src/styles/teams.css"), "utf8");
+  // The Badge's own `whitespace-nowrap` has the same specificity as a bare utility: the rule carries the badge's attribute.
+  expect(
+    /@utility wrap-badge \{[\s\S]*&\[data-slot="badge"\]\s*\{[^}]*white-space:\s*normal[^}]*overflow-wrap:\s*anywhere/.test(
+      css,
+    ),
+  ).toBe(true);
+});
