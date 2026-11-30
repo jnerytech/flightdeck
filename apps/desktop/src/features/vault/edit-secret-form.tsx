@@ -69,8 +69,9 @@ export const EditSecretForm = memo(function EditSecretForm(props: {
         <fieldset className="flex flex-col gap-2 text-sm">
           <legend>{t("vault.hostsLegend")}</legend>
           {state.hosts.map((host) => (
-            <label key={host.id} className="flex items-center gap-2">
+            <label key={host.id} className="flex min-w-0 break-words items-center gap-2">
               <input
+                className="shrink-0"
                 type="checkbox"
                 checked={allowed.includes(host.id)}
                 onChange={(event) => toggle(host.id, event.target.checked)}
