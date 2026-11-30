@@ -111,7 +111,10 @@ function LoopDetail(props: Readonly<{ alert: LoopAlert; store: AppStore }>) {
   const [refused, setRefused] = useState(false);
   const release = async () => {
     setRefused(false);
-    const done = await store.messaging.releasePair(alert.hostId, loopPairKey(alert));
+    // A throw on the way (a closed socket) is a refusal too: ActionButton would swallow it.
+    const done = await store.messaging
+      .releasePair(alert.hostId, loopPairKey(alert))
+      .catch(() => null);
     if (!done) setRefused(true);
   };
   return (
@@ -324,7 +327,7 @@ export function Detail(
   if (chosen.kind === "loop")
     return (
       <LoopDetail
-        key={`${chosen.alert.hostId}/${loopPairKey(chosen.alert)}`}
+        key={`${chosen.alert.hostId}/${loopPairKey(chosen.alert)}/${chosen.alert.at}`}
         alert={chosen.alert}
         store={store}
       />
