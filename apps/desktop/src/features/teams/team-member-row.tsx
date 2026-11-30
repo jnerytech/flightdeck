@@ -88,11 +88,12 @@ export function TeamMemberRow(
       <div data-slot="member-head" className="member-head">
         <div className="member-id">
           {sessionId ? (
-            <Button variant="link" size="sm" onClick={openSession}>
+            // A long name breaks inside the box: the shared button keeps one line (#5395).
+            <Button variant="link" size="sm" className="wrap-button" onClick={openSession}>
               {label}
             </Button>
           ) : (
-            <strong>{label}</strong>
+            <strong className="min-w-0 wrap-anywhere">{label}</strong>
           )}
           <Badge variant="outline">
             {t(member.role === "coordinator" ? "teamsUi.coordinator" : "teamsUi.worker")}
