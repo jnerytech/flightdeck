@@ -32,12 +32,15 @@ export class PersonasSlice {
     this.global = new GlobalPersonas({ storage: core.storage });
   }
 
-  /** Reads a host's personas (the pack's in the app's language, and the host's) for the pickers. */
-  async load(hostId: string): Promise<void> {
+  /**
+   * Reads a host's personas (the pack's in the app's language, and the host's) for the pickers.
+   * False when the host refused, so a picker can say so and offer to ask again (#5131).
+   */
+  async load(hostId: string): Promise<boolean> {
     const listed = await this.core.list(hostId, this.core.language());
-    if (listed) {
-      this.core.update({ personas: { ...this.core.state().personas, [hostId]: listed.personas } });
-    }
+    if (!listed) return false;
+    this.core.update({ personas: { ...this.core.state().personas, [hostId]: listed.personas } });
+    return true;
   }
 
   /** What a picker's value asks a session for: a persona by id, or an app persona whole. */

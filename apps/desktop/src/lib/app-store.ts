@@ -183,7 +183,7 @@ export class AppStore {
           loadProjects: (hostId) => this.projectList.load(hostId),
           loadBoard: (hostId, projectId) => this.boardCards.load(hostId, projectId),
           loadSshTargets: (hostId) => this.ssh.loadTargets(hostId),
-          loadPersonas: (hostId) => this.personas.load(hostId),
+          loadPersonas: async (hostId) => void (await this.personas.load(hostId)),
           listSnippets: (hostId) => nullOnError(this.dispatch(hostId, "snippets.list", {})),
           keepSnippets: (hostId, snippets) => this.snippets.keep(hostId, snippets),
           refreshHub: () => this.sessionLists.refresh(),
