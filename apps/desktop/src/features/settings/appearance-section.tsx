@@ -115,6 +115,7 @@ export function AppearanceSection(
       <label className={check}>
         <input
           type="checkbox"
+          className="hit-control"
           checked={cacheOn}
           onChange={(e) => store.cacheTimer.setEnabled(e.target.checked)}
         />
@@ -170,6 +171,7 @@ export function AppearanceSection(
       <label className={check}>
         <input
           type="checkbox"
+          className="hit-control"
           checked={terminalReader}
           aria-describedby={readerHint}
           onChange={(e) => store.terminalReader.set(e.target.checked)}

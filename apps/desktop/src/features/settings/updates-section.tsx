@@ -41,6 +41,7 @@ export function UpdatesSection(
       <label className={check}>
         <input
           type="checkbox"
+          className="hit-control"
           aria-label={t("prefs.notifyUpdates")}
           checked={settings.notifyUpdates}
           onChange={(e) => props.onNotifyUpdates(e.target.checked)}
@@ -50,6 +51,7 @@ export function UpdatesSection(
       <label className={check}>
         <input
           type="checkbox"
+          className="hit-control"
           aria-label={t("prefs.autoUpdate")}
           checked={settings.autoUpdate}
           onChange={(e) => props.onAutoUpdate(e.target.checked)}

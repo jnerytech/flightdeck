@@ -199,6 +199,7 @@ export function AssistantSettings(props: Readonly<{ store: AppStore; t: T }>) {
       <label className="flex items-center gap-2 text-sm">
         <input
           type="checkbox"
+          className="hit-control"
           checked={prefs.enabled}
           onChange={(e) => store.assistant.setPrefs({ enabled: e.target.checked })}
         />
@@ -251,6 +252,7 @@ export function AssistantSettings(props: Readonly<{ store: AppStore; t: T }>) {
               <label className="flex items-center gap-2 text-sm">
                 <input
                   type="checkbox"
+                  className="hit-control"
                   checked={prefs.openrouterPrivate}
                   onChange={(e) =>
                     store.assistant.setPrefs({ openrouterPrivate: e.target.checked })
