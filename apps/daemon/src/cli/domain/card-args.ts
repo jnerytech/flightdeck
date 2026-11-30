@@ -1,11 +1,44 @@
 /**
  * What the `card` flags take (#1589 split of `args.ts`): each flag with the actions that take it, refused on
- * any other. The parser in `args.ts` runs this after reading every option.
+ * any other. The parser in `args.ts` runs this after reading every option. `cardCliArgs` hands the parsed
+ * arguments to the card CLI.
  */
+import type { CardCliArgs } from "../../board/index.ts";
 import type { ArgReader } from "./arg-reader.ts";
 import type { CliArgs } from "./cli-args.ts";
 import { CONFIRM_OWNERS } from "./command-sets.ts";
 import { USAGE } from "./usage.ts";
+
+/** What the person typed for `card`, as `runCardCli` takes it: what they left out stays out. */
+export function cardCliArgs(args: CliArgs): CardCliArgs {
+  const typed: Record<string, unknown> = {
+    project: args.project,
+    id: args.cardId,
+    title: args.cardTitle,
+    description: args.description,
+    workflow: args.workflow,
+    column: args.column,
+    position: args.position,
+    force: args.force || undefined,
+    confirm: args.confirm || undefined,
+    squash: args.squash || undefined,
+    variants: args.variants,
+    variant: args.variant,
+    loop: args.loop,
+    rounds: args.rounds,
+    message: args.answerMessage,
+    estimate: args.estimate,
+    validationNote: args.validationNote,
+    specPath: args.specPath,
+    blockedBy: args.blockedBy,
+    text: args.text,
+    commentIds: args.commentIds,
+    language: args.language,
+    json: args.json || undefined,
+  };
+  const present = Object.entries(typed).filter(([, value]) => value !== undefined);
+  return { action: args.action, ...Object.fromEntries(present) } as CardCliArgs;
+}
 
 /** A `card` flag that another command reads too: that command checks its own flags, so `card` leaves it alone. */
 function isAnotherCommandsFlag(flag: string, args: CliArgs): boolean {
