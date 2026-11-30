@@ -731,24 +731,15 @@ describe("assistant-settings-ui: a choice the storage refuses (#5373)", () => {
     };
     return view;
   }
-  const wand = (name: string) => screen.getByRole("checkbox", { name }) as HTMLInputElement;
-  /** A choice that throws from its handler would end the test by an error: what the person sees is what counts. */
-  async function press(name: string) {
-    const ignore = () => {};
-    process.on("uncaughtException", ignore);
-    try {
-      await click(wand(name));
-    } finally {
-      process.off("uncaughtException", ignore);
-    }
-  }
+  const wand = (name: string) => screen.queryByRole("checkbox", { name }) as HTMLInputElement;
 
   for (const { lang, wand: name, said } of cases) {
     test(`a refused write takes effect and says the choices last until the app closes (${lang})`, async () => {
       refusing(lang);
       const before = screen.queryByText(said) !== null;
       const wasOn = wand(name).checked;
-      await press(name);
+      expect(wand(name)).not.toBeNull();
+      await click(wand(name));
       expect({
         before,
         switched: wand(name).checked !== wasOn,
@@ -758,7 +749,8 @@ describe("assistant-settings-ui: a choice the storage refuses (#5373)", () => {
 
     test(`a storage that keeps the choice says nothing (${lang})`, async () => {
       setup({ lang });
-      await press(name);
+      expect(wand(name)).not.toBeNull();
+      await click(wand(name));
       expect(screen.queryByText(said)).toBeNull();
     });
   }

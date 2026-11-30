@@ -261,13 +261,16 @@ describe("key-field-ui: Try again keeps the focus (#5372)", () => {
       await settle(() => button("Try again") !== null);
       const other = document.createElement("button");
       document.body.append(other);
-      await act(async () => button("Try again")?.focus());
-      await click(button("Try again"));
-      await act(async () => other.focus());
-      hold.open();
-      await settle(() => button("Replace") !== null);
-      expect(focused(other)).toBe(true);
-      other.remove();
+      try {
+        await act(async () => button("Try again")?.focus());
+        await click(button("Try again"));
+        await act(async () => other.focus());
+        hold.open();
+        await settle(() => button("Replace") !== null);
+        expect(focused(other)).toBe(true);
+      } finally {
+        other.remove();
+      }
     });
   });
 });

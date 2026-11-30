@@ -57,6 +57,13 @@ export function KeyField(
     focusNext.current = null;
   });
 
+  // Another provider is another field: a request made for the last one does not follow it.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the provider changes
+  useEffect(() => {
+    retried.current = false;
+    focusNext.current = null;
+  }, [provider]);
+
   const read = useCallback(async () => {
     // Only a focus that fell with the removed Try again button comes back; a control the person moved to keeps it.
     const lost = () => document.activeElement === null || document.activeElement === document.body;
