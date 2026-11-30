@@ -252,7 +252,7 @@ export const CostsPage = memo(function CostsPage(props: {
         <output data-slot="costs-live" className="sr-only">
           {summary !== null && !pending && !unanswered
             ? empty
-              ? t("costsUi.empty")
+              ? t("costsUi.liveEmpty")
               : t("costsUi.live", { total: usd(summary.totals.costUsd, t.lang) })
             : ""}
         </output>
