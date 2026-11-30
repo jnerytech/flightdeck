@@ -104,7 +104,8 @@ function asksComposing(code: string, start: number, site: number): boolean {
   if (code.slice(site, end).includes("composing(")) return true;
   const block = /^\)\s*\{/.exec(code.slice(end));
   if (block !== null) {
-    const first = /^[^;]*;/.exec(code.slice(end + block[0].length));
+    const open = end + block[0].length;
+    const first = /^[^;]*;/.exec(code.slice(open, matching(code, open - 1)));
     if (first?.[0].includes("composing(")) return true;
   }
   const early = /^\)?\s*return\b[^;]*;/.exec(code.slice(end));
@@ -123,6 +124,14 @@ export function unguardedKeyHandlers(source: string): UnguardedKeyHandler[] {
   const seen = new Set<number>();
   for (const match of code.matchAll(KEY_SITE)) {
     const at = match.index ?? 0;
+    const prop = /^onEscapeKeyDown\s*=\s*\{/.exec(code.slice(at));
+    if (prop !== null) {
+      // A dialog's own prop: only its handler counts, not the component around it or the props beside it.
+      const open = at + prop[0].length - 1;
+      if (code.slice(open, matching(code, open)).includes("composing(")) continue;
+      found.push({ line: code.slice(0, at).split("\n").length, site: match[0].trim() });
+      continue;
+    }
     const range = enclosingFunction(code, at) ?? { start: at, end: at };
     if (asksComposing(code, range.start, at)) continue;
     if (seen.has(range.start)) continue;
