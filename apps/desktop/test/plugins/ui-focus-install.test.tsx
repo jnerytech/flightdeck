@@ -87,7 +87,7 @@ async function openAvailable(lang: "en" | "pt-BR", names: string[], after: strin
 const button = (name: string) => screen.queryByRole("button", { name });
 
 /** Installs `name` from its row: the button takes the focus, the dialog shows the preview, Install confirms. */
-async function install(words: (typeof WORDS)["en"], name: string) {
+async function install(words: (typeof WORDS)[keyof typeof WORDS], name: string) {
   await settleMaybe(() => button(`${words.install} ${name}`) !== null, 3000);
   const row = screen.getByRole("button", { name: `${words.install} ${name}` });
   row.focus();
