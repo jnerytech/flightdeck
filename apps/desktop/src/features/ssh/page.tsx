@@ -275,7 +275,7 @@ export const ConnectionsPage = memo(function ConnectionsPage(props: {
           }
         />
       )}
-      <div ref={retryFocus.holder}>
+      <div ref={retryFocus.holder} className="contents">
         {hostId && listing === "loading" && (
           <output className="block text-muted-foreground text-sm">
             {t("connections.loading")}
