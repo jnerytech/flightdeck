@@ -282,6 +282,8 @@ export const BoardView = memo(function BoardView(props: {
     const others = columnOf(column).filter((card) => card.id !== cardId);
     const position = targetId ? positionBefore(others, targetId) : undefined;
     const sent = refocus.current;
+    const moved = all.find((card) => card.id === cardId);
+    const from = moved?.column;
     void store
       .hostCommand(hostId, "card.move", {
         cardId,
@@ -292,6 +294,14 @@ export const BoardView = memo(function BoardView(props: {
       .then((answer) => {
         // A refused move leaves the card where it is: no focus is owed when it moves for another reason (#4964).
         if (answer === null && sent !== null && refocus.current === sent) refocus.current = null;
+        // An accepted move says what it did: the focus lands on the card, but nothing else names the result (#5440).
+        if (answer !== null)
+          store.success(
+            t(from === column ? "kanban.reordered" : "kanban.moved", {
+              column: t(`kanban.columns.${column}` as Key),
+              title: moved?.title ?? cardId,
+            }),
+          );
       });
   };
   /** A person's move of one card: a column that asks for something asks first (issue #78). */

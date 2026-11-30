@@ -385,6 +385,8 @@ export const board = {
       invalid: "The project's card templates were not used: cards.json is not a list of templates.",
     },
     created: "Card created: {title}",
+    moved: "Moved to {column}: {title}",
+    reordered: "Reordered in {column}: {title}",
     started: "Card started: {title}",
     openCard: "Open",
     columns: {
