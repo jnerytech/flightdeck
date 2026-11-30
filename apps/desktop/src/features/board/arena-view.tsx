@@ -1,5 +1,5 @@
 import { type Arena, type ArenaVariant, type CardDiff, StepStatus } from "@flightdeck/protocol";
-import { useRef, useState } from "react";
+import { type Ref, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n/context";
@@ -31,13 +31,17 @@ export function ArenaView(
     onChoose(variant: ArenaVariant): void;
     /** Phase 20: the name of a variant's persona, by its id. */
     personaName?(id: string): string;
+    /** The comparison itself, so the card can hand it the focus once the arena starts (#5168). */
+    holder?: Ref<HTMLElement>;
   }>,
 ) {
   const t = useT();
   return (
     <section
+      ref={props.holder}
+      tabIndex={-1}
       aria-label={t("arenaUi.comparison")}
-      className="grid gap-3 @2xl:grid-cols-2 @7xl:grid-cols-4"
+      className="grid gap-3 focus-visible:outline-2 focus-visible:outline-ring @2xl:grid-cols-2 @7xl:grid-cols-4"
     >
       {props.arena.variants.map((variant) => (
         <VariantColumn key={variant.id} variant={variant} {...props} />

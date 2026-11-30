@@ -330,6 +330,7 @@ export const board = {
     choose: "Escolher a variante {name}",
     chooseMessage:
       "A variante {name} vira o trabalho do card e segue o fluxo normal. As outras variantes são paradas e removidas.",
+    chosen: "Variante {name} escolhida. O card segue com ela.",
     chooseConfirm: "Escolher variante",
     diffLoading: "Carregando as mudanças…",
     diffFailed: "Não foi possível carregar as mudanças.",
