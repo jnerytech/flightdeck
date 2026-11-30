@@ -273,6 +273,7 @@ export const costs = {
     retry: "Tentar de novo",
     refreshing: "Atualizando os valores…",
     empty: "Nenhum custo neste período",
+    live: "Total do período: {total}",
     emptyAction: "Ver os últimos 30 dias",
     noHost: "Nenhum host informa custos ainda.",
     noHostLink: "Adicionar host",
