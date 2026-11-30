@@ -54,9 +54,9 @@ const WORDS = {
     save: "Salvar",
     remove: "Remover alpha",
     confirmRemove: "Remover",
-    trusted: "beta confiada",
-    saved: "Salva alpha",
-    removed: "Removida alpha",
+    trusted: "Ação beta confiada",
+    saved: "Ação alpha salva",
+    removed: "Ação alpha removida",
   },
 } as const;
 
@@ -110,6 +110,18 @@ describe.each(["en", "pt-BR"] as const)("actions result status (%s)", (language)
     await press(words.save, dialog());
     await settleMaybe(() => said() === words.saved, 3000);
     expect(said()).toBe(words.saved);
+  });
+
+  test("a second save of the same action is said again", async () => {
+    const { press, words } = await openActions(language);
+    await press(words.edit);
+    await press(words.save, dialog());
+    await settleMaybe(() => said() === words.saved, 3000);
+    await press(words.edit);
+    const between = said();
+    await press(words.save, dialog());
+    await settleMaybe(() => said() === words.saved, 3000);
+    expect({ between, again: said() }).toEqual({ between: "", again: words.saved });
   });
 
   test("a remove the host accepts is said", async () => {
