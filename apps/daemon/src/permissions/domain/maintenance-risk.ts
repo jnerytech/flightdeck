@@ -1,4 +1,5 @@
-import { isExpanded, runsFlightdeckWords } from "./shell-call.ts";
+import { runsFlightdeckWords } from "./shell-call.ts";
+import { isExpanded } from "./shell-words.ts";
 import { READING_FLAGS } from "./watch-risk.ts";
 
 /** The flags whose next word is their value, and so never a flag of its own (`--config --dry-run`). */

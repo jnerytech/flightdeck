@@ -1,4 +1,5 @@
-import { isExpanded, runsFlightdeckWords } from "./shell-call.ts";
+import { runsFlightdeckWords } from "./shell-call.ts";
+import { isExpanded } from "./shell-words.ts";
 import { onlyTurnsOff, READING_FLAGS } from "./watch-risk.ts";
 
 /**

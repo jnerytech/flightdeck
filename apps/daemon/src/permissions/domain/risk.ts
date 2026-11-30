@@ -7,27 +7,20 @@ import { join, resolve } from "node:path";
 import { isInside } from "../../kernel/index.ts";
 import { CONTROL_WRITE, redirectsToControlFile, writesControlFile } from "./control-write.ts";
 import { FLIGHTDECK_VERB_RULES } from "./flightdeck-verb-risk.ts";
+import { type Invocation, invocations, isCliProgram, SHELLS } from "./invocation.ts";
 import { Scan, UNREADABLE } from "./scan.ts";
 import { credential } from "./sensitive-paths.ts";
 import {
-  EXPANDS,
   flightdeckWords,
   HIDDEN_VERB,
   hidesItsVerb,
-  type Invocation,
-  invocations,
-  isCliProgram,
   RUNNERS,
   runnerHidesAVerb,
   runsCliVerb,
   runsFlightdeckWords,
-  SHELLS,
-  shellReadings,
-  shellWords,
-  splitOutsideQuotes,
   startsCli,
-  unquoted,
 } from "./shell-call.ts";
+import { EXPANDS, shellReadings, shellWords, splitOutsideQuotes, unquoted } from "./shell-words.ts";
 import { enablesTerminals, opensATerminal } from "./terminal-risk.ts";
 import { changesAWatch } from "./watch-risk.ts";
 

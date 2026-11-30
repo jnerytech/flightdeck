@@ -1,4 +1,5 @@
-import { isExpanded, runsFlightdeckWords } from "./shell-call.ts";
+import { runsFlightdeckWords } from "./shell-call.ts";
+import { isExpanded } from "./shell-words.ts";
 
 /** The flags that only choose the daemon or the output, and change nothing (`watch settings`, `boardsync set-push`). */
 /** The flags that only choose the daemon or the output; `mcp-risk.ts` reads the same list. */
