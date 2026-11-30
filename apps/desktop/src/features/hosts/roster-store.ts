@@ -1,5 +1,6 @@
 import { parsePairingLink, type RootsResult } from "@flightdeck/protocol";
 import type { T } from "../../i18n/index.ts";
+import { sameEndpoint } from "./domain/host-duplicate.ts";
 import { type HostNameError, hostNameError } from "./domain/host-name.ts";
 import { pairingErrorText } from "./domain/pairing-text.ts";
 import type { HostConfig } from "./hosts.ts";
@@ -133,6 +134,9 @@ export class HostRosterSlice {
     if (text.toLowerCase().startsWith("flightdeck://")) {
       const parsed = parsePairingLink(text);
       if (!parsed.ok) return pairingErrorText(this.core.t(), parsed.error);
+      // Another host's link is no answer for this one: its token would be sent to an address it was not made for.
+      if (!sameEndpoint(parsed.value.url, host.url))
+        return pairingErrorText(this.core.t(), "elsewhere");
       token = parsed.value.token;
     }
     if (!token) return this.core.t()("hostForm.pairToken");
