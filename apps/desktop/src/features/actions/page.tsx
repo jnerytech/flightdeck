@@ -368,6 +368,8 @@ export function ActionsPage(
           onSaved={(saved) => {
             setEditing(null);
             setRefused(null);
+            // The button the form was opened from may be gone with the empty state (#5196): the saved row takes the focus.
+            landing.current = { key: `${saved.source}:${saved.name}` };
             setActions((list) => [
               ...(list ?? []).filter((a) => !(a.name === saved.name && a.source === saved.source)),
               saved,
