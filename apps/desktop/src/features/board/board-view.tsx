@@ -25,7 +25,7 @@ import { WorktreeChip } from "@/features/projects/ui.ts";
 import { RoiCard } from "@/features/roi/ui.ts";
 import { useStoreSlice } from "@/lib/use-store";
 import { InlineNotice } from "@/shared/feedback/index.ts";
-import { focusLost, useMinLoading, useRetryFocus } from "@/shared/hooks/index.ts";
+import { focusLost, freeForPage, useMinLoading, useRetryFocus } from "@/shared/hooks/index.ts";
 import { EmptyState, LoadingState, Page } from "@/shared/layout/index.ts";
 import { useWidth } from "@/shared/lib/index.ts";
 import type { Key } from "../../i18n/index.ts";
@@ -219,6 +219,15 @@ export const BoardView = memo(function BoardView(props: {
     if (el?.isConnected) el.focus();
     else boardRef.current?.focus();
   };
+  /** A bulk run ended (#5143): the board takes the focus when it is lost, not from where the person went. */
+  const refocusBoard = () => {
+    const active = document.activeElement;
+    const onDisabled = active instanceof HTMLButtonElement && active.disabled;
+    // The selection bar goes with the selection a finished run spends: a focus on it has nowhere to stay.
+    const inBar = active?.closest("[data-slot='selection-bar']") != null;
+    if (freeForPage() || onDisabled || inBar || active === boardRef.current)
+      boardRef.current?.focus();
+  };
   const bulkRun = useBulkRun({
     store,
     hostId,
@@ -235,7 +244,7 @@ export const BoardView = memo(function BoardView(props: {
     memoryPause: withMemoryPause,
     nameRefusals,
     opener: { remember: rememberOpener, restore: restoreOpener },
-    boardRef,
+    refocusBoard,
   });
   const columnOf = (column: BoardColumn) => columnCards(all, column);
   const selectionActions = useSelectionActions({
@@ -253,7 +262,7 @@ export const BoardView = memo(function BoardView(props: {
     setNotice,
     nameRefusals,
     opener: { remember: rememberOpener, restore: restoreOpener },
-    boardRef,
+    refocusBoard,
   });
   const { moveSelected, updateSelected, updating } = selectionActions;
   /** #1553: the cards whose session says nothing, by session, with the badge's words. */

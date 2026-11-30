@@ -57,6 +57,7 @@ export function SelectionBar(
   return (
     <fieldset // NOSONAR: Escape leaves the selection from any control in the bar; the bar is a group, not a control
       aria-label={t("board.selection")}
+      data-slot="selection-bar"
       onKeyDown={leaveOnEscape}
       className="m-0 min-h-8 min-w-0 rounded-md bg-muted pl-3 text-sm"
     >

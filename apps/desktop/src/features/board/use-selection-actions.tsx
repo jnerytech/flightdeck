@@ -1,12 +1,5 @@
 import type { BoardColumn, Card, ContractOverrides } from "@flightdeck/protocol";
-import {
-  type Dispatch,
-  type ReactNode,
-  type RefObject,
-  type SetStateAction,
-  useEffect,
-  useState,
-} from "react";
+import { type Dispatch, type ReactNode, type SetStateAction, useEffect, useState } from "react";
 import { BulkDiscardDialog, discardCommand } from "@/features/board/bulk-discard-dialog";
 import { cardMoveBody, dropPositions, stayingPicks } from "@/features/board/domain/board-derive";
 import type { AppStore } from "../../lib/app-store.ts";
@@ -51,7 +44,8 @@ export function useSelectionActions(options: {
   nameRefusals(refused: BulkRefusal[]): string;
   /** What had the focus when a confirm opened, and where it goes when it closes (#1426). */
   opener: { remember(): void; restore(): void };
-  boardRef: RefObject<HTMLDivElement | null>;
+  /** A run ended: the board takes the focus if it is lost, not from where the person went (#5143). */
+  refocusBoard(): void;
 }): {
   moveSelected(
     column: BoardColumn,
@@ -79,7 +73,7 @@ export function useSelectionActions(options: {
     setNotice,
     nameRefusals,
     opener,
-    boardRef,
+    refocusBoard,
   } = options;
   const { t } = store.i18n;
   const [discardingMany, setDiscardingMany] = useState(false);
@@ -126,7 +120,7 @@ export function useSelectionActions(options: {
       }),
     );
     setBusy(false);
-    boardRef.current?.focus();
+    refocusBoard();
   };
   /** Discards the started cards and deletes the others, one after the other. */
   const discardSelected = async () => {
@@ -149,7 +143,7 @@ export function useSelectionActions(options: {
       }),
     );
     setBusy(false);
-    boardRef.current?.focus();
+    refocusBoard();
   };
   /** #1406: runs of Update from the base that finished; each puts the focus back after its render. */
   const [updated, setUpdated] = useState(0);
