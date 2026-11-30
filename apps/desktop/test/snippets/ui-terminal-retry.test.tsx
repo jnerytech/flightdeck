@@ -92,6 +92,20 @@ describe.each(["en", "pt-BR"] as const)("snippets-uso: the picker's Try again (%
     expect(screen.queryByText(d.w.failed) === null, "the failure text stays").toBe(true);
   });
 
+  test("Try again that is answered leaves the focus inside the dialog, not on the page body", async () => {
+    const d = await open(language);
+    d.host.reply = () => HOST_LIST;
+    expect(retryButton(d.w.retry) !== null, "the picker has no Try again").toBe(true);
+    await pressRetry(d.w.retry);
+    await settleMaybe(() => screen.queryByRole("option", { name: "eco" }) !== null, 1500);
+    const dialog = screen.queryByRole("dialog");
+    await settleMaybe(() => dialog?.contains(document.activeElement) === true, 1000);
+    expect(
+      dialog?.contains(document.activeElement) === true,
+      `the focus is on ${document.activeElement?.tagName}`,
+    ).toBe(true);
+  });
+
   test("Try again refused again keeps the focus inside the dialog", async () => {
     const d = await open(language);
     expect(retryButton(d.w.retry) !== null, "the picker has no Try again").toBe(true);
