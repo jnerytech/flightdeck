@@ -247,7 +247,7 @@ export function KnowledgePanel(
         className="empty:-mb-3"
       >
         {note?.ok && (
-          <p key={note.id} className="flex flex-wrap items-center gap-2 text-sm">
+          <p key={note.id} className="flex flex-wrap items-center gap-2 wrap-anywhere text-sm">
             {note.text}
             {note.open && note.title !== undefined && (
               <Button
@@ -264,7 +264,7 @@ export function KnowledgePanel(
         )}
       </div>
       {note && !note.ok && (
-        <p role="alert" className="text-sm">
+        <p role="alert" className="wrap-anywhere text-sm">
           {note.text}
         </p>
       )}
