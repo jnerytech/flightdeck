@@ -74,6 +74,24 @@ describe.each(["en", "pt-BR"] as const)(
       }).toEqual({ shown: true, breaks: true });
     });
 
+    test("a step line that opens its output breaks a long step id", () => {
+      const opens = { ...gate, type: "check", status: "completed" } as StepRun;
+      render(
+        <TContext.Provider value={translator(language)}>
+          <RunTimeline
+            run={{ ...run, steps: [opens] } as WorkflowRun}
+            formatTime={String}
+            onOpenStep={() => {}}
+          />
+        </TContext.Provider>,
+      );
+      const button = screen.queryAllByRole("button")[0];
+      expect({
+        shown: button?.textContent?.startsWith(STEP_ID),
+        breaks: BREAKS.test(button?.getAttribute("class") ?? ""),
+      }).toEqual({ shown: true, breaks: true });
+    });
+
     test("the question of a waiting gate breaks a long link", () => {
       show();
       const question = screen.queryByText(QUESTION);
