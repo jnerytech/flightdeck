@@ -55,6 +55,8 @@ export function TranscriptReader(
   const lastHeight = useRef(0);
   const lastFirst = useRef<string | undefined>(undefined);
   const [confirming, setConfirming] = useState(false);
+  const continueButton = useRef<HTMLButtonElement>(null);
+  const loadEarlier = useRef<HTMLButtonElement>(null);
   // A second `claude` on a conversation another terminal holds only after asking (#1705).
   const live = useLiveElsewhereGuard(store, target.hostId, target.claudeSessionId);
   /** The session's folder is on the host; `null` until it answers. */
@@ -156,9 +158,12 @@ export function TranscriptReader(
   const loadPage = async (cursor: string, where: "before" | "after") => {
     if (loading.current) return;
     loading.current = true;
+    // The button that asked for older messages goes away with the last page: the focus must not go with it.
+    const held = where === "before" && document.activeElement === loadEarlier.current;
     const page = await store.history.get(target.hostId, target.claudeSessionId, cursor);
     loading.current = false;
     if (!page) return;
+    if (held && page.prevCursor === null) log.current?.focus();
     setMessages((list) => merge(list, page.messages, where));
     if (where === "after") {
       lastAfter.current = cursor;
@@ -183,7 +188,16 @@ export function TranscriptReader(
   const resume = async (force: boolean) => {
     setConfirming(false);
     const sessionId = await store.history.resume(target.hostId, target.claudeSessionId, force);
-    if (sessionId) props.onResumed();
+    if (sessionId) return props.onResumed();
+    // The question that held the focus is gone: back to the button that opened it, unless the person moved on.
+    if (document.activeElement === document.body || document.activeElement === null) {
+      continueButton.current?.focus();
+    }
+  };
+  /** Cancel closes the question and gives the focus back to Continue, which asked it. */
+  const cancelConfirm = () => {
+    setConfirming(false);
+    continueButton.current?.focus();
   };
 
   // Continuing starts a session in the folder: one the host does not allow, or no longer has, cannot.
@@ -212,6 +226,7 @@ export function TranscriptReader(
                       </span>
                     )}
                     <Button
+                      ref={continueButton}
                       size="sm"
                       disabled={blocked}
                       // Two processes writing the same conversation corrupt it: ask first.
@@ -265,7 +280,7 @@ export function TranscriptReader(
         )}
         {session && blocked && (
           <Note>
-            <p className="text-status-needs-you">{why}</p>
+            <p className="wrap-anywhere text-status-needs-you">{why}</p>
             {!gone && (
               <Button size="sm" variant="outline" onClick={() => setAllowing(true)}>
                 {t("toast.allowRoot")}
@@ -292,7 +307,7 @@ export function TranscriptReader(
               <Button size="sm" onClick={() => void resume(true)}>
                 {t("reader.continueAnyway")}
               </Button>
-              <Button variant="outline" size="sm" onClick={() => setConfirming(false)}>
+              <Button variant="outline" size="sm" onClick={cancelConfirm}>
                 {t("common.cancel")}
               </Button>
             </div>
@@ -340,6 +355,7 @@ export function TranscriptReader(
         >
           {prev && (
             <Button
+              ref={loadEarlier}
               variant="outline"
               size="sm"
               className="self-center"
