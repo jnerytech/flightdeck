@@ -60,10 +60,9 @@ describe.each(["en", "pt-BR"] as const)("board-bulk-focus-ui (%s)", (language) =
     (document.activeElement as HTMLElement | null)?.blur();
     await release();
     await settleMaybe(() => selected().length === 0);
-    expect([
-      selected().length,
-      document.activeElement === document.querySelector("[data-slot='board-columns']"),
-    ]).toEqual([0, true]);
+    const onBoard =
+      document.activeElement === document.querySelector("[data-slot='board-columns']");
+    expect([selected().length, onBoard]).toEqual([0, true]);
     restore();
   });
 });
