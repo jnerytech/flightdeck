@@ -72,6 +72,8 @@ export function FileExplorer(
 
   /** What a screen reader hears when a folder turns out empty: the line is always in the page, so its change is read out (#5351). */
   const [note, setNote] = useState("");
+  /** Which folder was asked for last: a late answer of an earlier one does not set the note. */
+  const lastAsked = useRef(0);
 
   useEffect(() => {
     const root = region.current;
@@ -89,9 +91,15 @@ export function FileExplorer(
   const load = useCallback(
     async (dir: string, keepRow = false) => {
       if (!keepRow) setFolders((known) => ({ ...known, [dir]: "loading" }));
+      const asked = ++lastAsked.current;
       setNote("");
       const result = await store.hostRequest(hostId, "file.list", { target, dir });
-      if (dir !== "" && result.ok && result.data.entries.length === 0) {
+      if (
+        asked === lastAsked.current &&
+        dir !== "" &&
+        result.ok &&
+        result.data.entries.length === 0
+      ) {
         setNote(t("files.emptyNamed", { path: dir }));
       }
       const folder = result.ok
