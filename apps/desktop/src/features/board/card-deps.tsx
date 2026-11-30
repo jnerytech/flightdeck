@@ -16,7 +16,8 @@ function Chain(
     waiting: ReadonlySet<string>;
     /** How deep in the chain: what a blocker waits for is marked with an arrow. */
     depth: number;
-    onRemove?: (id: string) => void;
+    /** `pressed` is the button that was pressed: the focus comes back to the page from it. */
+    onRemove?: (id: string, pressed: HTMLElement) => void;
   }>,
 ) {
   const t = useT();
@@ -37,7 +38,7 @@ function Chain(
                 <ActionButton
                   variant="ghost"
                   size="sm"
-                  onClick={() => props.onRemove?.(card.id)}
+                  onClick={(event) => props.onRemove?.(card.id, event.currentTarget)}
                   aria-label={t("deps.remove", { title: card.title })}
                 >
                   ×
@@ -74,16 +75,23 @@ export function CardDeps(
     store.hostCommand(hostId, "card.update", { cardId: card.id, ...patch });
   const picker = useRef<HTMLSelectElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  // The card the panel shows now: a change that answers after another card opened is not this one's.
+  const shown = useRef(card.id);
+  shown.current = card.id;
   /**
-   * Adds or removes a blocker. A button that was pressed goes off or leaves the page with the change,
-   * and a disabled or removed button holds no focus (#5089): the picker takes it, or the heading when
-   * the picker has nothing left to offer. A person who moved on meanwhile keeps their place.
+   * Adds or removes a blocker. The pressed button goes off or leaves the page with the change, and
+   * a disabled or removed button holds no focus (#5089): the picker takes it, or the heading when
+   * the picker has nothing left to offer. A person who moved on meanwhile, or who never had the
+   * focus on the button, keeps their place, and so does the card that opened in between.
    */
-  const changeBlockers = async (patch: Record<string, unknown>, pickerLeft: number) => {
-    const from = document.activeElement;
-    if (!(await update(patch))) return;
-    const now = document.activeElement;
-    if (now !== from && !focusLost()) return;
+  const changeBlockers = async (
+    patch: Record<string, unknown>,
+    pickerLeft: number,
+    pressed: HTMLElement,
+  ) => {
+    const cardId = card.id;
+    if (!(await update(patch)) || shown.current !== cardId) return;
+    if (document.activeElement !== pressed && !focusLost()) return;
     (pickerLeft > 0 ? picker.current : heading.current)?.focus();
   };
   const { nodes, more } = chainOf(cards, card);
@@ -120,11 +128,12 @@ export function CardDeps(
               nodes={nodes}
               waiting={waiting}
               depth={0}
-              onRemove={(id) =>
+              onRemove={(id, pressed) =>
                 changeBlockers(
                   { blockedBy: card.blockedBy.filter((other) => other !== id) },
                   // The picker is off while it has nothing to offer, and the change enables it only later.
                   offered.length,
+                  pressed,
                 )
               }
             />
@@ -157,8 +166,12 @@ export function CardDeps(
               variant="outline"
               disabled={!picked}
               disabledReason={t(offered.length === 0 ? "deps.noneToPick" : "deps.pickFirst")}
-              onClick={() =>
-                changeBlockers({ blockedBy: [...card.blockedBy, picked] }, offered.length - 1)
+              onClick={(event) =>
+                changeBlockers(
+                  { blockedBy: [...card.blockedBy, picked] },
+                  offered.length - 1,
+                  event.currentTarget,
+                )
               }
             >
               {t("deps.add")}

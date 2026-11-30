@@ -60,12 +60,18 @@ function mount(
     </TContext.Provider>
   );
   const view = render(harness(blockedBy));
+  let shown = "c1";
   return {
     t,
     /** The host answers; a taken change then reaches the card. */
-    async host(next: string[], id = "c1") {
+    async host(next: string[]) {
       await act(async () => answer());
-      view.rerender(harness(next, id));
+      view.rerender(harness(next, shown));
+    },
+    /** Another card opens in the panel before the host answers. */
+    async open(id: string) {
+      shown = id;
+      await act(async () => view.rerender(harness([], id)));
     },
   };
 }
@@ -169,14 +175,15 @@ describe.each(["en", "pt-BR"] as const)(
     });
 
     test("another card opened while the change ran: its picker is left alone", async () => {
-      const { t, host } = mount(language, ["a"]);
+      const { t, host, open } = mount(language, ["a"]);
       const remove = screen.queryByRole("button", { name: t("deps.remove", { title: "Alpha" }) });
       expect(remove).not.toBeNull();
       await act(async () => {
         (remove as HTMLElement).focus();
         fireEvent.click(remove as HTMLElement);
       });
-      await host([], "c2");
+      await open("c2");
+      await host([]);
       await stays(() => !onPicker(t));
       expect(onPicker(t)).toBe(false);
     });

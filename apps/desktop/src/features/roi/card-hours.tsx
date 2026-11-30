@@ -5,6 +5,7 @@ import { useDraft } from "@/features/sessions/index.ts";
 import { useT } from "@/i18n/context";
 import type { AppStore } from "@/lib/app-store";
 import { ActionButton } from "@/shared/feedback/index.ts";
+import { focusLost } from "@/shared/hooks/index.ts";
 import { Field } from "@/shared/layout/index.ts";
 
 /** Phase 36: the hours this card is worth, an estimate typed by the person; empty clears it. */
@@ -49,8 +50,9 @@ export function CardHours(props: Readonly<{ store: AppStore; hostId: string; car
               });
               if (done) saved(sent);
               // A disabled button holds no focus: the field takes it, unless the person moved on (#5088).
-              const now = document.activeElement;
-              if (done && (now === button || now === document.body)) fieldRef.current?.focus();
+              if (done && (document.activeElement === button || focusLost())) {
+                fieldRef.current?.focus();
+              }
             }}
           >
             {t("roiUi.cardHoursSave")}
