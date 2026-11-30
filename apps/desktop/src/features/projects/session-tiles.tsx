@@ -1,5 +1,5 @@
 import { CornerDownLeft } from "lucide-react";
-import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, type RefObject, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useWand } from "@/features/assistant/index.ts";
@@ -19,7 +19,7 @@ import {
   tileColumns,
 } from "@/features/sessions/index.ts";
 import { ActionButton, IconTip } from "@/shared/feedback/index.ts";
-import { useBusy } from "@/shared/hooks/index.ts";
+import { focusLost, useBusy } from "@/shared/hooks/index.ts";
 import { statusTone, uniqueKeys } from "@/shared/lib/index.ts";
 import { StatusText } from "@/shared/status/index.ts";
 import type { Key } from "../../i18n/index.ts";
@@ -42,6 +42,8 @@ function TileRequest(
     store: AppStore;
     hostId: string;
     pending: NonNullable<ReturnType<typeof pendingOf>>;
+    /** The tile the focus goes to when the answer takes the buttons away (#5139). */
+    tile: RefObject<HTMLElement | null>;
     onOpen(): void;
   }>,
 ) {
@@ -50,8 +52,33 @@ function TileRequest(
   // One answer at a time: both buttons wait for it (L5).
   const { busy, run } = useBusy();
   const summary = inputSummary(pending.input);
+  const box = useRef<HTMLFieldSetElement>(null);
+  /** The focus was on a button of this box when the answer left: the box goes with the answer, or its buttons turn off (#5139). */
+  const hadFocus = useRef(false);
+  const { tile } = props;
+  // The answer was taken: the host resolves the request and the box leaves, and the focus with it.
+  useEffect(
+    () => () => {
+      if (hadFocus.current && focusLost()) tile.current?.focus();
+    },
+    [tile],
+  );
+  const answer = (decision: "allow" | "deny", extra: { held?: boolean } = {}) => {
+    hadFocus.current = Boolean(box.current?.contains(document.activeElement));
+    run(async () => {
+      const result = await store.respondTo(hostId, pending.requestId, decision, extra);
+      // A refusal keeps the box, with its buttons off while the answer travelled.
+      if (result?.ok === false) {
+        if (hadFocus.current && (focusLost() || box.current?.contains(document.activeElement))) {
+          tile.current?.focus();
+        }
+        hadFocus.current = false;
+      }
+      return result;
+    });
+  };
   return (
-    <fieldset aria-label={t("tiles.request")} className="session-tile-request">
+    <fieldset ref={box} aria-label={t("tiles.request")} className="session-tile-request">
       <span className="truncate" title={summary || undefined}>
         {t("tiles.asks", { tool: pending.toolName })}
         {summary && <span className="font-mono text-xs"> {summary}</span>}
@@ -69,10 +96,8 @@ function TileRequest(
           size="sm"
           risk={pending.risk}
           pending={busy}
-          onApprove={(held) =>
-            run(() => store.respondTo(hostId, pending.requestId, "allow", { held }))
-          }
-          onDeny={() => run(() => store.respondTo(hostId, pending.requestId, "deny"))}
+          onApprove={(held) => answer("allow", { held })}
+          onDeny={() => answer("deny")}
         />
       )}
     </fieldset>
@@ -95,6 +120,7 @@ function SessionTile(
   const [refused, setRefused] = useState(false);
   const caret = useRef<number | null>(null);
   const box = useRef<HTMLTextAreaElement>(null);
+  const tile = useRef<HTMLElement>(null);
   useEffect(() => {
     if (caret.current !== null) box.current?.setSelectionRange(caret.current, caret.current);
     caret.current = null;
@@ -140,6 +166,7 @@ function SessionTile(
   };
   return (
     <section
+      ref={tile}
       aria-label={row.title}
       // The tile itself takes the keyboard focus, so Alt+arrows can move from one to the next.
       // biome-ignore lint/a11y/noNoninteractiveTabindex: a region the keyboard moves between
@@ -175,6 +202,7 @@ function SessionTile(
           store={store}
           hostId={hostId}
           pending={pending}
+          tile={tile}
           onOpen={props.onOpen}
         />
       )}
