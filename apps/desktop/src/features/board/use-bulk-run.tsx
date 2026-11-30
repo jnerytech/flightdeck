@@ -1,12 +1,5 @@
 import type { Card, ContractOverrides, Project } from "@flightdeck/protocol";
-import {
-  type Dispatch,
-  type ReactNode,
-  type RefObject,
-  type SetStateAction,
-  useRef,
-  useState,
-} from "react";
+import { type Dispatch, type ReactNode, type SetStateAction, useRef, useState } from "react";
 import { useSuggestedPersona } from "@/features/personas/ui.ts";
 import { elsewhereNotice, useStartElsewhere, waitingCards } from "@/features/sessions/index.ts";
 import { useStoreSlice } from "@/lib/use-store";
@@ -55,7 +48,8 @@ export function useBulkRun(options: {
   nameRefusals(refused: BulkRefusal[]): string;
   /** What had the focus when the confirm opened, and where it goes when it closes (#1426). */
   opener: { remember(): void; restore(): void };
-  boardRef: RefObject<HTMLDivElement | null>;
+  /** A run ended: the board takes the focus if it is lost, not from where the person went (#5143). */
+  refocusBoard(): void;
 }): { askStart(): void; askStop(): void; dialog: ReactNode } {
   const {
     store,
@@ -73,7 +67,7 @@ export function useBulkRun(options: {
     memoryPause,
     nameRefusals,
     opener,
-    boardRef,
+    refocusBoard,
   } = options;
   const state = useStoreSlice(store, BULKRUN_KEYS);
   const { t } = store.i18n;
@@ -184,7 +178,7 @@ export function useBulkRun(options: {
     setPicked((before) => before.filter((id) => !went.has(id)));
     setNotice(bulkRunOutcome(t, kind, refused, nameRefusals(refused)));
     setBusy(false);
-    boardRef.current?.focus();
+    refocusBoard();
   };
   const hostName = state.hosts.find((h) => h.id === hostId)?.name ?? hostId;
   /**
@@ -228,7 +222,7 @@ export function useBulkRun(options: {
     setPicked((before) => before.filter((id) => !went.has(id)));
     setNotice(elsewhereNotice(t, outcome, target.name, nameRefusals));
     setBusy(false);
-    boardRef.current?.focus();
+    refocusBoard();
   };
   /** The confirm's lines: the host's queue, quota and holds for Start, where the cards land for Stop. */
   const bulkLines = (): string[] =>
