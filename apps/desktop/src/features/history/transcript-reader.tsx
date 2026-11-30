@@ -7,7 +7,7 @@ import { Message, SessionHeader, SessionPane, Timeline, ToolRow } from "@/featur
 import { useStoreState } from "@/lib/use-store";
 import { cn } from "@/lib/utils";
 import { ConfirmDialog, IconActionButton } from "@/shared/feedback/index.ts";
-import { useRetryFocus } from "@/shared/hooks/index.ts";
+import { useBusy, useRetryFocus } from "@/shared/hooks/index.ts";
 import { EmptyState, ErrorState, LoadingState, Note } from "@/shared/layout/index.ts";
 import { basename, isInside } from "@/shared/lib/index.ts";
 import { Markdown } from "@/shared/markdown/index.ts";
@@ -55,6 +55,17 @@ export function TranscriptReader(
   const lastHeight = useRef(0);
   const lastFirst = useRef<string | undefined>(undefined);
   const [confirming, setConfirming] = useState(false);
+  /** One resume at a time: a second press while the host answers would start a second session on the transcript (#5428). */
+  const resuming = useBusy();
+  const refocusContinue = useRef(false);
+  // Continue is off while the host answers: a refused start gives it the focus once it is on, unless the person moved on.
+  useEffect(() => {
+    if (resuming.busy || !refocusContinue.current) return;
+    refocusContinue.current = false;
+    if (document.activeElement === document.body || document.activeElement === null) {
+      continueButton.current?.focus();
+    }
+  }, [resuming.busy]);
   const continueButton = useRef<HTMLButtonElement>(null);
   const loadEarlier = useRef<HTMLButtonElement>(null);
   // A second `claude` on a conversation another terminal holds only after asking (#1705).
@@ -189,10 +200,8 @@ export function TranscriptReader(
     setConfirming(false);
     const sessionId = await store.history.resume(target.hostId, target.claudeSessionId, force);
     if (sessionId) return props.onResumed();
-    // The question that held the focus is gone: back to the button that opened it, unless the person moved on.
-    if (document.activeElement === document.body || document.activeElement === null) {
-      continueButton.current?.focus();
-    }
+    // The question that held the focus is gone: back to the button that opened it, once it is on again.
+    refocusContinue.current = true;
   };
   /** Cancel closes the question and gives the focus back to Continue, which asked it. */
   const cancelConfirm = () => {
@@ -209,12 +218,15 @@ export function TranscriptReader(
   const awaiting = live.held && next === null ? awaitingApproval(messages) : null;
   const whyKey = gone ? "reader.gone" : "reader.outside";
   const why = session ? t(whyKey, { folder: session.cwd }) : null;
+  const title = session?.title ?? t("external.untitled");
   return (
     <SessionPane>
       {/* The holder adds no box (`contents`): every state of the reader sits in it, so the focus can move once Try again has been answered. */}
       <div ref={retryFocus.holder} className="contents">
         <SessionHeader
-          title={session?.title ?? t("external.untitled")}
+          title={title}
+          // The header cuts a long title: its tooltip carries the whole of it (#5429).
+          titleText={title}
           {...(session ? { subtitle: `${props.hostName} · ${basename(session.cwd)}` } : {})}
           {...(session
             ? {
@@ -228,10 +240,12 @@ export function TranscriptReader(
                     <Button
                       ref={continueButton}
                       size="sm"
-                      disabled={blocked}
+                      disabled={blocked || resuming.busy}
                       // Two processes writing the same conversation corrupt it: ask first.
                       onClick={() =>
-                        session.maybeActive || live.held ? setConfirming(true) : void resume(false)
+                        session.maybeActive || live.held
+                          ? setConfirming(true)
+                          : resuming.run(() => resume(false))
                       }
                     >
                       {t("reader.continue")}
@@ -305,7 +319,7 @@ export function TranscriptReader(
           <div className="m-3 flex flex-col gap-3 rounded-lg border border-status-needs-you/40 p-4 text-sm">
             <p>{t("reader.confirm")}</p>
             <div className="flex gap-2">
-              <Button size="sm" onClick={() => void resume(true)}>
+              <Button size="sm" onClick={() => resuming.run(() => resume(true))}>
                 {t("reader.continueAnyway")}
               </Button>
               <Button variant="outline" size="sm" onClick={cancelConfirm}>
