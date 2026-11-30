@@ -199,7 +199,18 @@ export function CardRunForm(
       return;
     }
     startAsk.ask(card, contracts, () => {
-      void store.hostCommand(hostId, "card.start", { cardId, ...(ref ? { persona: ref } : {}) });
+      // A refused start answers null and is reported by the banner, with no Retry: a retry would start the
+      // card without saying so. An accepted start is said (#5446).
+      void store
+        .hostCommand(
+          hostId,
+          "card.start",
+          { cardId, ...(ref ? { persona: ref } : {}) },
+          { retry: false },
+        )
+        .then((answer) => {
+          if (answer !== null) store.success(t("kanban.started", { title: card.title }));
+        });
     });
   };
   const stop = () => store.hostCommand(hostId, "card.stop", { cardId });
@@ -344,7 +355,7 @@ export function CardRunForm(
           card={card}
           onClose={() => setStartingWith(false)}
           returnFocus={focusMenu}
-          onStarted={() => {}}
+          onStarted={() => store.success(t("kanban.started", { title: card.title }))}
         />
       )}
       {startAsk.dialog}
