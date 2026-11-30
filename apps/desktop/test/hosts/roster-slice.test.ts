@@ -38,7 +38,7 @@ const serve = (mode: "ok" | "refuse") => {
 /** A roster over stand-ins: the order of what it did, and the secrets it kept. */
 function roster(
   hosts: Array<{ id: string; name: string; url: string }> = [],
-  options: { deleteRefused?: boolean; readRefused?: boolean } = {},
+  options: { deleteRefused?: boolean; readRefused?: boolean; setRefused?: boolean } = {},
 ) {
   const log: string[] = [];
   const secrets = new Map<string, string>();
@@ -51,6 +51,7 @@ function roster(
       },
       set: async (id, value) => {
         log.push(`secret.set ${id}`);
+        if (options.setRefused) throw new Error("credential store locked");
         secrets.set(id, value);
       },
       delete: async (id) => {
@@ -100,6 +101,22 @@ describe("host roster (#1596)", () => {
       log: [`secret.set ${id}`, "list box", "persist", `connect ${id} tok-1`],
       kept: "tok-1",
       listed: ["ws://10.0.0.2:7600"],
+    });
+  });
+
+  test("a store that refuses to save the token answers with a sentence and lists nothing (#5093)", async () => {
+    const { slice, log, listed } = roster([], { setRefused: true });
+    const result = await slice
+      .testAndAdd({ name: "ok", url: serve("ok"), token: "tok-4" })
+      .catch((error: Error) => ({ threw: error.message }));
+    expect({
+      result,
+      listed: listed.length,
+      log: log.filter((l) => !l.startsWith("secret")),
+    }).toEqual({
+      result: { ok: false, error: t("hostForm.tokenNotSaved") },
+      listed: 0,
+      log: ["remember tok-4"],
     });
   });
 
