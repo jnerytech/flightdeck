@@ -12,7 +12,6 @@ const { PersonaPicker } = await import("../../src/features/personas/ui.ts");
 
 setDefaultTimeout(20_000);
 afterEach(cleanup);
-const settle = (check: () => boolean) => settleMaybe(check, 1500);
 
 /**
  * Issue #5131: a host that refuses its persona list left the picker with only "None" and a toast
@@ -60,21 +59,21 @@ describe.each(["en", "pt-BR"] as const)("persona-picker-refused (%s)", (lang) =>
 
   test("a refused list says so and offers Try again", async () => {
     const { retry } = mount(lang, 1);
-    await settle(() => screen.queryByText(w.failed) !== null);
+    await settleMaybe(() => screen.queryByText(w.failed) !== null, 1500);
     expect(screen.queryByText(w.failed)).not.toBeNull();
     expect(retry(w.retry)).not.toBeNull();
   });
 
   test("Try again reads the list again, fills the picker and gives it the focus", async () => {
     const { select, retry } = mount(lang, 1);
-    await settle(() => retry(w.retry) !== null);
+    await settleMaybe(() => retry(w.retry) !== null, 1500);
     expect(retry(w.retry)).not.toBeNull();
     const button = retry(w.retry) as HTMLButtonElement;
     button.focus();
     await act(async () => {
       fireEvent.click(button);
     });
-    await settle(() => screen.queryByText(w.failed) === null);
+    await settleMaybe(() => screen.queryByText(w.failed) === null, 1500);
     expect({
       options: [...(select()?.options ?? [])].map((o) => o.textContent),
       focusOnSelect: document.activeElement === select(),
@@ -83,14 +82,14 @@ describe.each(["en", "pt-BR"] as const)("persona-picker-refused (%s)", (lang) =>
 
   test("a second refusal keeps the line and the focus on Try again", async () => {
     const { retry, asked } = mount(lang, 2);
-    await settle(() => retry(w.retry) !== null);
+    await settleMaybe(() => retry(w.retry) !== null, 1500);
     expect(retry(w.retry)).not.toBeNull();
     const button = retry(w.retry) as HTMLButtonElement;
     button.focus();
     await act(async () => {
       fireEvent.click(button);
     });
-    await settle(() => asked() === 2 && retry(w.retry)?.disabled === false);
+    await settleMaybe(() => asked() === 2 && retry(w.retry)?.disabled === false, 1500);
     expect({
       line: screen.queryByText(w.failed) !== null,
       focusOnRetry: document.activeElement === retry(w.retry),
@@ -99,7 +98,7 @@ describe.each(["en", "pt-BR"] as const)("persona-picker-refused (%s)", (lang) =>
 
   test("a host that answers the first time shows no line", async () => {
     const { select } = mount(lang, 0);
-    await settle(() => (select()?.options.length ?? 0) === 2);
+    await settleMaybe(() => (select()?.options.length ?? 0) === 2, 1500);
     expect(screen.queryByText(w.failed)).toBeNull();
   });
 });
