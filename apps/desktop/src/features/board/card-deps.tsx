@@ -231,7 +231,9 @@ export function CardDeps(
             <h3 className="font-medium text-sm">{t("deps.blockingTitle")}</h3>
             <Stack as="ul" gap={1} className="text-sm">
               {holding.map((other) => (
-                <li key={other.id}>{other.title}</li>
+                <li key={other.id} className="min-w-0 wrap-anywhere">
+                  {other.title}
+                </li>
               ))}
             </Stack>
           </Stack>
