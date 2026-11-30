@@ -150,9 +150,10 @@ export function RoiTable(
       {failed.length > 0 && (
         <RoiReadFailed store={store} hostIds={failed} onRetry={() => void retryFocus.retry(load)} />
       )}
-      {answers !== null && rows.length === 0 && failed.length === 0 && (
-        <p className="text-muted-foreground text-sm">{t("roiUi.table.empty")}</p>
-      )}
+      {/* Always in the page, so the change of its text is read out; it takes no room while empty (#5362). */}
+      <output data-slot="roi-table-status" className="text-muted-foreground text-sm empty:sr-only">
+        {answers !== null && rows.length === 0 && failed.length === 0 ? t("roiUi.table.empty") : ""}
+      </output>
       {rows.length > 0 && (
         // Nine columns that only mean something side by side: they scroll inside the frame (#641).
         <WideTable name={t("roiUi.tableTitle")}>
@@ -190,7 +191,7 @@ export function RoiTable(
             <tbody>
               {shown.map((row) => (
                 <tr key={row.key} className="border-t">
-                  <th scope="row" className={ROW_HEAD_CELL}>
+                  <th scope="row" data-name-cell="" className={ROW_HEAD_CELL}>
                     {row.name}
                   </th>
                   <td className="pr-3">{usd(row.figures.costUsd, t.lang)}</td>
