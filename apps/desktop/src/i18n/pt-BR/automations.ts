@@ -107,6 +107,8 @@ export const automations = {
     edit: "Editar",
     remove: "Excluir",
     removeMessage: "Excluir a automação {name}? Os disparos registrados também saem.",
+    saved: "{name} salva. Fica desligada até você ligar.",
+    removed: "{name} excluída",
     trigger: {
       cron: "Horário: {expr} ({tz})",
       pr_comment: "Comentário novo no PR de um card",

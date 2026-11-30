@@ -100,6 +100,8 @@ export function AutomationsPage(
   /** A Try again read is in flight: the loading state shows even when the list is already on screen. */
   const [retrying, setRetrying] = useState(false);
   const loading = useMinLoading(retrying || (automations === null && failed === null));
+  /** What the host last accepted from the form or a delete, said in a live region until the next question. */
+  const [said, setSaid] = useState<{ kind: "saved" | "removed"; name: string } | null>(null);
   /** The requests in flight, as `<kind>:<id>`: a control waits for its answer before it sends again. */
   const inFlight = useRef(new Set<string>());
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set());
@@ -123,6 +125,7 @@ export function AutomationsPage(
   const opener = useRef<Element | null>(null);
   const openForm = (what: Automation | "new", from: Element) => {
     opener.current = from;
+    setSaid(null);
     setEditing(what);
   };
   const guarded = async (key: string, work: () => Promise<void>) => {
@@ -220,7 +223,10 @@ export function AutomationsPage(
       focusAfter.current = result
         ? { gone: automation.id, next: neighbour?.id ?? null }
         : { gone: "", next: automation.id };
-      if (result) setAutomations(result.automations);
+      if (result) {
+        setAutomations(result.automations);
+        setSaid({ kind: "removed", name: automation.name });
+      }
     });
   };
   const toggleHistory = (automation: Automation) => {
@@ -251,6 +257,12 @@ export function AutomationsPage(
       }
     >
       <div className="flex max-w-3xl flex-col gap-3">
+        <div
+          aria-live="polite"
+          className="wrap-anywhere text-muted-foreground text-sm empty:sr-only"
+        >
+          {said && t(`automationsUi.${said.kind}`, { name: said.name })}
+        </div>
         {failed && (
           <ErrorState
             message={t(
@@ -389,6 +401,7 @@ export function AutomationsPage(
           }}
           onSaved={(saved) => {
             replace(saved);
+            setSaid({ kind: "saved", name: saved.name });
             setEditing(null);
           }}
         />
