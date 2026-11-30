@@ -138,7 +138,10 @@ export function SessionHeader(
           {props.title}
         </h2>
         {props.subtitle && (
-          <div className="flex flex-col text-muted-foreground text-xs">{props.subtitle}</div>
+          // A path has no spaces: it breaks inside the line, as in the folded header (#5132).
+          <div className="flex flex-col wrap-anywhere text-muted-foreground text-xs">
+            {props.subtitle}
+          </div>
         )}
       </div>
       {(props.controls || props.actions || props.dialogs) && (
