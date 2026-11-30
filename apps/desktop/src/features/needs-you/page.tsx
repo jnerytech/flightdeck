@@ -196,30 +196,51 @@ export function NeedsYou(
     (rows[Math.min(was.at, rows.length - 1)] ?? titleRef.current)?.focus();
   });
 
+  // Issue #5455: a request that arrives while the page is open is spoken. The status is always in
+  // the page (both trees below hold it first), so its text arriving later is read; the person's own
+  // answer, which moves the focus itself, clears it and says nothing.
+  const [arrived, setArrived] = useState("");
+  const knownRequests = useRef(requests.length);
+  useEffect(() => {
+    const n = requests.length;
+    if (n > knownRequests.current)
+      setArrived(n === 1 ? t("needsYou.arrivedOne") : t("needsYou.arrivedMany", { n }));
+    else if (n < knownRequests.current) setArrived("");
+    knownRequests.current = n;
+  });
+  const status = (
+    <output data-slot="needs-you-status" className="sr-only">
+      {arrived}
+    </output>
+  );
+
   if (entries.length === 0) {
     return (
-      <section className="flex h-full flex-col gap-4 p-6">
-        <h1
-          ref={titleRef}
-          tabIndex={-1}
-          // The answer that emptied the queue leaves the focus here: the heading says why nothing follows (#5401).
-          aria-describedby={emptyId}
-          className="rounded-sm font-semibold text-xl focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          {t("needsYou.title")}
-        </h1>
-        {away && <WhileAway store={store} view={away} go={go} onDismiss={dismissAway} />}
-        <EmptyState
-          icon={CheckCheck}
-          title={t("needsYou.empty")}
-          titleId={emptyId}
-          action={
-            <Button variant="outline" onClick={() => go({ name: "hub" })}>
-              {t("needsYou.seeSessions")}
-            </Button>
-          }
-        />
-      </section>
+      <>
+        {status}
+        <section className="flex h-full flex-col gap-4 p-6">
+          <h1
+            ref={titleRef}
+            tabIndex={-1}
+            // The answer that emptied the queue leaves the focus here: the heading says why nothing follows (#5401).
+            aria-describedby={emptyId}
+            className="rounded-sm font-semibold text-xl focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            {t("needsYou.title")}
+          </h1>
+          {away && <WhileAway store={store} view={away} go={go} onDismiss={dismissAway} />}
+          <EmptyState
+            icon={CheckCheck}
+            title={t("needsYou.empty")}
+            titleId={emptyId}
+            action={
+              <Button variant="outline" onClick={() => go({ name: "hub" })}>
+                {t("needsYou.seeSessions")}
+              </Button>
+            }
+          />
+        </section>
+      </>
     );
   }
 
@@ -304,18 +325,21 @@ export function NeedsYou(
     ) : null;
 
   return (
-    <SplitView
-      list={list}
-      detail={detail}
-      empty={
-        <div className="flex h-full items-center justify-center p-6">
-          <EmptyState icon={MousePointerClick} title={t("needsYou.choose")} />
-        </div>
-      }
-      onClose={() => setSelected(null)}
-      labels={{ resize: t("needsYou.resize"), back: t("needsYou.back") }}
-      initialWidth={store.viewPrefs.listWidth()}
-      onResize={(width) => store.viewPrefs.setListWidth(width)}
-    />
+    <>
+      {status}
+      <SplitView
+        list={list}
+        detail={detail}
+        empty={
+          <div className="flex h-full items-center justify-center p-6">
+            <EmptyState icon={MousePointerClick} title={t("needsYou.choose")} />
+          </div>
+        }
+        onClose={() => setSelected(null)}
+        labels={{ resize: t("needsYou.resize"), back: t("needsYou.back") }}
+        initialWidth={store.viewPrefs.listWidth()}
+        onResize={(width) => store.viewPrefs.setListWidth(width)}
+      />
+    </>
   );
 }

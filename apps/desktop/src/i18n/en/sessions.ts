@@ -89,6 +89,8 @@ export const sessions = {
     choose: "Choose a request to see its details.",
     leftOne: "1 left",
     leftMany: "{n} left",
+    arrivedOne: "1 request waiting for you",
+    arrivedMany: "{n} requests waiting for you",
     resize: "Resize the list",
     back: "Back to the list",
     loopTitle: "Loop paused",
