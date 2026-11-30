@@ -288,13 +288,13 @@ describe("agente-ui", () => {
     });
   });
 
-  test("the server switches keep a 24 px hit box while the sm track keeps its look", async () => {
+  test("the server switches take their 24 px box from the base rule, not from a class of their own", async () => {
     await setup();
     await settle(() => screen.queryByRole("switch", { name: "eco" }) !== null);
     for (const name of ["eco", "global"]) {
       const classes = (screen.queryByRole("switch", { name }) as HTMLElement).className.split(" ");
-      // WCAG 2.5.8: the box is 24 px tall; the padding is not painted, so the track stays thin.
-      expect(classes).toContain("hit-switch");
+      // WCAG 2.5.8: targets.css sizes every switch; a second sizing class would fight it (#5412).
+      expect(classes.includes("hit-switch"), `${name} has hit-switch`).toBe(false);
     }
   });
 

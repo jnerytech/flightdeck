@@ -41,6 +41,10 @@ describe("targets-base: a checkbox, a radio and a switch are targets of at least
     );
   });
 
+  test("the block border never paints: a focused switch keeps its ring, not a 3 px band (border-ring would colour it)", () => {
+    expect(baseRule('[data-slot="switch"] {')).toContain("border-color: transparent");
+  });
+
   test("the resting shadow goes, the keyboard focus ring stays: the rule leaves a focused switch its box-shadow", () => {
     expect(baseRule('[data-slot="switch"]:not(:focus-visible) {')).toContain("box-shadow: none");
     expect(baseRule('[data-slot="switch"] {').includes("box-shadow")).toBe(false);
