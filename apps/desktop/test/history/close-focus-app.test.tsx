@@ -51,9 +51,16 @@ describe("Esc on an open transcript puts the focus on its row in the history lis
     const row = screen.queryAllByText(/pergunta dois/)[0]?.closest("button") ?? null;
     expect(row).not.toBeNull();
     await act(async () => {
+      // A real click focuses the row it presses; the reader that opens then takes the focus away.
+      row?.focus();
       fireEvent.click(row as HTMLElement);
     });
     await settle(() => screen.queryByRole("log", { name: "Transcrição" }) !== null);
+    // The person is using the reader's own controls when they press Esc.
+    await settle(() => screen.queryByRole("button", { name: "Continuar no Flightdeck" }) !== null);
+    const inside = screen.queryByRole("button", { name: "Continuar no Flightdeck" });
+    expect(inside).not.toBeNull();
+    await act(async () => inside?.focus());
     await act(async () => {
       fireEvent.keyDown(screen.queryByRole("log", { name: "Transcrição" }) as HTMLElement, {
         key: "Escape",
