@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { liveScreen, registerDom } from "../dom.ts";
 import { memoryPlatform, seedHosts } from "../fixtures.ts";
-import { settleMaybe } from "../wait.ts";
+import { settle, settleMaybe, uiIdle } from "../wait.ts";
 
 registerDom();
 const { act, cleanup, fireEvent, render, within } = await import("@testing-library/react");
@@ -48,6 +48,7 @@ async function openAvailable(lang: "en" | "pt-BR", names: string[], after: strin
     release = resolve;
   });
   let hold = false;
+  let afterInstall = 0;
   store.approval.pluginInstallPayload = (async (_host: string, body: unknown) => ({
     kind: "payload",
     payload: body,
@@ -55,6 +56,7 @@ async function openAvailable(lang: "en" | "pt-BR", names: string[], after: strin
   store.hostCommand = (async (_host: string, type: string, payload: { plugin?: string }) => {
     if (type === "plugins.list") {
       if (installed && hold) await held;
+      if (installed) afterInstall += 1;
       return {
         installed: [],
         available: (installed ? after : names).map(plugin),
@@ -81,7 +83,12 @@ async function openAvailable(lang: "en" | "pt-BR", names: string[], after: strin
   await act(async () => {
     fireEvent.mouseDown(screen.getByRole("tab", { name: words.tab }), { button: 0 });
   });
-  return { words, holdList: () => (hold = true), releaseList: release };
+  return {
+    words,
+    holdList: () => (hold = true),
+    releaseList: release,
+    listsAfterInstall: () => afterInstall,
+  };
 }
 
 const button = (name: string) => screen.queryByRole("button", { name });
@@ -144,7 +151,8 @@ describe.each(["en", "pt-BR"] as const)("plugins page: focus after an install (%
     await act(async () => {
       page.releaseList();
     });
-    await settleMaybe(() => button(`${page.words.install} beta`) === null, 3000);
+    await settle(() => page.listsAfterInstall() === 1, 3000, "the list after the install");
+    await uiIdle();
     expect(focused()).toBe(page.words.other);
   });
 });
