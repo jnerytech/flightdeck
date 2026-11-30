@@ -7,11 +7,9 @@ import { useStoreSlice } from "@/lib/use-store";
 import { hostsWith } from "@/lib/version";
 import { ActionButton } from "@/shared/feedback/index.ts";
 import { useRetryFocus } from "@/shared/hooks/index.ts";
-import { ErrorState, LoadingState } from "@/shared/layout/index.ts";
+import { ErrorState, LoadingState, NativeSelect } from "@/shared/layout/index.ts";
 
 const DAYS = 30;
-const SELECT =
-  "h-8 rounded-md border border-input bg-background px-2 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 const VAULTREPORT_KEYS = ["secrets", "hosts"] as const;
 
@@ -86,9 +84,10 @@ export const VaultReport = memo(function VaultReport(props: { store: AppStore })
     <div ref={failed ? undefined : retryFocus.holder} className="flex flex-col gap-3 text-sm">
       <div className="flex flex-wrap items-center gap-2">
         {hosts.length > 1 && (
-          <select
+          <NativeSelect
+            inline
+            compact
             aria-label={t("vaultAudit.host")}
-            className={SELECT}
             value={host.id}
             onChange={(e) => setHostId(e.target.value)}
           >
@@ -97,7 +96,7 @@ export const VaultReport = memo(function VaultReport(props: { store: AppStore })
                 {h.name}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         )}
         <span className="text-muted-foreground text-xs">{t("vaultAudit.days")}</span>
         <ActionButton variant="outline" size="sm" className="ml-auto" onClick={() => exportCsv()}>
@@ -131,7 +130,7 @@ export const VaultReport = memo(function VaultReport(props: { store: AppStore })
               <tbody>
                 {shown.rows.map((row) => (
                   <tr key={`${row.secretId}|${row.requester}|${row.outcome}`}>
-                    <td>{name(row.secretId)}</td>
+                    <td className="wrap-anywhere">{name(row.secretId)}</td>
                     <td>{requester(row.requester)}</td>
                     <td>{t(`vaultAudit.outcomes.${row.outcome}`)}</td>
                     <td className="text-right tabular-nums">{row.count}</td>
@@ -145,7 +144,7 @@ export const VaultReport = memo(function VaultReport(props: { store: AppStore })
           ) : (
             <ul aria-label={t("vaultAudit.decisions")} className="flex flex-col gap-1 text-xs">
               {shown.decisions.map((d) => (
-                <li key={d.id} className="flex flex-wrap gap-x-2">
+                <li key={d.id} className="wrap-anywhere flex flex-wrap gap-x-2">
                   <time dateTime={d.at} className="text-muted-foreground tabular-nums">
                     {store.formatDateTime(d.at)}
                   </time>
