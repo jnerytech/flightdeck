@@ -8,7 +8,14 @@ import {
   useState,
 } from "react";
 import { Button } from "@/components/ui/button";
-import { clampListWidth, LIST_DEFAULT, LIST_MAX, LIST_MIN, useWidth } from "@/shared/lib/index.ts";
+import {
+  clampListWidth,
+  composing,
+  LIST_DEFAULT,
+  LIST_MAX,
+  LIST_MIN,
+  useWidth,
+} from "@/shared/lib/index.ts";
 
 const STEP = 16;
 /** Below this width of the area there is room for one pane only. */
@@ -83,7 +90,7 @@ export function SplitView(
       onKeyDown={(e) => {
         // A dialog, menu or popover the detail opened handles its own Esc (and the key bubbles
         // through its portal to here): it keeps the detail open (#2579).
-        if (e.key === "Escape" && !e.defaultPrevented) props.onClose();
+        if (e.key === "Escape" && !e.defaultPrevented && !composing(e.nativeEvent)) props.onClose();
       }}
     >
       {children}

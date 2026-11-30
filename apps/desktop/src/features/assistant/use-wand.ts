@@ -179,7 +179,12 @@ export function useWand(
     dispatch({ type: "undo" });
   };
   const onKeyDown = (event: React.KeyboardEvent): boolean => {
-    if (event.key === "Escape" && state.kind !== "idle" && state.kind !== "undo") {
+    if (
+      event.key === "Escape" &&
+      !composing(event.nativeEvent) &&
+      state.kind !== "idle" &&
+      state.kind !== "undo"
+    ) {
       if (state.kind === "running") cancel();
       else discard();
       return true;

@@ -288,7 +288,7 @@ export function SessionComposer(props: Readonly<SessionComposerProps>) {
             }}
             onKeyDown={(e) => {
               if (wand?.onKeyDown(e)) return;
-              interruptOnEscape(e, working, actions.interrupt);
+              if (!composing(e.nativeEvent)) interruptOnEscape(e, working, actions.interrupt);
               if (e.key === "Tab" && e.shiftKey && props.settings && actions.setMode) {
                 // Shift+Tab cycles the permission mode, as in Claude Code; with none to go to, focus moves on.
                 const next = nextMode(modeMenu, mode);
