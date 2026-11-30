@@ -234,7 +234,7 @@ export function ActionsPage(
           />
         )}
         {refused && <InlineNotice tone="error">{refused}</InlineNotice>}
-        <output data-slot="actions-result" className="empty:sr-only">
+        <output data-slot="actions-result" className="sr-only">
           {done}
         </output>
         {/* In the page from the first render, so what fills it after the load is announced (#5465). */}
