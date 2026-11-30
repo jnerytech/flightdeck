@@ -250,7 +250,9 @@ export function HistoryList(
         </Form>
         {draft.projectKey && filter.projectKey === draft.projectKey && (
           <Inline gap={2} className="text-sm">
-            <span>{t("historyUi.project", { name: usageProjectLabel(draft.projectKey) })}</span>
+            <span className="wrap-anywhere">
+              {t("historyUi.project", { name: usageProjectLabel(draft.projectKey) })}
+            </span>
             <Button variant="link" size="sm" onClick={clearProject}>
               {t("historyUi.clearProject")}
             </Button>
