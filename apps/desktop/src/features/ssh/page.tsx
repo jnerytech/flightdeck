@@ -57,6 +57,26 @@ function useFocusBackAfterForm(editing: EditingTarget) {
 }
 
 /**
+ * Closing the import preview (Apply, Cancel or Close) unmounts the focused button, and the focus falls
+ * to the page. It goes back to Import, the button that opened it, unless the person moved it elsewhere
+ * meanwhile (#5227).
+ */
+function useFocusBackAfterImport(importing: readonly unknown[] | null) {
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (importing !== null) {
+      wasOpen.current = true;
+      return;
+    }
+    if (!wasOpen.current) return;
+    wasOpen.current = false;
+    const now = document.activeElement;
+    if (now !== null && now !== document.body) return;
+    document.querySelector<HTMLElement>("[data-import-target]")?.focus();
+  }, [importing]);
+}
+
+/**
  * Confirming Remove closes the dialog, and the row goes once the list is reloaded: the Remove button
  * that had the focus is gone and the focus falls to the page. It goes to the Edit of the destination
  * now in that place, or to "New destination" when the removed one was the last. A removal the host
@@ -128,6 +148,7 @@ export const ConnectionsPage = memo(function ConnectionsPage(props: {
     go: props.go,
     wanted: props.connect,
   });
+  useFocusBackAfterImport(importing);
   const hostId = host?.id;
   const markRemoved = useFocusAfterRemove(targets);
   /** No online host keeps the destinations: one that announces ssh but is offline, or none at all. */
@@ -164,9 +185,9 @@ export const ConnectionsPage = memo(function ConnectionsPage(props: {
         hostId &&
         editing === null && (
           <>
-            <Button variant="outline" onClick={() => void startImport()}>
+            <ActionButton data-import-target variant="outline" onClick={startImport}>
               {t("connections.importAction")}
-            </Button>
+            </ActionButton>
             <Button data-new-target onClick={() => setEditing("new")}>
               {t("connections.newTarget")}
             </Button>
