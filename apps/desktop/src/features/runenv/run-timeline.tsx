@@ -1,12 +1,12 @@
 import type { StepRun, WorkflowRun } from "@flightdeck/protocol";
-import { type ReactNode, useEffect, useReducer, useState } from "react";
+import { type ReactNode, useEffect, useReducer, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ApprovalActions, GateText } from "@/features/permissions/ui.ts";
 import { useT } from "@/i18n/context";
 import { reasonText } from "@/i18n/errors";
 import { InlineNotice } from "@/shared/feedback/index.ts";
-import { useBusy } from "@/shared/hooks/index.ts";
+import { focusLost, useBusy } from "@/shared/hooks/index.ts";
 import { Inline } from "@/shared/layout/index.ts";
 import { Meter } from "@/shared/status/index.ts";
 import type { Key } from "../../i18n/index.ts";
@@ -30,6 +30,14 @@ function BudgetMeter({ run }: Readonly<{ run: WorkflowRun }>) {
   );
 }
 
+/** The next gate still waiting in a page or dialog, one the person can reach. */
+function nextGate(home: ParentNode): HTMLElement | undefined {
+  return Array.from(home.querySelectorAll<HTMLElement>("[data-gate-card]")).find(
+    (card) =>
+      !card.closest("[inert],[hidden],[aria-hidden=true]") && (card.checkVisibility?.() ?? true),
+  );
+}
+
 /** An open gate, answered here with an optional note. */
 export function GateCard(
   props: Readonly<{
@@ -42,10 +50,55 @@ export function GateCard(
   const [note, setNote] = useState("");
   // One answer at a time: both buttons wait for it.
   const { busy, run } = useBusy();
+  const root = useRef<HTMLElement>(null);
+  /** The focus was inside the card when the answer left: the buttons go with the answer (#5122). */
+  const hadFocus = useRef(false);
+  /** The page or dialog that holds the card, for the focus to go to once the card is gone. */
+  const home = useRef<ParentNode>(document);
+  // A refused answer leaves the card waiting, and the button that had the focus turned disabled and
+  // lost it meanwhile: the card takes it back, unless the person put it somewhere else.
+  const keepFocus = () => {
+    if (hadFocus.current && focusLost() && root.current?.isConnected) root.current.focus();
+  };
+  const respond = (decision: "approve" | "reject") => {
+    hadFocus.current = Boolean(root.current?.contains(document.activeElement));
+    home.current = root.current?.closest("[role=dialog],[data-slot=page]") ?? document;
+    return run(() => {
+      const sent = props.onRespond(step, decision, note) as PromiseLike<unknown> | undefined;
+      if (typeof sent?.then !== "function") return sent;
+      return sent.then(
+        (answer) => {
+          keepFocus();
+          return answer;
+        },
+        (error: unknown) => {
+          keepFocus();
+          throw error;
+        },
+      );
+    });
+  };
+  // An answered gate leaves the page with the focused button: the focus goes to the next gate that waits,
+  // or to the title of the run, and a focus the person moved elsewhere stays there.
+  useEffect(
+    () => () => {
+      if (!hadFocus.current || !focusLost()) return;
+      const next = nextGate(home.current);
+      (next ?? home.current.querySelector<HTMLElement>("[data-run-title]"))?.focus();
+    },
+    [],
+  );
   return (
     <section
+      ref={root}
+      data-gate-card
+      // A card the focus falls back to: it takes it from code, never from the Tab key.
+      tabIndex={-1}
+      onBlur={(event) => {
+        if (event.relatedTarget) hadFocus.current = false;
+      }}
       aria-label={t("runUi.gate", { step: step.stepId })}
-      className="mt-2 flex flex-col gap-2 rounded-lg border border-status-needs-you/50 p-3 text-sm"
+      className="mt-2 flex flex-col gap-2 rounded-lg border border-status-needs-you/50 p-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <GateText message={step.message ?? ""} output={step.output} />
       <Textarea
@@ -61,8 +114,8 @@ export function GateCard(
           // A gate has no risk: it is the workflow's own question, answered on its card.
           risk={undefined}
           pending={busy}
-          onApprove={() => run(() => props.onRespond(step, "approve", note))}
-          onDeny={() => run(() => props.onRespond(step, "reject", note))}
+          onApprove={() => respond("approve")}
+          onDeny={() => respond("reject")}
         />
       </Inline>
     </section>
@@ -103,7 +156,12 @@ export function RunTimeline(
   }, [ticking]);
   return (
     <section aria-label={t("runUi.run")} className="flex flex-col gap-3">
-      <h3 className="font-semibold text-sm">
+      <h3
+        data-run-title
+        // Where the focus lands once the gate it was on is answered: from code, never the Tab key.
+        tabIndex={-1}
+        className="font-semibold text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
         {t("runUi.title", {
           name: run.workflowName,
           status: t(`runUi.status.${run.status}` as Key),
