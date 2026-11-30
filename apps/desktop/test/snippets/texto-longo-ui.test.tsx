@@ -106,7 +106,7 @@ describe.each(["en", "pt-BR"] as const)("snippets-long-text (%s)", (lang) => {
     const classes = rowText(lines)?.getAttribute("class") ?? "";
     expect({
       clamped: /\bline-clamp-\d+\b/.test(classes),
-      keepsBreaks: /\bwhitespace-pre-(?:line|wrap)\b/.test(classes),
+      keepsBreaks: /\bwhitespace-pre-wrap\b/.test(classes),
       noWordCut: !/\bbreak-all\b/.test(classes),
     }).toEqual({ clamped: true, keepsBreaks: true, noWordCut: true });
   });
