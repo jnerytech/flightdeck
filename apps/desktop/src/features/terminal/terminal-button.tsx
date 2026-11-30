@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import { PersonaPicker } from "@/features/personas/ui.ts";
 import { useT } from "@/i18n/context";
-import { ActionButton, IconActionButton } from "@/shared/feedback/index.ts";
+import { ActionButton, IconActionButton, useFocusReturn } from "@/shared/feedback/index.ts";
 import type { AppStore } from "../../lib/app-store.ts";
 import { hasFeature } from "../../lib/version.ts";
 import { useLiveElsewhereGuard } from "../sessions/ui.ts";
@@ -29,6 +29,8 @@ export function TerminalButton(
   // The persona chosen, else the default of the client the folder belongs to (phase 29).
   const [picked, setPicked] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
+  // The popover has an anchor, not a trigger: Radix has nothing to give the focus back to (#5123).
+  const focus = useFocusReturn();
   // A second `claude` on a session live in another terminal only after asking (#502, #1705).
   const { guarded, dialog } = useLiveElsewhereGuard(store, hostId, target.claudeSessionId);
   const persona = picked ?? store.clientScope.get().defaultPersona(hostId, target.cwd, true);
@@ -62,7 +64,12 @@ export function TerminalButton(
               </IconActionButton>
             </span>
           </PopoverAnchor>
-          <PopoverContent aria-label={here} className="terminal-ask">
+          <PopoverContent
+            aria-label={here}
+            className="terminal-ask"
+            onOpenAutoFocus={focus.remember}
+            onCloseAutoFocus={focus.restore}
+          >
             <PersonaPicker
               store={store}
               hostId={hostId}
