@@ -200,8 +200,9 @@ export function SessionComposer(props: Readonly<SessionComposerProps>) {
           queued={queued}
           onEdit={(item, at) => {
             remove(at);
-            setText(item.text);
-            setAttached(item.images);
+            // What was typed meanwhile stays, after the queued message, so Edit never loses a draft (#5175).
+            setText((now) => (now.trim() ? `${item.text}\n\n${now}` : item.text));
+            setAttached((now) => [...item.images, ...now]);
             box.current?.focus();
           }}
           onRemove={remove}

@@ -87,6 +87,39 @@ describe("composer-fila: messages queued while a turn runs", () => {
     expect(screen.queryByRole("list", { name: "Na fila" })).toBeNull();
   });
 
+  test("Edit on a queued message keeps the draft typed meanwhile, after the queued text (#5175)", async () => {
+    const { box, queue } = setup();
+    await queue("um");
+    fireEvent.change(box(), { target: { value: "rascunho" } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Editar da fila: um" }));
+    });
+    expect(box().value).toBe("um\n\nrascunho");
+    expect(document.activeElement === box()).toBe(true);
+  });
+
+  test("Edit on a queued message keeps the images of the draft after the queued ones (#5175)", async () => {
+    const { box, queue } = setup(true);
+    const png = (name: string) =>
+      new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], name, { type: "image/png" });
+    const paste = async (file: File) => {
+      await act(async () => {
+        fireEvent.paste(box(), { clipboardData: { files: [file], items: [], getData: () => "" } });
+      });
+    };
+    await paste(png("a.png"));
+    await waitFor(() => screen.getByRole("img", { name: "Imagem anexada 1" }));
+    await queue("um");
+    await waitFor(() => expect(screen.queryByRole("img", { name: "Imagem anexada 1" })).toBeNull());
+    await paste(png("b.png"));
+    await waitFor(() => screen.getByRole("img", { name: "Imagem anexada 1" }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Editar da fila: um" }));
+    });
+    expect(screen.queryByRole("img", { name: "Imagem anexada 2" })).not.toBeNull();
+    expect(box().value).toBe("um");
+  });
+
   test("when the turn ends the queue goes out in order, one message per turn", async () => {
     const { sent, queue, turn } = setup();
     await queue("um");
