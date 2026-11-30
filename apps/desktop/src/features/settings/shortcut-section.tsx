@@ -34,6 +34,8 @@ export function ShortcutSection(
   const [saved, setSaved] = useState("");
   const seen = useRef(settings.globalShortcut);
   const box = useRef<HTMLInputElement>(null);
+  /** Save was pressed in this form: only a change of the saved key that follows it moves the focus. */
+  const pressedSave = useRef(false);
   useEffect(() => {
     if (seen.current === settings.globalShortcut) return;
     seen.current = settings.globalShortcut;
@@ -43,7 +45,9 @@ export function ShortcutSection(
     setSaved(t("prefs.shortcutSaved", { accelerator: settings.globalShortcut }));
     // The save turns Save off (the field matches the saved key) while it holds the focus: the key field takes it (#5162).
     const active = document.activeElement;
-    if (focusLost() || (active instanceof HTMLButtonElement && active.disabled))
+    const mine = pressedSave.current;
+    pressedSave.current = false;
+    if (mine && (focusLost() || (active instanceof HTMLButtonElement && active.disabled)))
       box.current?.focus();
   }, [settings.globalShortcut, shortcut, t, props.onDraft]);
   return (
@@ -51,7 +55,13 @@ export function ShortcutSection(
       {settings.shortcutProblem && (
         <InlineNotice tone="error">{settings.shortcutProblem}</InlineNotice>
       )}
-      <Form variant="inline" onSubmit={() => props.onGlobalShortcut(shortcut)}>
+      <Form
+        variant="inline"
+        onSubmit={() => {
+          pressedSave.current = true;
+          props.onGlobalShortcut(shortcut);
+        }}
+      >
         <Field
           label={t("prefs.shortcutKeys")}
           help={t("prefs.shortcutNote")}
