@@ -74,7 +74,7 @@ export function TeamMemberRow(
     ) ?? member.name;
   // The state is plain text, so a change is said by an output that was in the row before it (#5451).
   const seenState = useRef(member.sessionState);
-  const [changedTo, setChangedTo] = useState<string | null>(null);
+  const [changedTo, setChangedTo] = useState<TeamMember["sessionState"]>(null);
   useEffect(() => {
     if (seenState.current === member.sessionState) return;
     seenState.current = member.sessionState;
