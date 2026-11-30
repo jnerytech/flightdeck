@@ -200,7 +200,9 @@ export function FileExplorer(
             {again ? (
               <output className="text-muted-foreground">{t("files.loading")}</output>
             ) : (
-              <span role="alert">{known.refused}</span>
+              <span role="alert" className="wrap-anywhere min-w-0">
+                {known.refused}
+              </span>
             )}
             <Button
               type="button"
