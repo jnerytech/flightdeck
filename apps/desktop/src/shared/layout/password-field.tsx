@@ -13,6 +13,8 @@ export function PasswordField(
   props: Readonly<{
     label: ReactNode;
     help?: ReactNode;
+    /** Why the text typed was refused: the field is marked invalid and described by it. */
+    error?: ReactNode;
     value: string;
     onChange: (value: string) => void;
     inputRef?: Ref<HTMLInputElement>;
@@ -22,7 +24,7 @@ export function PasswordField(
 ) {
   const [shown, setShown] = useState(false);
   return (
-    <Field label={props.label} help={props.help}>
+    <Field label={props.label} help={props.help} error={props.error}>
       {(control) => {
         const input = (
           <Input
