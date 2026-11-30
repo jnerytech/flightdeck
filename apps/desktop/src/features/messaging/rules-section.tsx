@@ -344,6 +344,7 @@ export function MessagingRulesSection(
             <input
               id={ids.both}
               type="checkbox"
+              className="hit-control"
               checked={both}
               onChange={(e) => setBoth(e.target.checked)}
             />
