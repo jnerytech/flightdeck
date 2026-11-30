@@ -67,6 +67,8 @@ describe.each(["en", "pt-BR"] as const)("needs-you arrival announcement (%s)", (
     await settle(() => said() === SAID[lang].one, 3000, "the status naming one request");
     await update(["r1", "r2"]);
     await settle(() => said() === SAID[lang].many, 3000, "the status naming two requests");
+    await update(["r1"]);
+    await settle(() => said() === "", 3000, "the status cleared by an answer");
     expect(
       document.querySelectorAll("output[data-slot='needs-you-status'][data-mark='first']").length,
     ).toBe(1);
