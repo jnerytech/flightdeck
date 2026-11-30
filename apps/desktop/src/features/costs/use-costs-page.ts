@@ -94,8 +94,17 @@ export function useCostsLoad(
 export function useCostsStatus(store: AppStore, hostId: string, acrossHosts: boolean) {
   const [status, setStatus] = useState<CostsStatus | null>(null);
   useEffect(() => {
-    if (hostId && !acrossHosts) void store.hostCommand(hostId, "costs.status", {}).then(setStatus);
-    else setStatus(null);
+    // The host left behind shows nothing while the one in view has not answered.
+    setStatus(null);
+    if (!hostId || acrossHosts) return;
+    // An answer of a host the page has left (or of a scope it has left) is not shown.
+    let live = true;
+    void store.hostCommand(hostId, "costs.status", {}).then((answer) => {
+      if (live) setStatus(answer);
+    });
+    return () => {
+      live = false;
+    };
   }, [store, hostId, acrossHosts]);
   return status;
 }
