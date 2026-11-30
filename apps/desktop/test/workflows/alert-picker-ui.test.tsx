@@ -165,3 +165,47 @@ describe.each(["en", "pt-BR"] as const)("the alert picker (%s)", (lang) => {
     });
   });
 });
+
+// Issue #5394: the loading state is announced, and the answer arrived already filled, so a screen
+// reader heard nothing when it came. One `output` is in the dialog before the answer and holds it.
+describe.each(["en", "pt-BR"] as const)("the first answer is announced (%s) (#5394)", (lang) => {
+  const FOUND_ONE = { en: "Alerts found: 1", "pt-BR": "Alertas encontrados: 1" } as const;
+  const NONE = { en: "No open alerts.", "pt-BR": "Nenhum alerta aberto." } as const;
+  const region = () => screen.queryByRole("dialog")?.querySelector("output") ?? null;
+  const said = () => region()?.textContent ?? "";
+
+  test("the region is in the dialog while the host reads, and the same one says how many alerts came", async () => {
+    let answer: (value: unknown) => void = () => {};
+    await open(lang, new Promise((resolve) => (answer = resolve)));
+    const before = region();
+    expect({ mounted: before !== null, text: said() }).toEqual({ mounted: true, text: "" });
+    await act(async () => answer({ alerts: [ALERT], unavailable: [] }));
+    await settleMaybe(() => said() !== "", 3000);
+    expect({ same: region() === before, text: said() }).toEqual({
+      same: true,
+      text: FOUND_ONE[lang],
+    });
+  });
+
+  test("an answer with no alerts says so in the region", async () => {
+    await open(lang, { alerts: [], unavailable: [] });
+    await settleMaybe(() => said() !== "", 3000);
+    expect(said()).toBe(NONE[lang]);
+  });
+
+  test("a source that cannot be read is said in the region, once", async () => {
+    const reason = {
+      en: "Dependabot: the GitHub CLI (gh) is not installed on the host.",
+      "pt-BR": "Dependabot: o GitHub CLI (gh) não está instalado no host.",
+    } as const;
+    await open(lang, {
+      alerts: [],
+      unavailable: [{ kind: "dependabot", reason: "gh_missing" }],
+    });
+    await settleMaybe(() => said() !== "", 3000);
+    expect({
+      said: said(),
+      nested: region()?.querySelector("[role=status], [role=alert]") !== null,
+    }).toEqual({ said: reason[lang], nested: false });
+  });
+});
