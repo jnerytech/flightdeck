@@ -94,6 +94,14 @@ describe.each(["en", "pt-BR"] as const)("a form whose save is in flight (%s)", (
     expect(closed, "Esc asked to close the dialog while its save was in flight").toEqual([]);
   });
 
+  test("an Esc that belongs to an input-method composition does not close the dialog (#5304)", () => {
+    const closed: boolean[] = [];
+    render(form(lang, false, closed));
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape", isComposing: true });
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape", keyCode: 229 });
+    expect(closed, "a composition's Esc asked to close the dialog").toEqual([]);
+  });
+
   test("the × is off while the save is out", () => {
     render(form(lang, true, []));
     expect((screen.queryByRole("button", { name: w.close }) as HTMLButtonElement).disabled).toBe(

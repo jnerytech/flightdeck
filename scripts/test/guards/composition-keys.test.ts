@@ -83,6 +83,30 @@ describe("composition keys: a handler that reads Enter or Escape asks composing(
     expect(unguardedKeyHandlers(source)).toHaveLength(3);
   });
 
+  test("a guard at the top of the braced block the key opens is a guard", () => {
+    const source = [
+      "const a = (e) => {",
+      '  if (e.key === "Enter") {',
+      "    if (composing(e.nativeEvent)) return;",
+      "    go();",
+      "  }",
+      "};",
+    ].join("\n");
+    expect(sites(source)).toEqual([]);
+  });
+
+  test("a dialog's onEscapeKeyDown is an Escape handler", () => {
+    const source = [
+      "const a = <Dialog onEscapeKeyDown={(event) => {",
+      "  if (busy) event.preventDefault();",
+      "}} />;",
+      "const b = <Dialog onEscapeKeyDown={(event) => {",
+      "  if (busy || composing(event)) event.preventDefault();",
+      "}} />;",
+    ].join("\n");
+    expect(unguardedKeyHandlers(source)).toEqual([{ line: 1, site: "onEscapeKeyDown" }]);
+  });
+
   test("a guard in another function does not cover this one", () => {
     const source = [
       "const a = (e) => {",
