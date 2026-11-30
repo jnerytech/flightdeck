@@ -387,3 +387,57 @@ describe("after the removal's dialog closes, the focus stays in the panel (#4879
     });
   }
 });
+
+describe("an empty list and a filter with no match are announced (#5380)", () => {
+  for (const lang of ["en", "pt-BR"] as const) {
+    test(`${lang}: a status region that was already in the page says the no-match line, then empties`, async () => {
+      const words = WORDS[lang];
+      const { store } = opened(lang, { worktrees: [item("merged")], disks: [] });
+      expect(await settleMaybe(() => rows().length === 1)).toBe(true);
+      const status = document.querySelector("output");
+      await click(screen.getByRole("button", { name: words.protectedFilter }));
+      const filled = status?.textContent;
+      await click(screen.getByRole("button", { name: store.i18n.t("worktrees.all") }));
+      expect({
+        mounted: status?.isConnected ?? false,
+        filled,
+        emptied: status?.textContent,
+      }).toEqual({ mounted: true, filled: words.none, emptied: "" });
+    });
+
+    test(`${lang}: a scan that finds no worktree says so in the same region`, async () => {
+      const { store } = opened(lang, { worktrees: [item("merged")], disks: [] });
+      expect(await settleMaybe(() => rows().length === 1)).toBe(true);
+      const status = document.querySelector("output");
+      store.hostCommand = (async () => ({ worktrees: [], disks: [] })) as never;
+      await click(screen.getByRole("button", { name: store.i18n.t("worktrees.scan") }));
+      const empty = store.i18n.t("worktrees.empty");
+      expect(await settleMaybe(() => status?.textContent === empty)).toBe(true);
+      expect(status?.isConnected ?? false).toBe(true);
+    });
+  }
+});
+
+describe("the lines about a removal are written into a region that was already in the page (#5381)", () => {
+  for (const lang of ["en", "pt-BR"] as const) {
+    test(`${lang}: a refused removal fills the same output the panel showed empty`, async () => {
+      opened(
+        lang,
+        { worktrees: [item("merged")], disks: [] },
+        { ok: false, code: "unavailable", message: "fatal: the folder is busy" },
+      );
+      expect(await settleMaybe(() => rows().length === 1)).toBe(true);
+      const last = () => [...document.querySelectorAll("output")].at(-1);
+      const before = last();
+      const emptyBefore = before?.textContent === "";
+      await click(screen.getByRole("checkbox"));
+      await removeTicked(lang);
+      expect(await settleMaybe(() => region().includes("fatal: the folder is busy"))).toBe(true);
+      expect({
+        sameRegion: before !== undefined && last() === before,
+        said: last()?.textContent?.includes("fatal: the folder is busy") ?? false,
+        emptyBefore,
+      }).toEqual({ sameRegion: true, said: true, emptyBefore: true });
+    });
+  }
+});
