@@ -46,6 +46,7 @@ import { backgroundShots } from "./lib/shots/table-background.ts";
 import { backupDriveShots, backupScheduleShots } from "./lib/shots/table-backup-drive.ts";
 import { backupExportShots } from "./lib/shots/table-backup-export.ts";
 import { backupFailShots } from "./lib/shots/table-backup-fail.ts";
+import { backupSettingsShots } from "./lib/shots/table-backup-settings.ts";
 import { boardShots } from "./lib/shots/table-board.ts";
 import { changesShots } from "./lib/shots/table-changes.ts";
 import { clientsShots } from "./lib/shots/table-clients.ts";
@@ -65,8 +66,11 @@ import { runenvShots } from "./lib/shots/table-runenv.ts";
 import { settingsShots } from "./lib/shots/table-settings.ts";
 import { shellShots } from "./lib/shots/table-shell.ts";
 import { snippetShots } from "./lib/shots/table-snippets.ts";
+import { sshShots } from "./lib/shots/table-ssh.ts";
+import { teamsShots } from "./lib/shots/table-teams.ts";
 import { teleportShots } from "./lib/shots/table-teleport.ts";
 import { timelineShots } from "./lib/shots/table-timeline.ts";
+import { vaultShots } from "./lib/shots/table-vault.ts";
 import { vaultBackupShots } from "./lib/shots/table-vault-backup.ts";
 import { webhooksShots } from "./lib/shots/table-webhooks.ts";
 import { teleportScript } from "./lib/shots/teleport-frames.ts";
@@ -118,6 +122,10 @@ function shots(ids: DemoIds): Shot[] {
     ...contextShots(ids),
     ...timelineShots(ids),
     ...hostShots(ids),
+    ...sshShots(),
+    ...vaultShots(),
+    ...backupSettingsShots(),
+    ...teamsShots(),
     ...backupDriveShots(ids),
     ...backupScheduleShots(ids),
     ...backupExportShots(ids),

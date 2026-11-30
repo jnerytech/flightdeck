@@ -1,11 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { SecretMetaSchema } from "../../../apps/desktop/src/features/vault/domain/vault-types.ts";
-import type { DemoIds } from "../../demo-seed.ts";
 import { demoSecrets, demoVaultUsage } from "../../lib/demo/seeds.ts";
-import { hostShots } from "../../lib/shots/table-hosts.ts";
+import { vaultShots as vaultTable } from "../../lib/shots/table-vault.ts";
 
-const IDS = {} as DemoIds;
-const vaultShots = () => hostShots(IDS).filter((shot) => shot.name.startsWith("cofre-"));
+const vaultShots = () => vaultTable().filter((shot) => shot.name.startsWith("cofre-"));
 
 describe("the vault's prints (#3602)", () => {
   test("the table prints each view of the vault, the Backup one among them", () => {

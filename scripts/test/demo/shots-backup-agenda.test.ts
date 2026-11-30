@@ -1,10 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import type { DemoIds } from "../../demo-seed.ts";
 import { failFolderWrites, type StorageWindow } from "../../lib/shots/folder-fail.ts";
-import { hostShots } from "../../lib/shots/table-hosts.ts";
+import { backupSettingsShots } from "../../lib/shots/table-backup-settings.ts";
 
 const agendaShots = () =>
-  hostShots({} as DemoIds).filter(
+  backupSettingsShots().filter(
     (shot) =>
       shot.name === "configuracoes-backup-agenda" || shot.name.startsWith("configuracoes-agenda-"),
   );
