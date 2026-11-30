@@ -191,6 +191,16 @@ describe("costs-scope: the Costs screen reads the data scope", () => {
     expect(store.dataScope.value).toEqual({ kind: "host", hostId: "ha" });
     expect(screen.queryByText(ptBR.costsUi.quotaPick) === null).toBe(true); // NOSONAR: toBeNull/toBeUndefined would print the DOM node on failure
   });
+
+  test("the host buttons of the quota note let a long host name wrap (#5155)", async () => {
+    const { store } = await setup();
+    await act(async () => store.router.push({ name: "costs" }));
+    await settle(() => total() === "US$ 7,00");
+    const alfa = screen.queryByRole("button", { name: "alfa" });
+    expect(alfa).not.toBeNull();
+    expect(alfa?.className.split(" ").includes("wrap-anywhere")).toBe(true);
+    expect(alfa?.className.split(" ").includes("whitespace-normal")).toBe(true);
+  });
 });
 
 // Issue #126, slice 4: a project is a scope too, in the same menu; Costs has no project select of
