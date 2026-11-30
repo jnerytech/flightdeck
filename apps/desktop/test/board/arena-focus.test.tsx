@@ -32,7 +32,7 @@ const WORDS = {
   },
 } as const;
 
-const settled = (label: string): ArenaVariant => ({
+const finished = (label: string): ArenaVariant => ({
   id: `v-${label}`,
   label,
   model: null,
@@ -51,7 +51,7 @@ const settled = (label: string): ArenaVariant => ({
   checks: [],
   notice: null,
 });
-const ARENA: Arena = { cardId: "c1", variants: [settled("a"), settled("b")] };
+const ARENA: Arena = { cardId: "c1", variants: [finished("a"), finished("b")] };
 
 /** A card with no arena yet; the host answers a start with a finished comparison and a choice with the card. */
 function mount(lang: Lang) {
