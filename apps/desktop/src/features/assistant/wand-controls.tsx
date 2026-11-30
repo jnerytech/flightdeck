@@ -112,7 +112,7 @@ function Running({ wand, t, focusField }: PanelProps) {
           ref={cancel}
           onClick={wand.cancel}
           onKeyDown={(event) => {
-            if (event.key !== "Escape") return;
+            if (event.key !== "Escape" || composing(event.nativeEvent)) return;
             event.stopPropagation();
             wand.cancel();
           }}

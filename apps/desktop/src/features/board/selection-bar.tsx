@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ActionButton } from "@/shared/feedback/index.ts";
 import { FieldRow } from "@/shared/layout/index.ts";
+import { composing } from "@/shared/lib/index.ts";
 import type { Key, T } from "../../i18n/index.ts";
 import { COLUMNS } from "./domain/board.ts";
 
@@ -49,7 +50,7 @@ export function SelectionBar(
 ) {
   const { t } = props;
   const leaveOnEscape = (e: React.KeyboardEvent) => {
-    if (e.key !== "Escape" || e.defaultPrevented) return;
+    if (e.key !== "Escape" || e.defaultPrevented || composing(e.nativeEvent)) return;
     // It clears the selection: the Esc stops here, so a split view around the board stays open.
     e.stopPropagation();
     props.onEscape();
