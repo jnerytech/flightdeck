@@ -100,7 +100,8 @@ export function AgentMcp(props: Readonly<{ store: AppStore; hostId: string; proj
   const retryFocus = useRetryFocus();
   const load = useCallback(async () => {
     setFailed(false);
-    const result = await store.hostCommand(hostId, "mcp.list", { projectId });
+    // The tab has its own Try again: a toast retry would ask again and drop the answer (#5230).
+    const result = await store.hostCommand(hostId, "mcp.list", { projectId }, { retry: false });
     if (result) setServers(result.servers);
     else setFailed(true);
   }, [store, hostId, projectId]);
