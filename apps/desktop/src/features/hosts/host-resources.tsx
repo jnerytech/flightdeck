@@ -3,7 +3,7 @@ import { TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useT } from "@/i18n/context";
 import { ActionButton, ConfirmDialog } from "@/shared/feedback/index.ts";
-import { useRetryFocus } from "@/shared/hooks/index.ts";
+import { focusLost, useRetryFocus } from "@/shared/hooks/index.ts";
 import { Bar, ErrorState, LoadingState, Panel, Stack } from "@/shared/layout/index.ts";
 import { basename } from "@/shared/lib/index.ts";
 import { formatBytes, formatDuration } from "../../i18n/format.ts";
@@ -130,6 +130,8 @@ export function HostResources(
   const [refused, setRefused] = useState(false);
   const [ending, setEnding] = useState<ResourcesSnapshot["orphans"][number] | null>(null);
   const retryFocus = useRetryFocus();
+  /** The process being ended: when its row leaves the list, the End button that held the focus goes with it. */
+  const ended = useRef<number | null>(null);
   const offered = hasFeature(host.hostInfo?.features, "resources", false);
   const reading = offered && host.status === "online" && props.active !== false;
   // A read that has not come back is not asked again: a slow host is not piled up with requests.
@@ -152,6 +154,14 @@ export function HostResources(
     const timer = setInterval(() => void read(), props.everyMs ?? RESOURCES_EVERY_MS);
     return () => clearInterval(timer);
   }, [reading, read, props.everyMs]);
+  // After the new list is on screen, so the check sees the row gone: the panel takes the focus the row
+  // held, and the next Tab continues here. A focus that is on a control, or moved elsewhere, stays.
+  useEffect(() => {
+    if (ended.current === null || !snap || snap.orphans.some((o) => o.pid === ended.current))
+      return;
+    ended.current = null;
+    if (focusLost()) retryFocus.holder.current?.focus();
+  }, [snap, retryFocus.holder]);
   const down = host.status !== "online";
   // A confirmation for a host that stopped answering is dropped, not kept for when it is back.
   useEffect(() => {
@@ -295,10 +305,15 @@ export function HostResources(
           onCancel={() => setEnding(null)}
           onConfirm={() => {
             const { pid, startTicks } = ending;
+            ended.current = pid;
             setEnding(null);
             void store
               .hostCommand(host.id, "resources.endOrphan", { pid, startTicks })
-              .then(() => read());
+              .then((answer) => {
+                // A refusal leaves the process and its End button where they are.
+                if (!answer) ended.current = null;
+                return read();
+              });
           }}
         />
       )}
