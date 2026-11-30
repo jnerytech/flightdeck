@@ -24,10 +24,12 @@ function mount(language: "en" | "pt-BR") {
   store.i18n.start();
   const t = translator(language);
   let finish: () => void = () => {};
+  let made = 0;
   store.secrets.generateKey = (() =>
     new Promise((resolve) => {
-      finish = () =>
-        resolve({ meta: { name: "deploy" }, publicKey: "ssh-ed25519 placeholder-public-key" });
+      made += 1;
+      const publicKey = `ssh-ed25519 placeholder-public-key-${made}`;
+      finish = () => resolve({ meta: { name: "deploy" }, publicKey });
     })) as never;
   render(
     <TContext.Provider value={store.i18n.t}>
@@ -53,6 +55,30 @@ describe.each(["en", "pt-BR"] as const)(
       });
       await act(async () => finish());
       const copy = () => screen.queryByRole("button", { name: t("vault.copyPublicKey") });
+      const landed = await settleMaybe(
+        () => copy() !== null && document.activeElement === copy(),
+        1000,
+      );
+      expect(landed).toBe(true);
+    });
+
+    test("a second key made in the same form takes the focus too", async () => {
+      const { t, finish } = mount(language);
+      const copy = () => screen.queryByRole("button", { name: t("vault.copyPublicKey") });
+      const generateOnce = async () => {
+        await act(async () => {
+          fireEvent.change(screen.getByLabelText(t("vault.name")), { target: { value: "deploy" } });
+        });
+        const generate = screen.queryByRole("button", { name: t("vault.generate") });
+        generate?.focus();
+        await act(async () => {
+          fireEvent.click(generate as HTMLElement);
+        });
+        await act(async () => finish());
+      };
+      await generateOnce();
+      await settleMaybe(() => document.activeElement === copy(), 1000);
+      await generateOnce();
       const landed = await settleMaybe(
         () => copy() !== null && document.activeElement === copy(),
         1000,

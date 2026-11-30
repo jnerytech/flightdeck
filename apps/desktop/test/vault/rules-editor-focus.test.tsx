@@ -91,6 +91,15 @@ describe.each(["en", "pt-BR"] as const)(
       expect(document.activeElement === button("down", 3)).toBe(true);
     });
 
+    test("a press that never took the focus (Safari does not focus a clicked button) still hands it on", async () => {
+      const { button } = await open(language, 3);
+      expect(document.activeElement === document.body).toBe(true);
+      await act(async () => {
+        fireEvent.click(button("remove", 2) as HTMLElement);
+      });
+      expect(document.activeElement === button("remove", 2)).toBe(true);
+    });
+
     test("a press that did not hold the focus leaves the focus where the person put it", async () => {
       const { button } = await open(language, 3);
       button("add")?.focus();
