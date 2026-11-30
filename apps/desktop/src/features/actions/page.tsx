@@ -140,6 +140,12 @@ export function ActionsPage(
     (row?.querySelector("button") ?? newButton.current)?.focus();
   });
 
+  /** Opens the form with the last result emptied, so a second save of the same action is said again. */
+  const openForm = (what: ActionInfo | "new") => {
+    setDone(null);
+    setEditing(what);
+  };
+
   const load = useCallback(async () => {
     // A retry shows the loading shape again, so the person sees it was taken.
     setLoadFailed(false);
@@ -212,7 +218,7 @@ export function ActionsPage(
     <Page
       title={t("actionsUi.title", { project: props.projectName })}
       actions={
-        <Button ref={newButton} size="sm" onClick={() => setEditing("new")}>
+        <Button ref={newButton} size="sm" onClick={() => openForm("new")}>
           <Plus aria-hidden="true" />
           {t("actionsUi.new")}
         </Button>
@@ -243,9 +249,7 @@ export function ActionsPage(
             <EmptyState
               icon={Terminal}
               title={t("actionsUi.empty")}
-              action={
-                <Button onClick={() => setEditing("new")}>{t("actionsUi.emptyAction")}</Button>
-              }
+              action={<Button onClick={() => openForm("new")}>{t("actionsUi.emptyAction")}</Button>}
             />
           )}
         </output>
@@ -327,7 +331,7 @@ export function ActionsPage(
                       variant="ghost"
                       size="sm"
                       aria-label={t("actionsUi.edit", { name: action.name })}
-                      onClick={() => setEditing(action)}
+                      onClick={() => openForm(action)}
                     >
                       {t("actionsUi.editButton")}
                     </Button>
