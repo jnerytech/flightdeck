@@ -1,3 +1,4 @@
+import { ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n/context";
 import { Inline, Stack } from "@/shared/layout/index.ts";
@@ -38,6 +39,12 @@ export function FirstRun(props: Readonly<{ onCopy(text: string): void; onOpenRel
       <ol aria-label={t("welcome.stepsLabel")} className="flex list-decimal flex-col gap-3 pl-5">
         <li>
           {t("welcome.step1")}
+          <Inline className="mt-1">
+            <Button type="button" variant="outline" size="xs" onClick={props.onOpenReleases}>
+              <ExternalLink aria-hidden="true" />
+              {t("welcome.openReleases")}
+            </Button>
+          </Inline>
           <Stack gap={1}>
             <FileCommand system={t("welcome.step1Linux")} command="./flightdeckd-linux-x64 setup" />
             <FileCommand

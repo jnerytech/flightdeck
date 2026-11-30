@@ -3,6 +3,7 @@ import type { AppStore } from "@/lib/app-store.ts";
 import type { Route } from "@/lib/router.ts";
 import { useStoreSlice } from "@/lib/use-store";
 import { Page } from "@/shared/layout/index.ts";
+import { RELEASES_PAGE } from "../appupdate/index.ts";
 import { draftUrl } from "./domain/host-draft.ts";
 import { FirstRun } from "./first-run.tsx";
 import { type HostDraft, HostForm } from "./host-form.tsx";
@@ -40,7 +41,7 @@ export function AddHost(
       <div className="flex w-full max-w-xl flex-col gap-6">
         <FirstRun
           onCopy={(text) => void props.store.system.copyText(text)}
-          onOpenReleases={() => undefined}
+          onOpenReleases={() => props.store.openLink(RELEASES_PAGE)}
         />
         <HostForm
           {...(props.draft

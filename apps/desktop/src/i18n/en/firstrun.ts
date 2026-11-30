@@ -34,7 +34,7 @@ export const firstrun = {
     trouble:
       "Not connecting? On that computer run the command below: it says what is missing and how to fix it.",
     lost: "Lost the link? Run this on that computer and copy the new one:",
-    openReleases: "",
+    openReleases: "Open the Releases page",
     copy: "Copy {command}",
   },
   setup: {

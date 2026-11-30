@@ -3,6 +3,9 @@ import { refusalText } from "../../i18n/errors.ts";
 import type { AppKernel } from "../../lib/kernel.ts";
 import { hasFeature } from "../../lib/version.ts";
 
+/** Every release, on GitHub: What's new ("View all") and the first-run step 1 open it. */
+export const RELEASES_PAGE = "https://github.com/jnerytech/flightdeck/releases";
+
 /** What reading the app's release notes came to: the releases, no host that can read them, or a refusal. */
 export type ReleaseNotesResult =
   | { kind: "ready"; releases: ReleaseNote[] }
