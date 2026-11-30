@@ -52,7 +52,7 @@ export function PersonaSwitch(
       <Button
         size="sm"
         variant="outline"
-        className="toggle-start"
+        className="toggle-start toggle-wrap"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
