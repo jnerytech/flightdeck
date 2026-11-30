@@ -513,7 +513,7 @@ export function BudgetsSection(
                     submit={t(editing ? "budgetsUi.save" : "budgetsUi.create")}
                     busy={saving.busy}
                     disabled={needs !== null}
-                    disabledReason={needs}
+                    disabledReason={needs === limitError ? null : needs}
                     {...(editing
                       ? {
                           cancel: t("budgetsUi.cancelEdit"),
