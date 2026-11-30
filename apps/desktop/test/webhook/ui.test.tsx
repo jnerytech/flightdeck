@@ -450,6 +450,50 @@ describe("webhook-ui", () => {
     expect(screen.getByRole("button", { name: "Test Team" }).getAttribute("aria-busy")).toBeNull();
   });
 
+  // #5344: a result line that mounts already filled is often not announced; it is mounted empty and filled in place.
+  test.each([
+    ["en", "Name", "Webhook URL", "Needs you", "Save webhook", "Test Team", /^Sent: HTTP 200 at /],
+    [
+      "pt-BR",
+      "Nome",
+      "URL do webhook",
+      "Precisa de você",
+      "Salvar webhook",
+      "Testar Team",
+      /^Enviado: HTTP 200 às /,
+    ],
+  ] as const)(
+    "a Test result is said in the row's own line, which is there before the answer (%s, #5344)",
+    async (lang, nameLabel, urlLabel, event, saveName, testName, sent) => {
+      const { store } = await open(lang);
+      await fill(nameLabel, "Team");
+      await fill(urlLabel, SECRET);
+      await act(async () => {
+        fireEvent.click(screen.getByRole("checkbox", { name: event }));
+      });
+      await click(saveName);
+      await settle(() => screen.queryByRole("button", { name: testName }) !== null);
+      let release: (value: { ok: boolean; httpStatus: number | null; at: string }) => void =
+        () => {};
+      store.webhooks.test = () =>
+        new Promise((resolve) => {
+          release = resolve;
+        });
+      await click(testName);
+      const line = document.querySelector("[data-webhook] output");
+      const before = [line !== null, line?.textContent ?? ""];
+      await act(async () => {
+        release({ ok: true, httpStatus: 200, at: new Date().toISOString() });
+      });
+      await settle(() => screen.queryByText(sent) !== null);
+      expect([before, line?.isConnected, sent.test(line?.textContent ?? "")]).toEqual([
+        [true, ""],
+        true,
+        true,
+      ]);
+    },
+  );
+
   test("while one webhook's test is out the other rows' Test is off, and live again after the answer (#4743)", async () => {
     const { store } = await open("en");
     for (const name of ["Team", "Ops"]) {
