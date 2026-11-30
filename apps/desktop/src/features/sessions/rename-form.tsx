@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { useT } from "@/i18n/context";
 import { Field, Form, FormActions } from "@/shared/layout/index.ts";
+import { composing } from "@/shared/lib/index.ts";
 
 /** Puts the focus in the open rename form's field, its current name selected. */
 export function focusRenameField() {
@@ -41,7 +42,7 @@ export function RenameForm(
       data-slot="rename-form"
       onKeyDown={(event) => {
         // Escape inside an IME composition cancels the composition, not the form.
-        if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
+        if (event.key !== "Escape" || composing(event.nativeEvent)) return;
         event.stopPropagation();
         props.onCancel();
       }}

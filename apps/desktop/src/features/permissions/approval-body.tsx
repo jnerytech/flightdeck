@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import type { T } from "@/i18n/index";
 import { cn } from "@/lib/utils";
 import { ActionButton } from "@/shared/feedback/index.ts";
-import { uniqueKeys } from "@/shared/lib/index.ts";
+import { composing, uniqueKeys } from "@/shared/lib/index.ts";
 import { Markdown } from "@/shared/markdown/index.ts";
 import { ApprovalActions } from "./approval-actions.tsx";
 import { type ApprovalView, type approvalView, shortPath } from "./domain/approval.ts";
@@ -171,7 +171,7 @@ export function AnswerButtons(
           onChange={(e) => props.onReason(e.target.value)}
           onKeyDown={(e) => {
             // Enter sends the denial, Esc closes the form (#4905); Enter that picks an IME word is the IME's.
-            if (e.nativeEvent.isComposing || pending) return;
+            if (composing(e.nativeEvent) || pending) return;
             if (e.key === "Enter") props.onDeny();
             else if (e.key === "Escape") {
               // Marked handled: left alone, the key reaches SplitView and closes the detail too (#2591).

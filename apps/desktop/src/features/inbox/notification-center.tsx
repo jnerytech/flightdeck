@@ -8,6 +8,7 @@ import { ApprovalActions, RiskSeal } from "@/features/permissions/ui.ts";
 import type { Key } from "@/i18n";
 import { InlineNotice } from "@/shared/feedback/index.ts";
 import { Inline, Stack } from "@/shared/layout/index.ts";
+import { composing } from "@/shared/lib/index.ts";
 import { formatDateTime, formatWhen } from "../../i18n/format.ts";
 import type { T } from "../../i18n/index.ts";
 import { type InboxEntry, type InboxRow, inboxRows } from "./domain/inbox.ts";
@@ -66,7 +67,7 @@ function InboxItem(
   const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
     if (!request || request.pending || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
     // A key that composes text for an input method is not a shortcut.
-    if (e.nativeEvent.isComposing) return;
+    if (composing(e.nativeEvent)) return;
     const key = e.key.toLowerCase();
     if (key === "a" && request.risk !== "high" && !request.cut) props.onApprove(row, false);
     else if (key === "n") props.onDeny(row);

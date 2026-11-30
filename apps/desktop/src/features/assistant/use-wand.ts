@@ -1,6 +1,7 @@
 import { type AssistantKind, type CommitSource, KIND_SPECS } from "@flightdeck/protocol";
 import type * as React from "react";
 import { useCallback, useEffect, useReducer, useRef, useSyncExternalStore } from "react";
+import { composing } from "@/shared/lib/index.ts";
 import type { AssistantController } from "./domain/assistant.ts";
 import type { ResolvedProvider } from "./domain/assistant-prefs.ts";
 import { failureOf } from "./domain/refusal-text.ts";
@@ -184,7 +185,7 @@ export function useWand(
       return true;
     }
     const modified = (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey;
-    if (!modified || event.nativeEvent.isComposing) return false;
+    if (!modified || composing(event.nativeEvent)) return false;
     const key = event.key.toLowerCase();
     // Ctrl or Cmd+Z undoes the Accept while the field still holds it; the browser's own undo is not relied on.
     if (key === "z" && state.kind === "undo") {

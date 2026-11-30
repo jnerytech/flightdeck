@@ -9,6 +9,7 @@ import { useT } from "@/i18n/context";
 import { cn } from "@/lib/utils";
 import { ConfirmDialog } from "@/shared/feedback/index.ts";
 import { Field, Form, FormActions, NativeSelect, Page, Stack } from "@/shared/layout/index.ts";
+import { composing } from "@/shared/lib/index.ts";
 import type { Key, T } from "../../i18n/index.ts";
 import type { AppStore, HostView } from "../../lib/app-store.ts";
 import { FolderPicker } from "../hosts/ui.ts";
@@ -212,7 +213,7 @@ export function NewSessionForm(
                 onChange={(e) => setPrompt(e.target.value)}
                 onKeyDown={(e) => {
                   assist?.onKeyDown?.(e);
-                  if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !e.nativeEvent.isComposing) {
+                  if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !composing(e.nativeEvent)) {
                     e.preventDefault();
                     submit();
                   }

@@ -15,6 +15,7 @@ import { useT } from "@/i18n/context";
 import type { AppState, AppStore } from "@/lib/app-store";
 import { useStoreSlice } from "@/lib/use-store";
 import { Inline, Stack } from "@/shared/layout/index.ts";
+import { composing } from "@/shared/lib/index.ts";
 
 function giveFocusBack(opener: Element | null) {
   if (opener instanceof HTMLElement && opener !== document.body) {
@@ -92,7 +93,7 @@ function Prompt(
               // Enter sends, as the button does: not an IME's Enter (WebKit reports it as keyCode 229 after the
               // composition ended), not a held key, and not an empty field.
               if (event.key !== "Enter" || event.repeat) return;
-              if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+              if (composing(event.nativeEvent)) return;
               event.preventDefault();
               if (secret !== "") answer(secret);
             }}

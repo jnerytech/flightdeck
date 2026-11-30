@@ -1,7 +1,7 @@
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { pendingText, pendingWhere } from "@/features/needs-you/index.ts";
-import { basename } from "@/shared/lib/index.ts";
+import { basename, composing } from "@/shared/lib/index.ts";
 import type { T } from "../../i18n/index.ts";
 import { type AppState, type AppStore, needsYou, type PendingItem } from "../../lib/app-store.ts";
 import { anyHostHas } from "../../lib/version.ts";
@@ -167,15 +167,6 @@ function chipsOf(
     });
   }
   return chips;
-}
-
-/**
- * Whether a key belongs to an IME or dead-key composition in progress: it is for the composition
- * (a pt-BR accent, a candidate list), never for the palette (#5264). Some engines report it only
- * as keyCode 229.
- */
-function composing(e: { isComposing: boolean; keyCode: number }): boolean {
-  return e.isComposing || e.keyCode === 229;
 }
 
 /**

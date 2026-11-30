@@ -16,7 +16,7 @@ import type { PromptSnippets } from "@/features/snippets/index.ts";
 import { PromptMenu } from "@/features/snippets/ui.ts";
 import { ActionButton, ConfirmDialog, IconActionButton } from "@/shared/feedback/index.ts";
 import { focusLost } from "@/shared/hooks/index.ts";
-import { isBusy } from "@/shared/lib/index.ts";
+import { composing, isBusy } from "@/shared/lib/index.ts";
 import type { T } from "../../i18n/index.ts";
 import { ActivityLine } from "./activity-line";
 import { ComposerAttachments } from "./composer-attachments.tsx";
@@ -298,7 +298,7 @@ export function SessionComposer(props: Readonly<SessionComposerProps>) {
                 }
                 return;
               }
-              if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+              if (e.key !== "Enter" || composing(e.nativeEvent)) return;
               if (e.ctrlKey || e.metaKey) {
                 // Ctrl+Enter breaks the line where the cursor is (a textarea only does it for Shift).
                 e.preventDefault();
