@@ -29,6 +29,8 @@
     white-space: normal;
     overflow-wrap: anywhere;
     text-align: left;
+    /* The pill's full radius would clip the corners of a badge that wraps onto three lines. */
+    border-radius: 1rem;
   }
 }
 
