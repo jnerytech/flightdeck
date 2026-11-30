@@ -99,6 +99,18 @@ export function FileEditor(
     };
   }, [read]);
 
+  /**
+   * Try again on a refused first read (#5156). The button stays on the page while the host answers
+   * and after a new refusal, so the focus is never lost; a read that works mounts the editor, which
+   * takes the focus.
+   */
+  const readAgain = async () => {
+    const { file, message } = await read();
+    if (!file) return setPhase({ name: "refused", message });
+    initial.current = file.text;
+    setPhase({ name: "ready", hash: file.hash, conflict: false, error: null });
+  };
+
   const ready = phase.name === "ready";
   useEffect(() => {
     if (!ready || !parent.current) return;
@@ -174,7 +186,16 @@ export function FileEditor(
           </DialogTitle>
         </DialogHeader>
         {phase.name === "opening" && <LoadingState label={t("changes.editorOpening")} />}
-        {phase.name === "refused" && <InlineNotice tone="error">{phase.message}</InlineNotice>}
+        {phase.name === "refused" && (
+          <>
+            <InlineNotice tone="error">{phase.message}</InlineNotice>
+            <div>
+              <ActionButton variant="outline" size="sm" onClick={readAgain}>
+                {t("changes.retry")}
+              </ActionButton>
+            </div>
+          </>
+        )}
         {phase.name === "ready" && (
           <>
             {phase.error && <InlineNotice tone="error">{phase.error}</InlineNotice>}
