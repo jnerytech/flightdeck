@@ -1,3 +1,4 @@
+import { ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n/context";
 import { Inline, Stack } from "@/shared/layout/index.ts";
@@ -31,13 +32,19 @@ function FileCommand(props: Readonly<{ system: string; command: string }>) {
 }
 
 /** What to do on the host before the app has one: install the daemon, copy the link, paste it. */
-export function FirstRun(props: Readonly<{ onCopy(text: string): void }>) {
+export function FirstRun(props: Readonly<{ onCopy(text: string): void; onOpenReleases(): void }>) {
   const t = useT();
   return (
     <div className="flex w-full max-w-md flex-col gap-3 text-sm">
       <ol aria-label={t("welcome.stepsLabel")} className="flex list-decimal flex-col gap-3 pl-5">
         <li>
           {t("welcome.step1")}
+          <Inline className="mt-1">
+            <Button type="button" variant="outline" size="xs" onClick={props.onOpenReleases}>
+              <ExternalLink aria-hidden="true" />
+              {t("welcome.openReleases")}
+            </Button>
+          </Inline>
           <Stack gap={1}>
             <FileCommand system={t("welcome.step1Linux")} command="./flightdeckd-linux-x64 setup" />
             <FileCommand

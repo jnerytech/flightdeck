@@ -195,7 +195,7 @@ export function HostOfflineBanner(
               {pairing ? t("hostOffline.pairTesting") : t("hostOffline.pairAgain")}
             </Button>
             {pairError && (
-              <p id={pairErrorId} role="alert">
+              <p id={pairErrorId} role="alert" className="wrap-anywhere">
                 {pairError}
               </p>
             )}

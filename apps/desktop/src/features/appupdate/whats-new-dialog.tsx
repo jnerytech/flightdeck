@@ -13,9 +13,7 @@ import {
 import { useT } from "@/i18n/context";
 import { formatDate } from "@/i18n/format";
 import type { AppStore, ReleaseNotesResult } from "../../lib/app-store.ts";
-
-/** Every release, on GitHub: "View all" opens it. */
-const RELEASES_PAGE = "https://github.com/jnerytech/flightdeck/releases";
+import { RELEASES_PAGE } from "./release-notes.ts";
 
 /**
  * What's new: the latest releases of the app, from the first host that can read them (issue #125).

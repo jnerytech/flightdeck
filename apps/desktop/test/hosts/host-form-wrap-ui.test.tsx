@@ -77,7 +77,7 @@ for (const [lang, t] of [
     test("the copy row of a command wraps its button under the command instead of past the page (#4756)", () => {
       render(
         <TContext.Provider value={translator(lang)}>
-          <FirstRun onCopy={() => undefined} />
+          <FirstRun onCopy={() => undefined} onOpenReleases={() => undefined} />
         </TContext.Provider>,
       );
       const copy = screen.queryByRole("button", {
