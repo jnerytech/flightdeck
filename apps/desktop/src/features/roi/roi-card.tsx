@@ -169,11 +169,13 @@ export function RoiCard(props: Readonly<{ store: AppStore; hostId: string; proje
     setOn({ ...on, [name]: value });
     await load();
   };
-  const saveRate = () => {
+  const saveRate = async () => {
+    // The line empties in its own commit, so the same words said again are a change a reader hears.
     setSaid("");
     const parsed = rateText.trim() === "" ? null : Number(rateText);
     if (parsed !== null && !Number.isFinite(parsed)) return setBadNumber(true);
     setBadNumber(false);
+    await Promise.resolve();
     store.roi.setProjectRate(key, parsed);
     setSaid(t("roiUi.rateSaved"));
   };
@@ -350,7 +352,10 @@ export function RoiCard(props: Readonly<{ store: AppStore; hostId: string; proje
                   inputMode="decimal"
                   className="h-8 w-28"
                   value={hours}
-                  onChange={(e) => setHours(e.target.value)}
+                  onChange={(e) => {
+                    setHours(e.target.value);
+                    setSaid("");
+                  }}
                 />
               </div>
               <ActionButton size="sm" variant="outline" onClick={saveHours}>
@@ -363,7 +368,10 @@ export function RoiCard(props: Readonly<{ store: AppStore; hostId: string; proje
                   inputMode="decimal"
                   className="h-8 w-28"
                   value={rateText}
-                  onChange={(e) => setRateText(e.target.value)}
+                  onChange={(e) => {
+                    setRateText(e.target.value);
+                    setSaid("");
+                  }}
                 />
               </div>
               <Button size="sm" variant="outline" onClick={saveRate}>
