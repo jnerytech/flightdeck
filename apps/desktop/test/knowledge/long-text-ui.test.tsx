@@ -5,7 +5,7 @@ import { memoryPlatform } from "../fixtures.ts";
 import { settle } from "../wait.ts";
 
 registerDom();
-const { cleanup, render } = await import("@testing-library/react");
+const { cleanup, fireEvent, render, screen } = await import("@testing-library/react");
 const { AppStore } = await import("../../src/lib/app-store.ts");
 const { KnowledgePanel } = await import("../../src/features/knowledge/knowledge-panel.tsx");
 
@@ -69,6 +69,26 @@ for (const lang of ["en", "pt-BR"] as const) {
         warning: contained(holder(`${LONG}/old.md`)),
         feed: contained(holder(`/work/${LONG}`)),
       }).toEqual({ title: true, path: true, warning: true, feed: true });
+    });
+
+    test("the note that names the document breaks too (#5289)", async () => {
+      const store = new AppStore(memoryPlatform(false, lang).platform, { baseDelayMs: 600_000 });
+      store.i18n.start();
+      store.hostCommand = (async (_host: string, type: string) =>
+        type === "knowledge.list"
+          ? { truncated: false, entries: [doc({ warnings: [] })] }
+          : null) as never;
+      store.hostRequest = (async () => ({ ok: true, data: doc({ status: "obsolete" }) })) as never;
+      render(<KnowledgePanel store={store} hostId="h1" path="/work/api" status />);
+      await settle(() => document.querySelector("select") !== null);
+      fireEvent.change(document.querySelector("select") as Element, {
+        target: { value: "obsolete" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: new RegExp(LONG) }));
+      await settle(() => document.querySelector('[data-slot="knowledge-note"] p') !== null);
+      expect(contained(document.querySelector('[data-slot="knowledge-note"] p') ?? undefined)).toBe(
+        true,
+      );
     });
   });
 }
