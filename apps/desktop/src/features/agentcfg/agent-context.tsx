@@ -73,6 +73,7 @@ export function AgentContext(
             {budget.sources.map((source) => (
               <li key={`${source.kind}/${source.path}`}>
                 <ListRow
+                  wrap
                   leading={<Badge variant="secondary">{t(`contextUi.kind.${source.kind}`)}</Badge>}
                   title={
                     <span className="break-all">
