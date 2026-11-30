@@ -115,7 +115,23 @@ export const TeamsPage = memo(function TeamsPage(props: {
             })}
           </InlineNotice>
         )}
-        {deleted && <InlineNotice tone="info">{deleted}</InlineNotice>}
+        {/* Two outputs that are in the page empty, so what fills them in is announced (#5450). */}
+        <output data-slot="teams-status" className="empty:sr-only">
+          {deleted && (
+            <InlineNotice tone="info" live={false}>
+              {deleted}
+            </InlineNotice>
+          )}
+        </output>
+        <output data-slot="teams-empty" className="empty:sr-only">
+          {teams?.length === 0 && !creating && (
+            <EmptyState
+              icon={UsersRound}
+              title={t("teamsUi.empty")}
+              action={<Button onClick={() => setCreating(true)}>{t("teamsUi.emptyAction")}</Button>}
+            />
+          )}
+        </output>
         {creating && (
           <OpenedPanel opener="new-team">
             <NewTeam
@@ -137,13 +153,6 @@ export const TeamsPage = memo(function TeamsPage(props: {
             message={t("teamsUi.loadFailed")}
             retryLabel={t("teamsUi.retry")}
             onRetry={() => void retryFocus.retry(load)}
-          />
-        )}
-        {teams?.length === 0 && !creating && (
-          <EmptyState
-            icon={UsersRound}
-            title={t("teamsUi.empty")}
-            action={<Button onClick={() => setCreating(true)}>{t("teamsUi.emptyAction")}</Button>}
           />
         )}
         <ul aria-label={t("teamsUi.list")} className="flex max-w-3xl flex-col gap-3">
