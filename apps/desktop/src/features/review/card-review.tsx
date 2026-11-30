@@ -122,7 +122,7 @@ export function CardReview(
       {refusal && (
         <div
           role="alert"
-          className="rounded-md border border-status-error/40 px-3 py-2 text-sm text-status-error"
+          className="min-w-0 wrap-anywhere rounded-md border border-status-error/40 px-3 py-2 text-sm text-status-error"
         >
           {refusal}
         </div>
